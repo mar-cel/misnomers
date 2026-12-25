@@ -1,2 +1,41 @@
-# misnomers
-A mobile web party game where players write their own words, then guess them over three rounds with stricter clues each time. React, TypeScript and Firebase.
+# Misnomers
+
+A party game for friends in the same room, played on everyone's own phone. Players write the words themselves, so every game is full of inside jokes. It's based on the classic party game Fishbowl, also called Salad Bowl.
+
+**Status:** planning is done and the first version is in progress. It isn't playable yet.
+
+## How it plays
+
+Two teams guess the same words in every round, but the clues get stricter:
+
+1. **Say anything** except the word itself
+2. **One word** per clue
+3. **Charades**, no talking
+
+There's no app to install, no sign-up, no host and no player limit.
+
+## How it works
+
+1. A phone sends a tap, such as "Got it", to a Cloud Function.
+2. The function checks the tap, applies the game rule and saves the result.
+3. Realtime Database pushes the new state to every phone.
+
+Phones never change the game themselves. The server makes every decision, so two taps at once can't break the score, and the deck stays hidden from players.
+
+## Tech
+
+- **Web app:** React and TypeScript
+- **Game rules:** plain TypeScript with automated tests
+- **Backend:** Firebase Cloud Functions, Realtime Database, Anonymous Auth and Hosting
+- **Game stats (planned):** Postgres
+
+## Roadmap
+
+- **M0:** a full game works from start to finish, for testing
+- **M1:** first real games with friends
+- **M2:** polished and open to the public
+- **M3:** AI-written word descriptions
+
+## About this project
+
+I'm an Android engineer building this to learn full-stack web development. I make the product and architecture decisions, and I build it with help from AI.
