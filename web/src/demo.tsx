@@ -26,7 +26,7 @@ const CARDS = [
 function newGame(turnSeconds: number): Game {
   const players = Object.fromEntries(NAMES.map((name, i) => [`p${i + 1}`, { name }]));
   const room = { ...createRoom("FROG"), players };
-  const result = startGame(room, CARDS, { turnSeconds, rounds: DEFAULT_ROUNDS }, Math.random);
+  const result = startGame(room, CARDS, { cardsPerPlayer: 4, turnSeconds, rounds: DEFAULT_ROUNDS }, Math.random);
   if (!result.ok) throw new Error(result.error);
   return result.game;
 }

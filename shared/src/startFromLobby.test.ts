@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
-import { CARDS_PER_PLAYER, type Lobby, submitCards } from "./cards";
-import { defaultTurnSeconds, startFromLobby } from "./game";
+import { type Lobby, submitCards } from "./cards";
+import { startFromLobby } from "./game";
 import { lobby, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { gotIt, startTurn } from "./turn";
+
+const CARDS_PER_PLAYER = 4; // for the default group size
 
 /** A lobby where the first `doneCount` players have submitted. */
 function lobbyWith(playerCount: number, doneCount = playerCount): Lobby {
@@ -51,21 +53,18 @@ it("can only be started from inside the room", () => {
 
 it("starts only once when two people tap Start", () => {
   const { room } = unwrap(startFromLobby(lobbyWith(4), "p1", noShuffle));
-  expect(startFromLobby({ room }, "p2", noShuffle)).toEqual({ ok: false, error: "game_started" });
+  expect(startFromLobby({ room } as unknown as Lobby, "p2", noShuffle)).toEqual({ ok: false, error: "game_started" });
 });
 
-it.each([
-  [4, 60],
-  [11, 60],
-  [12, 45],
-])("gives %i players %i-second turns", (players, seconds) => {
-  expect(defaultTurnSeconds(players)).toBe(seconds);
+it("uses the lobby's settings", () => {
+  const before = lobbyWith(4);
+  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades" as const] };
+  const game = unwrap(startFromLobby({ ...before, room: { ...before.room, settings } }, "p1", noShuffle));
+  expect(game.room.settings).toEqual(settings);
+  expect(Object.values(game.deck.cards)).toHaveLength(4 * 3); // everyone's 4th card is left out
 });
 
-it("uses another turn length if asked, within limits", () => {
-  const game = unwrap(startFromLobby(lobbyWith(4), "p1", noShuffle, 5));
+it("has 5-second turns in debug mode", () => {
+  const game = unwrap(startFromLobby(lobbyWith(4), "p1", noShuffle, { shortTurns: true }));
   expect(game.room.settings.turnSeconds).toBe(5);
-  for (const seconds of [0, 4, 5.5, 301, NaN]) {
-    expect(startFromLobby(lobbyWith(4), "p1", noShuffle, seconds)).toEqual({ ok: false, error: "bad_turn_length" });
-  }
 });

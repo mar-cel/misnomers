@@ -1,31 +1,23 @@
-import { type Card, MIN_PLAYERS, type Room } from "@misnomers/shared";
+import { MIN_PLAYERS, type Room } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { CONNECTION_ERROR, type RoomService } from "./roomService";
+import type { RoomService } from "./roomService";
+import { settingsText } from "./settingsText";
 
 interface Props {
   service: RoomService;
   room: Room;
-  onEditCards: (cards: Card[]) => void;
+  onEditCards: () => void;
+  onOpenSettings: () => void;
 }
 
-export function LobbyScreen({ service, room, onEditCards }: Props) {
-  const [error, setError] = useState<string>();
-
+export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Props) {
   // You first, then by name.
   const players = Object.entries(room.players)
     .map(([id, player]) => ({ id, ...player, isYou: id === service.playerId }))
     .sort((a, b) => Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name));
   const done = players.filter((player) => player.doneWriting);
   const writing = players.filter((player) => !player.doneWriting);
-
-  async function editCards() {
-    try {
-      onEditCards(await service.myCards(room.code));
-    } catch {
-      setError(CONNECTION_ERROR);
-    }
-  }
 
   const list = (group: typeof players) => (
     <ul className="players">
@@ -38,11 +30,17 @@ export function LobbyScreen({ service, room, onEditCards }: Props) {
   return (
     <main>
       <h1 className="room-code">{room.code}</h1>
+      <section className="card row">
+        <div>
+          <h2>Settings</h2>
+          <p>{settingsText(room.settings)}</p>
+        </div>
+        <button type="button" className="small" onClick={onOpenSettings}>Change</button>
+      </section>
       <div className="row">
         <h2>Done ({done.length})</h2>
-        <button type="button" className="small" onClick={editCards}>Edit my cards</button>
+        <button type="button" className="small" onClick={onEditCards}>Edit my cards</button>
       </div>
-      {error && <p role="alert" className="error">{error}</p>}
       {list(done)}
       {writing.length > 0 && (
         <>

@@ -1,7 +1,6 @@
 import type { Card } from "./game";
 import type { PlayerId, Room } from "./room";
 
-export const CARDS_PER_PLAYER = 4; // becomes a setting later
 export const MAX_TITLE_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 200;
 
@@ -31,7 +30,7 @@ export function submitCards(
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
   if (!player) return { ok: false, error: "not_in_room" };
-  if (cards.length !== CARDS_PER_PLAYER) return { ok: false, error: "wrong_card_count" };
+  if (cards.length !== room.settings.cardsPerPlayer) return { ok: false, error: "wrong_card_count" };
   if (cards.some(({ title }) => title === "")) return { ok: false, error: "title_required" };
   if (cards.some(({ title }) => title.length > MAX_TITLE_LENGTH)) return { ok: false, error: "title_too_long" };
   if (cards.some(({ description = "" }) => description.length > MAX_DESCRIPTION_LENGTH)) {

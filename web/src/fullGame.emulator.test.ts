@@ -1,10 +1,12 @@
-import { type Card, CARDS_PER_PLAYER, type GameRoom, type PlayerId, totalScores } from "@misnomers/shared";
+import { type Card, type GameRoom, type PlayerId, totalScores } from "@misnomers/shared";
 import { getApp } from "firebase/app";
 import { get, getDatabase, ref } from "firebase/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { connectToEmulators } from "./firebaseRoomService";
 import type { GameService } from "./gameService";
 import type { RoomService } from "./roomService";
+
+const CARDS_PER_PLAYER = 4; // for the default group size
 
 const NAMES = ["Ana", "Ben", "Cleo", "Dev"];
 
@@ -17,7 +19,7 @@ beforeAll(async () => {
 
 /** Everyone joins and submits, so the lobby is ready to start. */
 beforeEach(async () => {
-  code = await phones[0]!.createRoom();
+  code = await phones[0]!.createRoom(10);
   await Promise.all(
     phones.map(async (phone, i) => {
       await phone.joinRoom(code, NAMES[i]!);

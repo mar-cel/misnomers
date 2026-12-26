@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CreateScreen } from "./CreateScreen";
 import { NameScreen } from "./NameScreen";
 import { OpenLinkScreen } from "./OpenLinkScreen";
 import { RoomScreen } from "./RoomScreen";
@@ -7,6 +8,7 @@ import { StartScreen } from "./StartScreen";
 
 type Step =
   | { screen: "start" }
+  | { screen: "create" }
   | { screen: "link"; code: string }
   | { screen: "name"; code: string }
   | { screen: "room"; code: string };
@@ -15,7 +17,7 @@ export function App({ service }: { service: RoomService }) {
   const [step, setStep] = useState<Step>(firstStep);
 
   // Keeps the code in the address (…/#FROG), like SavedStateHandle: it survives a refresh.
-  const code = step.screen === "start" ? undefined : step.code;
+  const code = "code" in step ? step.code : undefined;
   useEffect(() => {
     history.replaceState(null, "", code ? `#${code}` : location.pathname);
   }, [code]);
@@ -26,7 +28,21 @@ export function App({ service }: { service: RoomService }) {
 
   switch (step.screen) {
     case "start":
-      return <StartScreen service={service} onRoomFound={openRoom} />;
+      return (
+        <StartScreen
+          service={service}
+          onRoomFound={openRoom}
+          onCreate={() => setStep({ screen: "create" })}
+        />
+      );
+    case "create":
+      return (
+        <CreateScreen
+          service={service}
+          onCreated={(code) => openRoom(code, false)}
+          onBack={goToStart}
+        />
+      );
     case "link":
       return (
         <OpenLinkScreen

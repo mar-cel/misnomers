@@ -1,9 +1,12 @@
 import {
+  changeSettings as saveSettings,
   createRoom as newRoom,
+  DEFAULT_GROUP_SIZE,
   endTurn as reportTimeUp,
   type Game,
   type GameError,
   type GameResult,
+  type GameSettings,
   gotIt as scoreCard,
   joinRoom as addPlayer,
   type JoinResult,
@@ -17,6 +20,7 @@ import {
   submitCards as saveCards,
   type Card,
   type CardsError,
+  type SettingsError,
   withPlayers,
 } from "@misnomers/shared";
 import { initializeApp } from "firebase-admin/app";
@@ -36,11 +40,15 @@ const roomRef = (code: string) => gameRef(code).child("room");
 /** Creates an empty room and returns its code. */
 export const createRoom = onCall(async (request): Promise<string> => {
   requirePlayerId(request);
+  const groupSize: unknown = request.data?.groupSize ?? DEFAULT_GROUP_SIZE;
+  if (typeof groupSize !== "number" || !(groupSize >= 1 && groupSize <= 100)) {
+    throw new HttpsError("invalid-argument", "Expected a number of people.");
+  }
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = randomCode();
     // Returning undefined cancels, so a code that's in use is never overwritten.
     const { committed } = await roomRef(code).transaction((saved: Room | null) =>
-      saved === null ? newRoom(code) : undefined,
+      saved === null ? newRoom(code, groupSize) : undefined,
     );
     if (committed) return code;
   }
@@ -83,14 +91,27 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: 
   return result.ok ? { ok: true } : result;
 });
 
+/** Changes only the settings that were sent. */
+export const changeSettings = onCall(async (request): Promise<{ ok: true } | { ok: false; error: SettingsError }> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const change: Partial<GameSettings> = request.data.change ?? {}; // The rule checks every value.
+
+  let result: ReturnType<typeof saveSettings> | undefined;
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    result = saveSettings({ ...saved, room: withPlayers(saved.room) }, playerId, change);
+    return result.ok ? result.lobby : undefined;
+  });
+  if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  return result.ok ? { ok: true } : result;
+});
+
 /** Turns the lobby into a game. */
 export const startGame = onCall((request) => {
-  const turnSeconds: unknown = request.data?.turnSeconds ?? undefined;
-  if (turnSeconds !== undefined && typeof turnSeconds !== "number") {
-    throw new HttpsError("invalid-argument", "Expected a number of seconds.");
-  }
+  const shortTurns = request.data?.shortTurns === true;
   return play(request, (saved, playerId) =>
-    startFromLobby(saved as Lobby, playerId, Math.random, turnSeconds),
+    startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns }),
   );
 });
 

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { CARDS_PER_PLAYER, type Room } from "@misnomers/shared";
+import { type Room } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { App } from "./App";
 import { createFakeRoomService } from "./fakeRoomService";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
+
+const CARDS_PER_PLAYER = 4; // for the default group size
 
 let service: RoomService;
 
@@ -110,11 +112,15 @@ it("keeps your cards when submitting fails", async () => {
 
 it("creates a room", async () => {
   tap("Create a new game");
+  tap("Lower: People");
+  expect(screen.getByText("5 cards each, 60-second turns.")).toBeTruthy();
+  tap("Create game");
   await screen.findByLabelText("Your name");
   type("Your name", "Marcel");
   tap("Continue");
   expect(await screen.findByLabelText("Card 1")).toBeTruthy();
   expect(screen.getByText("MOON")).toBeTruthy();
+  expect(screen.getByText("0 of 5")).toBeTruthy();
 });
 
 it("asks for a full code", async () => {
@@ -222,4 +228,55 @@ it("says when a link's game doesn't exist", async () => {
   tap("Back to start");
   expect(await screen.findByLabelText("Game code")).toBeTruthy();
   expect(location.hash).toBe("");
+});
+
+const roundNames = () =>
+  screen.getAllByRole("listitem").map((item) => item.querySelector("span")!.textContent);
+
+/** Like tap, but waits for the change to be saved. */
+const save = (button: string) => act(async () => tap(button));
+
+it("changes the turn length and rounds for everyone", async () => {
+  await submitCards();
+  expect(screen.getByText("4 cards each, 60-second turns, 3 rounds")).toBeTruthy();
+  tap("Change");
+  await save("Raise: Turn length");
+  await save("Move up round 3, Charades");
+  await save("Remove round 1, Say anything");
+  expect(roundNames()).toEqual(["1. Charades", "2. One word"]);
+  await act(async () =>
+    void fireEvent.change(screen.getByLabelText("Add a round"), { target: { value: "charades" } }),
+  );
+  expect(roundNames()).toEqual(["1. Charades", "2. One word", "3. Charades"]);
+  await act(() => service.changeSettings("FROG", { cardsPerPlayer: 3 })); // someone else's change
+  tap("Done");
+  expect(screen.getByText("3 cards each, 75-second turns, 3 rounds")).toBeTruthy();
+});
+
+it("asks before raising the card count, then has you add the missing card", async () => {
+  await submitCards();
+  tap("Change");
+  tap("Raise: Cards per person");
+  expect(screen.getByText("Change to 5 cards each?")).toBeTruthy();
+  await save("Use 5");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  tap("Done");
+  expect(await screen.findByText("4 of 5")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("Everyone now writes 5 cards");
+  type("Card 5", "one more");
+  tap("Add card");
+  tap("Submit");
+  await screen.findByText("Marcel (you)");
+  expect(await service.myCards("FROG")).toHaveLength(5);
+});
+
+it("keeps what you're writing when the card count changes", async () => {
+  await openCardsScreen();
+  addCards(3);
+  await act(() => service.changeSettings("FROG", { cardsPerPlayer: 2 }));
+  expect(screen.getByText("my card 3")).toBeTruthy();
+  expect(screen.getByText("Only your first 2 will be used.")).toBeTruthy();
+  tap("Submit");
+  await screen.findByText("Marcel (you)");
+  expect(await service.myCards("FROG")).toHaveLength(2);
 });

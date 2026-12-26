@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Card } from "./game";
 import { joinRoom } from "./room";
 import { lobby as roomWith } from "./testGame";
-import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, submitCards, CARDS_PER_PLAYER, type Lobby } from "./cards";
+import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, submitCards, type Lobby } from "./cards";
+
+const CARDS_PER_PLAYER = 4; // for the default group size
 
 const cards = (prefix = "card"): Card[] =>
   Array.from({ length: CARDS_PER_PLAYER }, (_, i) => ({ title: `${prefix} ${i + 1}` }));

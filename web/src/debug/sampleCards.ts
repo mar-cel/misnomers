@@ -1,4 +1,4 @@
-import { type Card, CARDS_PER_PLAYER } from "@misnomers/shared";
+import type { Card } from "@misnomers/shared";
 
 export const FAKE_NAMES = [
   "Ana", "Ben", "Cleo", "Dev", "Ema", "Fay", "Gus", "Hana", "Ivan", "Jo",
@@ -21,9 +21,9 @@ const SAMPLES: Card[] = [
 ];
 
 /** Different cards for each player. After the samples run out, they get a number. */
-export function sampleCards(playerIndex: number): Card[] {
-  return Array.from({ length: CARDS_PER_PLAYER }, (_, i) => {
-    const n = playerIndex * CARDS_PER_PLAYER + i;
+export function sampleCards(playerIndex: number, count: number): Card[] {
+  return Array.from({ length: count }, (_, i) => {
+    const n = playerIndex * count + i;
     const card = SAMPLES[n % SAMPLES.length]!;
     const copy = Math.floor(n / SAMPLES.length) + 1;
     return copy === 1 ? card : { ...card, title: `${card.title} ${copy}` };

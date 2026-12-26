@@ -1,4 +1,4 @@
-import { createRoom, type GameRoom, joinRoom, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
+import { changeSettings, createRoom, type GameRoom, joinRoom, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
 import type { RoomService } from "./roomService";
 
@@ -33,10 +33,10 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
   return {
     playerId: PLAYER_ID,
 
-    async createRoom() {
+    async createRoom(groupSize) {
       const code = CODES.find((candidate) => !lobbies.has(candidate));
       if (!code) throw new Error("The fake has run out of codes. Reload the page.");
-      save({ room: createRoom(code) });
+      save({ room: createRoom(code, groupSize) });
       return code;
     },
 
@@ -58,6 +58,11 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       return { ok: true };
     },
 
+    async changeSettings(code, change) {
+      const result = changeSettings(find(code), PLAYER_ID, change);
+      if (result.ok) save(result.lobby);
+    },
+
     async myCards(code) {
       return find(code).myCards?.[PLAYER_ID] ?? [];
     },
@@ -70,8 +75,8 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       return () => roomWatchers.delete(onChange);
     },
 
-    async startGame(code, turnSeconds) {
-      const result = startFromLobby(find(code), PLAYER_ID, Math.random, turnSeconds);
+    async startGame(code, options) {
+      const result = startFromLobby(find(code), PLAYER_ID, Math.random, options);
       if (!result.ok) return;
       games.set(code, createFakeGame(result.game));
       watchers.get(code)?.forEach((onChange) => onChange(result.game.room));

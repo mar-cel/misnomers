@@ -1,4 +1,4 @@
-import { type GameRoom, MIN_TURN_SECONDS, type PlayerId, type Room } from "@misnomers/shared";
+import { type GameRoom, DEBUG_TURN_SECONDS, type PlayerId, type Room } from "@misnomers/shared";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { RoomScreen } from "../RoomScreen";
 import type { RoomService } from "../roomService";
@@ -78,7 +78,7 @@ function SetupScreen({ connect, onReady }: SetupProps) {
             checked={shortTurns}
             onChange={(event) => setShortTurns(event.target.checked)}
           />
-          {MIN_TURN_SECONDS}-second turns
+          {DEBUG_TURN_SECONDS}-second turns
         </label>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "Filling…" : "Fill the game"}</button>
@@ -99,7 +99,7 @@ function DebugRoom({ game, onExit }: { game: DebugGame; onExit: () => void }) {
   const phone = useMemo(() => {
     const service = phones.find(({ playerId }) => playerId === viewAs)!;
     if (!shortTurns) return service;
-    return { ...service, startGame: () => service.startGame(code, MIN_TURN_SECONDS) };
+    return { ...service, startGame: () => service.startGame(code, { shortTurns: true }) };
   }, [phones, viewAs, shortTurns, code]);
 
   const clueGiver = room && "turn" in room ? room.turn.clueGiver : undefined;

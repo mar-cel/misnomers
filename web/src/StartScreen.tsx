@@ -8,9 +8,10 @@ interface Props {
   service: RoomService;
   /** joined: this phone is already in the room, so it can skip the name screen. */
   onRoomFound: (code: string, joined: boolean) => void;
+  onCreate: () => void;
 }
 
-export function StartScreen({ service, onRoomFound }: Props) {
+export function StartScreen({ service, onRoomFound, onCreate }: Props) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -30,16 +31,6 @@ export function StartScreen({ service, onRoomFound }: Props) {
       setError(CONNECTION_ERROR);
     }
     setBusy(false);
-  }
-
-  async function create() {
-    setBusy(true);
-    try {
-      onRoomFound(await service.createRoom(), false);
-    } catch {
-      setError(CONNECTION_ERROR);
-      setBusy(false);
-    }
   }
 
   return (
@@ -64,7 +55,7 @@ export function StartScreen({ service, onRoomFound }: Props) {
         <button className="primary" disabled={busy}>Join game</button>
       </form>
       <div className="or">or</div>
-      <button type="button" disabled={busy} onClick={create}>Create a new game</button>
+      <button type="button" disabled={busy} onClick={onCreate}>Create a new game</button>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import type { GameRoom } from "./game";
+import { DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
 
 export const MAX_NAME_LENGTH = 20;
 
@@ -13,6 +14,8 @@ export interface Room {
   code: string;
   screen: "lobby" | GameRoom["screen"];
   players: Record<PlayerId, Player>;
+  groupSize: number; // the creator's guess, for suggesting settings
+  settings: GameSettings;
 }
 
 export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started";
@@ -21,13 +24,15 @@ export type JoinResult =
   | { ok: true; room: Room }
   | { ok: false; error: JoinError };
 
-export function createRoom(code: string): Room {
-  return { code, screen: "lobby", players: {} };
+export function createRoom(code: string, groupSize = DEFAULT_GROUP_SIZE): Room {
+  return { code, screen: "lobby", players: {}, groupSize, settings: defaultSettings(groupSize) };
 }
 
 /** Fills in players, because the database drops empty objects. Use on every room read from it. */
 export function withPlayers<R extends Room | GameRoom>(room: R): R {
-  return { ...room, players: room.players ?? {} };
+  // Lobbies made before settings existed get the defaults.
+  const defaults = room.screen === "lobby" ? createRoom(room.code) : {};
+  return { ...defaults, ...room, players: room.players ?? {} };
 }
 
 /** Returns a new room with the player added. Never changes the room passed in. */
