@@ -163,7 +163,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const cardRow = (entry: Card, i: number) => (
     <li key={i}>
       <span>
-        {entry.title}
+        <strong>{entry.title}</strong>
         {entry.description && <small>{entry.description}</small>}
         {!entry.description && describing.includes(entry.title) && <small>Writing a description…</small>}
         {isTaken(entry) && <span className="error">{TAKEN}</span>}
