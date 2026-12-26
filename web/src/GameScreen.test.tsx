@@ -39,14 +39,14 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const isDisabled = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
 
-it("shows the word only to the clue giver", async () => {
+it("shows the card only to the clue giver", async () => {
   open("p3");
   await tap("Start my turn");
-  expect(screen.getByRole("heading", { name: "word 1" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
   cleanup();
 
   render(<GameScreen service={game.phone("p1")} />);
-  expect(screen.queryByText("word 1")).toBeNull();
+  expect(screen.queryByText("card 1")).toBeNull();
   expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
   expect(screen.getByText("Team B is guessing")).toBeTruthy();
   expect(screen.getByText("Player 3 is giving clues")).toBeTruthy();
@@ -58,22 +58,22 @@ it("lets only the next clue giver start", () => {
   expect(screen.queryByRole("button", { name: "Start my turn" })).toBeNull();
 });
 
-it("scores a Got it and shows the next word, locking both buttons for a second", async () => {
+it("scores a Got it and shows the next card, locking both buttons for a second", async () => {
   open("p3");
   await tap("Start my turn");
   await tap("Got it");
-  expect(screen.getByText("word 2")).toBeTruthy();
+  expect(screen.getByText("card 2")).toBeTruthy();
   expect(screen.getByText("1 this turn")).toBeTruthy();
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([true, true]);
   await wait(1000);
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
 });
 
-it("skips a word without scoring", async () => {
+it("skips a card without scoring", async () => {
   open("p3");
   await tap("Start my turn");
   await tap("Skip");
-  expect(screen.getByText("word 2")).toBeTruthy();
+  expect(screen.getByText("card 2")).toBeTruthy();
   expect(screen.getByText("0 this turn")).toBeTruthy();
 });
 
@@ -139,5 +139,5 @@ it("says when a tap can't connect, then lets you try again", async () => {
   await tap("Start my turn");
   expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
   await tap("Start my turn");
-  expect(screen.getByText("word 1")).toBeTruthy();
+  expect(screen.getByText("card 1")).toBeTruthy();
 });

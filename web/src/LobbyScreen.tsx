@@ -1,14 +1,14 @@
-import type { Room, WordEntry } from "@misnomers/shared";
+import type { Room, Card } from "@misnomers/shared";
 import { useState } from "react";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 interface Props {
   service: RoomService;
   room: Room;
-  onEditWords: (words: WordEntry[]) => void;
+  onEditCards: (cards: Card[]) => void;
 }
 
-export function LobbyScreen({ service, room, onEditWords }: Props) {
+export function LobbyScreen({ service, room, onEditCards }: Props) {
   const [error, setError] = useState<string>();
 
   // You first, then by name.
@@ -18,9 +18,9 @@ export function LobbyScreen({ service, room, onEditWords }: Props) {
   const done = players.filter((player) => player.doneWriting);
   const writing = players.filter((player) => !player.doneWriting);
 
-  async function editWords() {
+  async function editCards() {
     try {
-      onEditWords(await service.myWords(room.code));
+      onEditCards(await service.myCards(room.code));
     } catch {
       setError(CONNECTION_ERROR);
     }
@@ -39,7 +39,7 @@ export function LobbyScreen({ service, room, onEditWords }: Props) {
       <h1 className="room-code">{room.code}</h1>
       <div className="row">
         <h2>Done ({done.length})</h2>
-        <button type="button" className="small" onClick={editWords}>Edit my words</button>
+        <button type="button" className="small" onClick={editCards}>Edit my cards</button>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {list(done)}

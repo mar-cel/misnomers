@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { GameRoom } from "./game";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
-import { endRound, endTurn, nextIfSkipped, skipPlayer, skipWord, startTurn } from "./turn";
+import { endRound, endTurn, nextIfSkipped, skipPlayer, skipCard, startTurn } from "./turn";
 
 const START = 1_000_000;
 const TIME_UP = START + 60_000;
 
-const playing = (wordCount = 3, changes: Partial<GameRoom> = {}) =>
-  unwrap(startTurn(newGame(wordCount, changes), "p3", START));
+const playing = (cardCount = 3, changes: Partial<GameRoom> = {}) =>
+  unwrap(startTurn(newGame(cardCount, changes), "p3", START));
 
 describe("startTurn", () => {
-  it("gives the clue giver the top word and starts the timer", () => {
+  it("gives the clue giver the top card and starts the timer", () => {
     const game = playing();
-    expect(game.currentWord).toEqual({ id: "w1", word: "word 1" });
-    expect(game.deck.order).toEqual(["w2", "w3"]);
-    expect(game.room).toMatchObject({ screen: "turn", turn: { startedAt: START, wordsLeft: 3 } });
+    expect(game.currentCard).toEqual({ id: "c1", title: "card 1" });
+    expect(game.deck.order).toEqual(["c2", "c3"]);
+    expect(game.room).toMatchObject({ screen: "turn", turn: { startedAt: START, cardsLeft: 3 } });
   });
 
   it("only works for the next clue giver", () => {
@@ -26,41 +26,41 @@ describe("startTurn", () => {
   });
 });
 
-describe("skipWord", () => {
-  it("sends the word to the bottom without changing the score", () => {
-    const game = unwrap(skipWord(playing(), "p3", 0, START));
-    expect(game.currentWord?.id).toBe("w2");
-    expect(game.deck.order).toEqual(["w3", "w1"]);
-    expect(game.room.turn).toMatchObject({ step: 1, points: 0, wordsLeft: 3 });
+describe("skipCard", () => {
+  it("sends the card to the bottom without changing the score", () => {
+    const game = unwrap(skipCard(playing(), "p3", 0, START));
+    expect(game.currentCard?.id).toBe("c2");
+    expect(game.deck.order).toEqual(["c3", "c1"]);
+    expect(game.room.turn).toMatchObject({ step: 1, points: 0, cardsLeft: 3 });
   });
 
-  it("shows the same word again when it's the only one left", () => {
-    const game = unwrap(skipWord(saveAndLoad(playing(1)), "p3", 0, START));
-    expect(game.currentWord?.id).toBe("w1");
+  it("shows the same card again when it's the only one left", () => {
+    const game = unwrap(skipCard(saveAndLoad(playing(1)), "p3", 0, START));
+    expect(game.currentCard?.id).toBe("c1");
   });
 
   it("refuses taps that shouldn't count", () => {
-    const skip = (id: string, step: number, now: number) => skipWord(playing(), id, step, now);
+    const skip = (id: string, step: number, now: number) => skipCard(playing(), id, step, now);
     expect(skip("p4", 0, START)).toEqual({ ok: false, error: "not_your_turn" });
     expect(skip("p3", 0, TIME_UP)).toEqual({ ok: false, error: "time_up" });
-    expect(skipWord(newGame(), "p3", 0, START)).toEqual({ ok: false, error: "wrong_screen" });
+    expect(skipCard(newGame(), "p3", 0, START)).toEqual({ ok: false, error: "wrong_screen" });
   });
 
   it("counts the same tap only once", () => {
-    const game = unwrap(skipWord(playing(), "p3", 0, START));
-    expect(skipWord(game, "p3", 0, START)).toEqual({ ok: false, error: "stale_tap" });
+    const game = unwrap(skipCard(playing(), "p3", 0, START));
+    expect(skipCard(game, "p3", 0, START)).toEqual({ ok: false, error: "stale_tap" });
   });
 });
 
 describe("endTurn", () => {
-  it("returns the unfinished word and passes to the other team", () => {
+  it("returns the unfinished card and passes to the other team", () => {
     const game = unwrap(endTurn(playing(), "p1", TIME_UP));
-    expect(game.currentWord).toBeNull();
-    expect(game.deck.order).toEqual(["w2", "w3", "w1"]);
+    expect(game.currentCard).toBeNull();
+    expect(game.deck.order).toEqual(["c2", "c3", "c1"]);
     expect(game.room).toMatchObject({
       screen: "between_turns",
       lastTurn: { clueGiver: "p3", points: 0 },
-      turn: { clueGiver: "p1", startedAt: null, wordsLeft: 3 },
+      turn: { clueGiver: "p1", startedAt: null, cardsLeft: 3 },
     });
   });
 
@@ -113,11 +113,11 @@ describe("skipPlayer", () => {
 });
 
 describe("endRound", () => {
-  it("reshuffles every word and shows the next round", () => {
+  it("reshuffles every card and shows the next round", () => {
     const game = endRound({ ...playing(), deck: { ...playing().deck, order: [] } }, noShuffle);
-    expect(game.deck.order).toEqual(["w1", "w2", "w3"]);
-    expect(game.currentWord).toBeNull();
-    expect(game.room).toMatchObject({ screen: "between_rounds", round: 2, turn: { wordsLeft: 3 } });
+    expect(game.deck.order).toEqual(["c1", "c2", "c3"]);
+    expect(game.currentCard).toBeNull();
+    expect(game.room).toMatchObject({ screen: "between_rounds", round: 2, turn: { cardsLeft: 3 } });
   });
 
   it("lets the team with fewer points start", () => {

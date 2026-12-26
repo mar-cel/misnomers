@@ -21,10 +21,10 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
 
   const { room } = game;
   const started = { ...room, screen: "turn" as const, turn: { ...room.turn, startedAt: now, points: 0 } };
-  return { ok: true, game: drawWord({ ...game, room: started }) };
+  return { ok: true, game: drawCard({ ...game, room: started }) };
 }
 
-/** The team guessed the word. The last word in the deck also ends the round. */
+/** The team guessed the card. The last card in the deck also ends the round. */
 export function gotIt(
   game: Game,
   playerId: PlayerId,
@@ -43,18 +43,18 @@ export function gotIt(
   const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1 };
   const scored = { ...game, room: { ...room, scores, turn } };
 
-  const isLastWord = deckOrder(game).length === 0;
-  return { ok: true, game: isLastWord ? endRound(scored, random) : drawWord(scored) };
+  const isLastCard = deckOrder(game).length === 0;
+  return { ok: true, game: isLastCard ? endRound(scored, random) : drawCard(scored) };
 }
 
-/** Sends the word to the bottom of the deck. */
-export function skipWord(game: Game, playerId: PlayerId, step: number, now: number): GameResult {
+/** Sends the card to the bottom of the deck. */
+export function skipCard(game: Game, playerId: PlayerId, step: number, now: number): GameResult {
   const error = checkTap(game, playerId, step, now);
   if (error) return { ok: false, error };
 
   const { room } = game;
   const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1 } };
-  return { ok: true, game: drawWord(returnWord({ ...game, room: skipped })) };
+  return { ok: true, game: drawCard(returnCard({ ...game, room: skipped })) };
 }
 
 /** Any phone can report that time is up. Later reports get wrong_screen. */
@@ -67,7 +67,7 @@ export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult
   const room = finishTurn(game.room);
   return {
     ok: true,
-    game: returnWord({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) }),
+    game: returnCard({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) }),
   };
 }
 
@@ -99,40 +99,40 @@ function checkTap(game: Game, playerId: PlayerId, step: number, now: number): Ga
   return null;
 }
 
-/** Every word is guessed: go to the results, or reshuffle all the words for the next round. */
+/** Every card is guessed: go to the results, or reshuffle all the cards for the next round. */
 export function endRound(game: Game, random: Random): Game {
   const room = finishTurn(game.room);
   if (room.round === room.settings.rounds.length) {
-    return { ...game, currentWord: null, room: { ...room, screen: "results", turn: { ...room.turn, wordsLeft: 0 } } };
+    return { ...game, currentCard: null, room: { ...room, screen: "results", turn: { ...room.turn, cardsLeft: 0 } } };
   }
 
   // Fewer points starts. If tied, it's the team that didn't start this round.
   const ahead = leader(room);
   const starter = otherTeam(ahead === "tie" ? room.roundStarter : ahead);
-  const order = shuffle(Object.keys(game.deck.words), random);
+  const order = shuffle(Object.keys(game.deck.cards), random);
   const next: GameRoom = {
     ...room,
     screen: "between_rounds",
     round: room.round + 1,
     roundStarter: starter,
-    turn: { ...room.turn, wordsLeft: order.length },
+    turn: { ...room.turn, cardsLeft: order.length },
   };
-  return { ...game, currentWord: null, deck: { ...game.deck, order }, room: upNext(next, starter) };
+  return { ...game, currentCard: null, deck: { ...game.deck, order }, room: upNext(next, starter) };
 }
 
-/** Moves the top word of the deck to the clue giver. */
-function drawWord(game: Game): Game {
+/** Moves the top card of the deck to the clue giver. */
+function drawCard(game: Game): Game {
   const [id, ...order] = deckOrder(game);
   if (id === undefined) throw new Error("The deck is empty");
   const { room, deck } = game;
   return {
-    currentWord: { id, ...deck.words[id]! },
+    currentCard: { id, ...deck.cards[id]! },
     deck: { ...deck, order },
-    room: { ...room, turn: { ...room.turn, wordsLeft: order.length + 1 } },
+    room: { ...room, turn: { ...room.turn, cardsLeft: order.length + 1 } },
   };
 }
 
-/** The database drops empty lists, so order can be missing on the last word. */
+/** The database drops empty lists, so order can be missing on the last card. */
 function deckOrder(game: Game): string[] {
   return game.deck.order ?? [];
 }
@@ -141,11 +141,11 @@ function clueGiverTeam(room: GameRoom): Team {
   return room.players[room.turn.clueGiver]!.team;
 }
 
-/** Puts the current word at the bottom of the deck. */
-function returnWord(game: Game): Game {
-  if (!game.currentWord) return game;
-  const order = [...deckOrder(game), game.currentWord.id];
-  return { ...game, currentWord: null, deck: { ...game.deck, order } };
+/** Puts the current card at the bottom of the deck. */
+function returnCard(game: Game): Game {
+  if (!game.currentCard) return game;
+  const order = [...deckOrder(game), game.currentCard.id];
+  return { ...game, currentCard: null, deck: { ...game.deck, order } };
 }
 
 function finishTurn(room: GameRoom): GameRoom {

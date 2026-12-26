@@ -1,14 +1,14 @@
 # Misnomers
 
-A party game for friends in the same room, played on everyone's own phone. Players write the words themselves, so every game is full of inside jokes. It's based on the classic party game Fishbowl, also called Salad Bowl.
+A party game for friends in the same room, played on everyone's own phone. Players write the cards themselves, so every game is full of inside jokes. It's based on the classic party game Fishbowl, also called Salad Bowl.
 
 **Status:** planning is done and the first version is in progress. It isn't playable yet.
 
 ## How it plays
 
-Two teams guess the same words in every round, but the clues get stricter:
+Two teams guess the same cards in every round, but the clues get stricter:
 
-1. **Say anything** except the word itself
+1. **Say anything** except the words on the card
 2. **One word** per clue
 3. **Charades**, no talking
 
@@ -44,7 +44,7 @@ Needs Node 24 and Java 25 (for the Firebase emulators). No Firebase account need
 - **M0:** a full game works from start to finish, for testing
 - **M1:** first real games with friends
 - **M2:** polished and open to the public
-- **M3:** AI-written word descriptions
+- **M3:** AI-written card descriptions
 
 ## About this project
 

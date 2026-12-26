@@ -44,7 +44,7 @@ export function StartScreen({ service, onRoomFound }: Props) {
     <main>
       <header className="intro">
         <h1>Misnomers</h1>
-        <p>Write your own words. Guess them three ways.</p>
+        <p>Write your own cards. Guess them three ways.</p>
       </header>
       <form onSubmit={join}>
         <TextField

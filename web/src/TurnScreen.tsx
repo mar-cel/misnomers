@@ -1,6 +1,6 @@
-import type { GameRoom, WordEntry } from "@misnomers/shared";
+import type { Card, GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
-import { ClueRule, ScoreBoard, TopBar, wordsLeft } from "./GameParts";
+import { cardsLeft, ClueRule, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
@@ -20,37 +20,37 @@ export function TurnScreen({ service, room }: Props) {
 }
 
 function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
-  const [word, setWord] = useState<WordEntry | null>(null);
+  const [card, setCard] = useState<Card | null>(null);
   const [locked, setLocked] = useState(false);
   const { error, send } = useTap();
 
-  useEffect(() => service.watchCurrentWord(setWord), [service]);
+  useEffect(() => service.watchCurrentCard(setCard), [service]);
 
-  // Got it and Skip lock together, so a double tap can't count for the next word.
+  // Got it and Skip lock together, so a double tap can't count for the next card.
   useEffect(() => {
     if (!locked) return;
     const timer = setTimeout(() => setLocked(false), LOCK_MS);
     return () => clearTimeout(timer);
   }, [locked]);
 
-  function tap(action: "gotIt" | "skipWord") {
+  function tap(action: "gotIt" | "skipCard") {
     setLocked(true);
     void send(() => service[action](room.turn.step));
   }
 
-  const disabled = locked || !word || secondsLeft === 0;
+  const disabled = locked || !card || secondsLeft === 0;
   return (
     <main className="turn">
       <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} />
       <Clock secondsLeft={secondsLeft} />
-      <section className="word-card">
-        <h1>{word?.word}</h1>
-        {word?.description && <p>{word.description}</p>}
+      <section className="current-card">
+        <h1>{card?.title}</h1>
+        {card?.description && <p>{card.description}</p>}
       </section>
       <ClueRule room={room} />
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
-        <button disabled={disabled} onClick={() => tap("skipWord")}>Skip</button>
+        <button disabled={disabled} onClick={() => tap("skipCard")}>Skip</button>
         <button className="primary got-it" disabled={disabled} onClick={() => tap("gotIt")}>
           Got it
         </button>
@@ -63,7 +63,7 @@ function EveryoneElseView({ room, secondsLeft }: { room: GameRoom; secondsLeft: 
   const giver = room.players[room.turn.clueGiver]!;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={wordsLeft(room)} />
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} />
       <Clock secondsLeft={secondsLeft} />
       <div className="headline">
         <h1>Team {giver.team} is guessing</h1>

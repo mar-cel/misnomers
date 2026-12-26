@@ -55,12 +55,12 @@ it("rejects codes that aren't four letters", async () => {
   await expect(ben.joinRoom("A/B", "Ben")).rejects.toThrow("Expected a 4-letter code");
 });
 
-it("marks a player done for everyone, but shows their words only to them", async () => {
+it("marks a player done for everyone, but shows their cards only to them", async () => {
   const code = await ana.createRoom();
   await ana.joinRoom(code, "Ana");
   await ben.joinRoom(code, "Ben");
-  const words = ["Hot yoga", "Van", "Moon", "Soup"].map((word) => ({ word, description: `About ${word}` }));
-  expect(await ana.submitWords(code, words)).toEqual({ ok: true });
+  const cards = ["Hot yoga", "Van", "Moon", "Soup"].map((title) => ({ title, description: `About ${title}` }));
+  expect(await ana.submitCards(code, cards)).toEqual({ ok: true });
 
   let benSees: Room | undefined;
   const stop = ben.watchRoom(code, (room) => (benSees = room));
@@ -68,20 +68,20 @@ it("marks a player done for everyone, but shows their words only to them", async
   expect(benSees?.players[ben.playerId]?.doneWriting).toBeUndefined();
   stop();
 
-  expect(await ana.myWords(code)).toEqual(words);
-  expect(await ben.myWords(code)).toEqual([]);
-  const anasWords = ref(getDatabase(getApp("ben")), `games/${code}/myWords/${ana.playerId}`);
-  await expect(get(anasWords)).rejects.toThrow(/permission/i);
+  expect(await ana.myCards(code)).toEqual(cards);
+  expect(await ben.myCards(code)).toEqual([]);
+  const anasCards = ref(getDatabase(getApp("ben")), `games/${code}/myCards/${ana.playerId}`);
+  await expect(get(anasCards)).rejects.toThrow(/permission/i);
 });
 
-it("keeps both players' words when they submit at once", async () => {
+it("keeps both players' cards when they submit at once", async () => {
   const code = await ana.createRoom();
   await ana.joinRoom(code, "Ana");
   await ben.joinRoom(code, "Ben");
-  const words = (name: string) => [1, 2, 3, 4].map((i) => ({ word: `${name} ${i}` }));
-  await Promise.all([ana.submitWords(code, words("Ana")), ben.submitWords(code, words("Ben"))]);
-  expect(await ana.myWords(code)).toEqual(words("Ana"));
-  expect(await ben.myWords(code)).toEqual(words("Ben"));
+  const cards = (name: string) => [1, 2, 3, 4].map((i) => ({ title: `${name} ${i}` }));
+  await Promise.all([ana.submitCards(code, cards("Ana")), ben.submitCards(code, cards("Ben"))]);
+  expect(await ana.myCards(code)).toEqual(cards("Ana"));
+  expect(await ben.myCards(code)).toEqual(cards("Ben"));
 });
 
 it("doesn't let a phone write to a room or list all games", async () => {

@@ -14,19 +14,19 @@ import "./styles.css";
 // Dev only: play the turn screens alone, without Firebase. Not in the built app.
 
 const NAMES = ["Marcel", "Fay", "Cleo", "Ben", "Ana", "Hana"];
-const WORDS = [
-  { word: "Grandma's casserole", description: "The one nobody finishes at Thanksgiving" },
-  { word: "Hot yoga" },
-  { word: "Ben's old van", description: "It only started when you sang to it" },
-  { word: "Karaoke night" },
-  { word: "Losing your keys" },
-  { word: "Airport sushi", description: "Hana still talks about it" },
+const CARDS = [
+  { title: "Grandma's casserole", description: "The one nobody finishes at Thanksgiving" },
+  { title: "Hot yoga" },
+  { title: "Ben's old van", description: "It only started when you sang to it" },
+  { title: "Karaoke night" },
+  { title: "Losing your keys" },
+  { title: "Airport sushi", description: "Hana still talks about it" },
 ];
 
 function newGame(turnSeconds: number): Game {
   const players = Object.fromEntries(NAMES.map((name, i) => [`p${i + 1}`, { name }]));
   const room = { ...createRoom("FROG"), players };
-  const result = startGame(room, WORDS, { turnSeconds, rounds: DEFAULT_ROUNDS }, Math.random);
+  const result = startGame(room, CARDS, { turnSeconds, rounds: DEFAULT_ROUNDS }, Math.random);
   if (!result.ok) throw new Error(result.error);
   return result.game;
 }

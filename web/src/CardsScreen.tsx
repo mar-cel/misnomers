@@ -1,70 +1,70 @@
 import {
-  cleanWord,
+  cleanCard,
   MAX_DESCRIPTION_LENGTH,
-  MAX_WORD_LENGTH,
-  type WordEntry,
-  WORDS_PER_PLAYER,
-  type WordsError,
+  MAX_TITLE_LENGTH,
+  type Card,
+  CARDS_PER_PLAYER,
+  type CardsError,
 } from "@misnomers/shared";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
-const ERROR_TEXT: Record<WordsError, string> = {
+const ERROR_TEXT: Record<CardsError, string> = {
   game_started: "This game has already started.",
   not_in_room: "You're not in this room any more. Join again.",
-  wrong_word_count: `Write ${WORDS_PER_PLAYER} words.`,
-  word_required: "One of your words is blank.",
-  word_too_long: `Keep each word to ${MAX_WORD_LENGTH} characters.`,
+  wrong_card_count: `Write ${CARDS_PER_PLAYER} cards.`,
+  title_required: "One of your cards is blank.",
+  title_too_long: `Keep each card to ${MAX_TITLE_LENGTH} characters.`,
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
 };
 
 interface Props {
   service: RoomService;
   code: string;
-  savedWords?: WordEntry[];
+  savedCards?: Card[];
   onSubmitted: () => void;
 }
 
-/** Words stay on this phone until the player submits them all. */
-export function WordsScreen({ service, code, savedWords = [], onSubmitted }: Props) {
-  const [words, setWords] = useState(savedWords);
-  const [editing, setEditing] = useState<number>(); // which word is in the form, if not a new one
-  const [word, setWord] = useState("");
+/** Cards stay on this phone until the player submits them all. */
+export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Props) {
+  const [cards, setCards] = useState(savedCards);
+  const [editing, setEditing] = useState<number>(); // which card is in the form, if not a new one
+  const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [wordError, setWordError] = useState<string>();
+  const [titleError, setTitleError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const wordInput = useRef<HTMLInputElement>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  const missing = WORDS_PER_PLAYER - words.length;
+  const missing = CARDS_PER_PLAYER - cards.length;
   const isFormOpen = missing > 0 || editing !== undefined;
 
-  function openForm(index: number | undefined, entry: WordEntry) {
+  function openForm(index: number | undefined, entry: Card) {
     setEditing(index);
-    setWord(entry.word);
+    setTitle(entry.title);
     setDescription(entry.description ?? "");
-    setWordError(undefined);
+    setTitleError(undefined);
   }
 
-  function saveWord(event: FormEvent) {
+  function saveCard(event: FormEvent) {
     event.preventDefault();
-    const entry = cleanWord({ word, description });
-    if (entry.word === "") {
-      setWordError("Enter a word.");
+    const entry = cleanCard({ title, description });
+    if (entry.title === "") {
+      setTitleError("Write something on this card.");
       return;
     }
-    setWords(editing === undefined ? [...words, entry] : words.map((old, i) => (i === editing ? entry : old)));
-    openForm(undefined, { word: "" });
-    wordInput.current?.focus();
+    setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
+    openForm(undefined, { title: "" });
+    titleInput.current?.focus();
   }
 
   async function submit() {
     setBusy(true);
     setSubmitError(undefined);
     try {
-      const result = await service.submitWords(code, words);
+      const result = await service.submitCards(code, cards);
       // Stays busy, because the room update replaces this screen.
       if (result.ok) return onSubmitted();
       setSubmitError(ERROR_TEXT[result.error]);
@@ -77,24 +77,24 @@ export function WordsScreen({ service, code, savedWords = [], onSubmitted }: Pro
   return (
     <main>
       <div className="row">
-        <h1>Your words</h1>
-        <span>{words.length} of {WORDS_PER_PLAYER}</span>
+        <h1>Your cards</h1>
+        <span>{cards.length} of {CARDS_PER_PLAYER}</span>
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
 
-      {words.length > 0 && (
-        <ol className="words">
-          {words.map((entry, i) => (
+      {cards.length > 0 && (
+        <ol className="cards">
+          {cards.map((entry, i) => (
             <li key={i}>
-              <span>{i + 1}. <strong>{entry.word}</strong></span>
+              <span>{i + 1}. <strong>{entry.title}</strong></span>
               <button
                 type="button"
                 className="small"
-                aria-label={`Edit ${entry.word}`}
+                aria-label={`Edit ${entry.title}`}
                 disabled={busy}
                 onClick={() => {
                   openForm(i, entry);
-                  wordInput.current?.focus();
+                  titleInput.current?.focus();
                 }}
               >
                 Edit
@@ -105,17 +105,17 @@ export function WordsScreen({ service, code, savedWords = [], onSubmitted }: Pro
       )}
 
       {isFormOpen && (
-        <form className="card" onSubmit={saveWord}>
+        <form className="card" onSubmit={saveCard}>
           <TextField
-            ref={wordInput}
-            label={`Word ${(editing ?? words.length) + 1}`}
+            ref={titleInput}
+            label={`Card ${(editing ?? cards.length) + 1}`}
             placeholder="A person, place, thing or joke"
-            maxLength={MAX_WORD_LENGTH}
-            value={word}
-            error={wordError}
+            maxLength={MAX_TITLE_LENGTH}
+            value={title}
+            error={titleError}
             onChange={(text) => {
-              setWord(text);
-              setWordError(undefined);
+              setTitle(text);
+              setTitleError(undefined);
             }}
             autoFocus
           />
@@ -129,15 +129,15 @@ export function WordsScreen({ service, code, savedWords = [], onSubmitted }: Pro
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          <button className="primary">{editing === undefined ? "Add word" : "Save word"}</button>
+          <button className="primary">{editing === undefined ? "Add card" : "Save card"}</button>
         </form>
       )}
 
       <div className="footer">
         {submitError && <p role="alert" className="error">{submitError}</p>}
         <button type="button" className="primary" disabled={busy || isFormOpen} onClick={submit}>Submit</button>
-        {missing > 0 && <p>Add {missing} more {missing === 1 ? "word" : "words"} to submit.</p>}
-        {missing === 0 && editing !== undefined && <p>Save this word to submit.</p>}
+        {missing > 0 && <p>Add {missing} more {missing === 1 ? "card" : "cards"} to submit.</p>}
+        {missing === 0 && editing !== undefined && <p>Save this card to submit.</p>}
       </div>
     </main>
   );
