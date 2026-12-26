@@ -1,0 +1,31 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push cancels the older run of the same PR.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type check and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # Installs exactly what package-lock.json lists.
+      - run: npm ci
+      # Like compileDebugKotlin: finds type errors, builds nothing.
+      - run: npm run typecheck
+      # Runs even if the type check failed, so one run shows both results.
+      - run: npm test
+        if: ${{ !cancelled() }}
