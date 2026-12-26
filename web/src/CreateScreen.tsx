@@ -10,6 +10,7 @@ import { useState } from "react";
 import { BackButton } from "./BackButton";
 import { Details } from "./Details";
 import { HelpButton } from "./HelpButton";
+import { Logo } from "./Logo";
 import type { RoomService } from "./roomService";
 import { Stepper } from "./Stepper";
 import { useTap } from "./useTap";
@@ -31,6 +32,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
     <main>
       <div className="row">
         <BackButton onClick={onBack} />
+        <Logo />
         <HelpButton screen="create" />
       </div>
       <h1>New game</h1>

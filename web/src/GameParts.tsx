@@ -3,6 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
+import { Logo } from "./Logo";
 import { ROUND_TEXT } from "./roundText";
 
 // Small pieces that several game screens share.
@@ -21,8 +22,8 @@ export function TopBar({ title, detail, help, extra, room }: TopBarProps) {
   return (
     <header className="top-bar">
       <div>
-        <strong>{title}</strong>
-        {detail && <span>{detail}</span>}
+        <Logo />
+        <p><strong>{title}</strong>{detail && <span>{detail}</span>}</p>
       </div>
       {extra}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />

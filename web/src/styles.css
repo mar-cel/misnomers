@@ -87,7 +87,9 @@ main {
 h1, h2, p, ul { margin: 0; }
 h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
-.logo { display: block; height: 36px; fill: currentColor; }
+.logo { display: block; align-self: start; height: 24px; fill: currentColor; }
+.row .logo { align-self: center; }
+.room-top .logo { height: 36px; }
 /* The same in both looks, like the home screen icon. */
 .logo .tile { fill: #6fdcb5; }
 .logo .wrong-letter { fill: #1b2549; }
