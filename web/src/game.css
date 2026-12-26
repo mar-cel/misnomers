@@ -110,13 +110,15 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
 }
 
 .turn .buttons button { min-height: 96px; }
-.turn .buttons .got-it { flex: 2; font-size: 24px; }
+.turn .buttons .got-it { flex: 2; }
+.icon { display: block; width: 28px; height: 28px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.buttons .icon { width: 40px; height: 40px; }
 .turn .got-it:enabled { border-color: var(--got-it); color: var(--on-got-it); background: var(--got-it); }
 .turn .skip:enabled { border-color: var(--skip); color: var(--on-skip); background: var(--skip); }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
-button.undo { min-height: 44px; font-size: 15px; }
+button.undo { min-height: 48px; }
 button.start { min-height: 72px; font-size: 20px; }
 button.link {
   min-height: 48px;
