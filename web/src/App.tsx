@@ -62,7 +62,7 @@ export function App({ service }: { service: RoomService }) {
         />
       );
     case "room":
-      return <RoomScreen service={service} code={step.code} />;
+      return <RoomScreen service={service} code={step.code} onNewGame={goToStart} />;
   }
 }
 

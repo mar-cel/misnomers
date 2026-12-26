@@ -2,7 +2,9 @@
 import { type Room } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { newGame } from "../../shared/src/testGame";
 import { App } from "./App";
+import { createFakeGame } from "./fakeGameService";
 import { createFakeRoomService } from "./fakeRoomService";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
@@ -344,4 +346,25 @@ it("shows a QR code for the room", async () => {
   expect(screen.getByTitle(`QR code for ${location.origin}/#FROG`)).toBeTruthy();
   tap("Close");
   expect(screen.queryByText("Scan to join FROG")).toBeNull();
+});
+
+it("leaves a finished game for good with New game", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  const finished = { ...newGame().room, screen: "results" as const };
+  service.openGame = () => ({
+    ...createFakeGame(newGame()).phone("p1"),
+    watchGame: (onChange) => {
+      onChange(finished);
+      return () => {};
+    },
+  });
+  await submitCards();
+  tap("Start game");
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: /^Start/ }).at(-1)!));
+
+  await act(async () => tap("New game"));
+  expect(screen.getByLabelText("Game code")).toBeTruthy();
+  expect(location.hash).toBe("");
+  refresh();
+  expect(screen.getByLabelText("Game code")).toBeTruthy();
 });

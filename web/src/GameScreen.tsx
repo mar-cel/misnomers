@@ -10,8 +10,13 @@ import { TurnScreen } from "./TurnScreen";
 import { useKeepScreenOn } from "./useKeepScreenOn";
 import "./game.css";
 
+interface Props {
+  service: GameService;
+  onNewGame: () => void;
+}
+
 /** Everything after the lobby. The room says which screen to show. */
-export function GameScreen({ service }: { service: GameService }) {
+export function GameScreen({ service, onNewGame }: Props) {
   const [room, setRoom] = useState<GameRoom>();
   useEffect(() => service.watchGame(setRoom), [service]);
   useTimeUpSound(service, room);
@@ -29,7 +34,13 @@ export function GameScreen({ service }: { service: GameService }) {
     case "between_rounds":
       return <BetweenRoundsScreen service={service} room={room} />;
     case "results":
-      return <ResultsScreen room={room} team={room.players[service.playerId]!.team} />;
+      return (
+        <ResultsScreen
+          room={room}
+          team={room.players[service.playerId]!.team}
+          onNewGame={onNewGame}
+        />
+      );
   }
 }
 
