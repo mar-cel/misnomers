@@ -197,47 +197,41 @@ select {
 .or { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: var(--muted); }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.room-code { color: var(--brand); font-size: 28px; letter-spacing: 3px; }
-.players {
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.players li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  padding-left: 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.players.done li { border-color: var(--got-it); background: var(--got-it-soft); }
+/* The room sits right on top of its settings. */
+.room-top { display: flex; flex-direction: column; gap: 6px; }
+.room-top > .row { margin-bottom: 8px; }
+.room .row { gap: 8px; }
+.room .row p { margin-right: auto; white-space: nowrap; }
+.room-code { color: var(--brand); font-size: 20px; letter-spacing: 2px; }
+.share-message { min-width: 0; overflow-wrap: anywhere; }
+.settings-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; color: var(--text); background: var(--brand-soft); font-size: 16px; font-weight: 400; }
+.settings-line span { display: flex; align-items: center; gap: 8px; }
+.settings-line .icon { width: 20px; height: 20px; margin: 0; }
 
-.players :is(span, strong) { min-width: 0; }
-:is(.players button, .cards .delete) { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; font-size: 22px; }
-
-.cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.cards li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cards .error, .cards small { display: block; }
-.cards small { color: var(--muted); }
-.cards .delete { margin-left: -8px; }
+/* Players or your cards: a card with a row each. */
+.list { margin: 0; padding: 4px 16px; list-style: none; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
+.list li { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.list li + li { border-top: 1px solid var(--line); }
+.list li > :is(span, strong) { flex: 1; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.list .state { flex: none; width: 28px; }
+.list .state .icon { width: 20px; height: 20px; margin: 0; }
+.list .dot { display: block; margin: 0 6px; }
+/* The list fills with mint as people finish. */
+.list .state { margin-right: 4px; }
+.list .done { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-team-b); background: var(--team-b); }
+.list .done .icon { width: 16px; height: 16px; stroke-width: 3; }
+.list :is(small, .error) { display: block; }
+.list small { color: var(--muted); }
+button.plain { flex: none; width: 36px; min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; }
+.plain .icon { width: 20px; height: 20px; }
+.list .plain:last-child { margin-right: -8px; }
+.list .plain + .plain { margin-left: -4px; } /* lines the icon up with the row's end */
 .extra { display: flex; flex-direction: column; gap: 8px; }
-.extra li { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }
-.extra strong { font-weight: 400; }
+.extra .list { color: var(--on-disabled); background: var(--disabled); }
+
+/* The placeholders say it too, so only screen readers need these labels. */
+.new-card { gap: 10px; border-radius: 16px; }
+.new-card label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .buttons { display: flex; gap: 12px; }
 .buttons button { flex: 1; }
@@ -259,9 +253,11 @@ dialog p { color: var(--text); }
 .clue-rule { padding: 14px; border-radius: 12px; color: var(--text); background: var(--brand-soft); }
 
 .row.end { justify-content: flex-end; }
-.count { margin-left: auto; }
 button.round { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
 .round .icon { width: 24px; height: 24px; }
+button.round.small { position: relative; width: 36px; min-height: 36px; }
+.round.small::after { content: ""; position: absolute; inset: -4px; } /* a bigger area to tap */
+.round.small .icon { width: 20px; height: 20px; }
 
 /* The help panel slides up from the bottom. */
 dialog.sheet {
@@ -295,9 +291,6 @@ details p { padding-bottom: 10px; }
 .look label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; }
 .look input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
 
-.room .row { gap: 8px; }
-.room .row p { margin-right: auto; white-space: nowrap; }
-.share-message { min-width: 0; overflow-wrap: anywhere; }
 .suggestion { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 
 .qr { text-align: center; }

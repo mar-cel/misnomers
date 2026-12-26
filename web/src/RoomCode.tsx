@@ -14,8 +14,8 @@ export function RoomCode({ code }: { code: string }) {
     <div className="room">
       <div className="row">
         <p>Room: <strong className="room-code">{code}</strong></p>
-        <button type="button" className="round" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
-        <button type="button" className="round" aria-label="QR code" onClick={() => setShowQr(true)}><QrIcon /></button>
+        <button type="button" className="round small" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
+        <button type="button" className="round small" aria-label="QR code" onClick={() => setShowQr(true)}><QrIcon /></button>
       </div>
       {/* Where copying isn't allowed, show the link instead. */}
       {copied !== undefined && <p role="status" className="share-message">{copied ? "Link copied." : url}</p>}
