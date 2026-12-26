@@ -119,6 +119,20 @@ it("says it's the last card instead of skipping it", async () => {
   expect(screen.getByRole("status").textContent).toBe("");
 });
 
+it("flashes Got it or Skipped for everyone else, without the card", async () => {
+  open("p1");
+  const giver = game.phone("p3");
+  const status = () => screen.getByRole("status").textContent;
+  await act(() => giver.startTurn());
+  expect(status()).toBe("");
+  await act(() => giver.skipCard(0));
+  expect(status()).toBe("Skipped");
+  await act(() => giver.gotIt(1));
+  expect(status()).toBe("Got it");
+  await wait(1200);
+  expect(status()).toBe("");
+});
+
 it("asks before skipping a missing player", async () => {
   open("p1");
   await tap("Player 3 not here?");

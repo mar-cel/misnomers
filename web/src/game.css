@@ -140,3 +140,23 @@ tfoot td { font-weight: 700; }
   .turn .buttons button { min-height: 80px; }
   .headline { padding: 14px 0; }
 }
+
+/* Tints the whole screen once, with the word at the top. Taps go through it. */
+.tap-status { position: absolute; } /* takes no space in the page */
+.tap-flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.tap-flash::before { content: ""; position: absolute; inset: 0; background: var(--flash); animation: flash-tint 1.2s ease-out both; }
+.tap-flash strong {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 28px;
+  border-radius: 28px;
+  color: var(--on-flash);
+  background: var(--flash);
+  font-size: 24px;
+  white-space: nowrap;
+}
+.tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
+.tap-flash.skipped { --flash: var(--skip); --on-flash: var(--on-skip); }
+@keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
