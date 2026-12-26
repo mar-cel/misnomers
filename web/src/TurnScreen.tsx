@@ -8,6 +8,7 @@ import { useTap } from "./useTap";
 
 const LOCK_MS = 1000;
 const TOAST_MS = 2500;
+const URGENT_SECONDS = 10;
 
 interface Props {
   service: GameService;
@@ -68,7 +69,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
         <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
-        <button disabled={disabled} onClick={skip}>Skip</button>
+        <button className="skip" disabled={disabled} onClick={skip}>Skip</button>
         <button className="primary got-it" disabled={disabled} onClick={() => tap("gotIt")}>
           Got it
         </button>
@@ -85,7 +86,7 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
     <main className="turn">
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
       <Clock secondsLeft={secondsLeft} />
-      <div className={isMyTeam ? "headline my-turn" : "headline"}>
+      <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
         <h1>{isMyTeam ? "Your team is guessing" : `Team ${giver.team} is guessing`}</h1>
         <p>{giver.name} is giving clues</p>
         <Guessers room={room} playerId={service.playerId} />
@@ -99,5 +100,6 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
 function Clock({ secondsLeft }: { secondsLeft: number }) {
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = String(secondsLeft % 60).padStart(2, "0");
-  return <div role="timer" className="clock">{minutes}:{seconds}</div>;
+  const className = secondsLeft <= URGENT_SECONDS ? "clock urgent" : "clock";
+  return <div role="timer" className={className}>{minutes}:{seconds}</div>;
 }

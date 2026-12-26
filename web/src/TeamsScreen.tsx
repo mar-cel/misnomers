@@ -10,7 +10,9 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
   return (
     <main>
       <TopBar title="Teams" help="teams" />
-      <h1>You're on Team {me.team}</h1>
+      <div className="headline solid" data-team={me.team}>
+        <h1>You're on Team {me.team}</h1>
+      </div>
       <p>Picked at random. The numbers are the order for giving clues, all game.</p>
       <div className="teams">
         <TeamList service={service} room={room} team="A" />
@@ -28,7 +30,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
 
 function TeamList({ service, room, team }: { service: GameService; room: GameRoom; team: Team }) {
   return (
-    <section>
+    <section data-team={team}>
       <h2>Team {team}</h2>
       <ol>
         {battingOrder(room.players, team).map((id) => (

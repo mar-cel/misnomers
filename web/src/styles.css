@@ -1,10 +1,46 @@
-/* Wireframe look from sketches v4. The real visual design comes later. */
+/*
+ * The app's colors, named by job, like colors.xml. A dark look only needs new values here.
+ * "on" means text on top of that color.
+ */
+:root {
+  color-scheme: light;
+  --page: #f6f2ff;
+  --surface: #fff;
+  --text: #231a3a;
+  --muted: #5c5470;
+  --line: #a79dc0;
+  --disabled: #dedae6;
+  --on-disabled: #575066;
+  --brand: #6428c8;
+  --on-brand: #fff;
+  --brand-soft: #e8deff;
+  --got-it: #157a3c;
+  --on-got-it: #fff;
+  --got-it-soft: #d9f5e2;
+  --skip: #ffd84d;
+  --on-skip: #231a3a;
+  --urgent: #c21a2c;
+  --on-urgent: #fff;
+  --error: #b3261e;
+  --notice: #ffefb0;
+  --team-a: #1560c4;
+  --on-team-a: #fff;
+  --team-a-soft: #dceaff;
+  --team-b: #ff9a3d;
+  --on-team-b: #231a3a;
+  --team-b-soft: #ffe8d1;
+}
+
+/* Everything inside can use --team without knowing which team it is. */
+[data-team="A"] { --team: var(--team-a); --on-team: var(--on-team-a); --team-soft: var(--team-a-soft); }
+[data-team="B"] { --team: var(--team-b); --on-team: var(--on-team-b); --team-soft: var(--team-b-soft); }
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  color: #222;
-  background: #fff;
+  color: var(--text);
+  background: var(--page);
   font: 16px/1.4 system-ui, sans-serif;
 }
 
@@ -21,9 +57,19 @@ main {
 h1, h2, p, ul { margin: 0; }
 h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
-p { color: #555; }
+p { color: var(--muted); }
 
-.intro { display: flex; flex-direction: column; gap: 8px; padding: 26px 0 20px; }
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 32px 20px;
+  border-radius: 20px;
+  color: var(--on-brand);
+  background: var(--brand);
+}
+.intro p { color: inherit; }
 .intro h1 { font-size: 40px; }
 
 form, .field { display: flex; flex-direction: column; gap: 14px; }
@@ -35,43 +81,44 @@ input, textarea {
   width: 100%;
   height: 52px;
   padding: 0 14px;
-  border: 2px solid #333;
+  border: 2px solid var(--brand);
   border-radius: 10px;
   color: inherit;
-  background: #fff;
+  background: var(--surface);
   font: inherit;
 }
-textarea { height: 76px; padding: 10px 14px; border: 1.5px solid #777; resize: none; }
-input[aria-invalid="true"] { border-color: #b3261e; }
+textarea { height: 76px; padding: 10px 14px; border: 1.5px solid var(--line); resize: none; }
+::placeholder { color: var(--muted); opacity: 1; }
+input[aria-invalid="true"] { border-color: var(--error); }
 .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
-.error { color: #b3261e; }
+.error { color: var(--error); }
 
 button {
   min-height: 56px;
-  border: 1.5px solid #333;
+  border: 1.5px solid var(--brand);
   border-radius: 10px;
-  color: #222;
-  background: #fff;
+  color: var(--brand);
+  background: var(--surface);
   font: 600 17px system-ui, sans-serif;
 }
-button.primary { color: #fff; background: #333; }
-button:disabled { border-color: #ddd; color: #595959; background: #ddd; }
-button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; font-size: 16px; }
+button.primary { color: var(--on-brand); background: var(--brand); }
+button:disabled { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }
+button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; background: none; font-size: 16px; }
 
 button.small { min-height: 44px; padding: 0 14px; font-size: 16px; }
 
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.card { padding: 14px; border: 1.5px solid #999; border-radius: 12px; }
+.card { padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
 .footer { margin-top: auto; text-align: center; }
 div.footer { display: flex; flex-direction: column; gap: 10px; }
 
-.notice { padding: 12px 14px; border-radius: 12px; color: #222; background: #ffe9a8; }
+.notice { padding: 12px 14px; border-radius: 12px; color: var(--text); background: var(--notice); }
 
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stepper button { width: 56px; font-size: 24px; }
 .stepper output { font-size: 24px; font-weight: 700; }
 .setting { display: flex; flex-direction: column; gap: 8px; transition: background 0.4s; }
-.setting.changed { background: #ffe9a8; }
+.setting.changed { background: var(--notice); }
 .setting ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .setting li { display: flex; align-items: center; gap: 6px; }
 .setting li span { flex: 1; }
@@ -79,17 +126,17 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 select {
   min-height: 48px;
   padding: 0 12px;
-  border: 1.5px solid #777;
+  border: 1.5px solid var(--line);
   border-radius: 10px;
   color: inherit;
-  background: #fff;
+  background: var(--surface);
   font: inherit;
 }
 
-.or { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: #555; }
-.or::before, .or::after { content: ""; flex: 1; height: 1px; background: #bbb; }
+.or { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: var(--muted); }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.room-code { font-size: 32px; letter-spacing: 5px; }
+.room-code { color: var(--brand); font-size: 32px; letter-spacing: 5px; }
 .players {
   padding: 0;
   list-style: none;
@@ -103,13 +150,15 @@ select {
   justify-content: space-between;
   min-height: 48px;
   padding-left: 12px;
-  border: 1.5px solid #999;
+  border: 1.5px solid var(--line);
   border-radius: 10px;
+  background: var(--surface);
   overflow-wrap: anywhere;
 }
+.players.done li { border-color: var(--got-it); background: var(--got-it-soft); }
 
 .players :is(span, strong) { min-width: 0; }
-:is(.players button, .cards .delete) { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: #555; background: none; font-size: 22px; }
+:is(.players button, .cards .delete) { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; font-size: 22px; }
 
 .cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .cards li {
@@ -117,14 +166,15 @@ select {
   align-items: center;
   gap: 10px;
   padding: 6px 6px 6px 14px;
-  border: 1.5px solid #999;
+  border: 1.5px solid var(--line);
   border-radius: 12px;
+  background: var(--surface);
 }
 .cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cards .error { display: block; }
 .cards .delete { margin-left: -8px; }
 .extra { display: flex; flex-direction: column; gap: 8px; }
-.extra li { border-color: #ddd; color: #6b6b6b; background: #f2f2f2; }
+.extra li { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }
 .extra strong { font-weight: 400; }
 
 .buttons { display: flex; gap: 12px; }
@@ -135,14 +185,15 @@ dialog {
   padding: 24px;
   border: 0;
   border-radius: 16px;
-  color: #222;
+  color: var(--text);
+  background: var(--surface);
 }
 dialog[open] { display: flex; flex-direction: column; gap: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
-dialog p { color: #222; }
+dialog p { color: var(--text); }
 
-.clue-rule { padding: 14px; border-radius: 12px; color: #222; background: #eee; }
+.clue-rule { padding: 14px; border-radius: 12px; color: var(--text); background: var(--brand-soft); }
 
 .row.end { justify-content: flex-end; }
 .count { margin-left: auto; }
@@ -160,8 +211,8 @@ dialog.sheet {
   animation: slide-up 0.2s ease-out;
 }
 .sheet-content { display: flex; flex-direction: column; gap: 12px; padding: 10px 24px 32px; }
-.handle { width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: #bbb; }
-details { border-top: 1px solid #ccc; }
+.handle { width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--line); }
+details { border-top: 1px solid var(--line); }
 summary { padding: 14px 0; font-weight: 600; }
 details p { padding-bottom: 10px; }
 @keyframes slide-up { from { transform: translateY(100%); } }

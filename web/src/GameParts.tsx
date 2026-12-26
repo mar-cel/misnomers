@@ -22,7 +22,7 @@ export function TopBar({ title, detail, help, team, room }: TopBarProps) {
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}
       </div>
-      {team && <span className="my-team">You're Team {team}</span>}
+      {team && <span className="my-team" data-team={team}>You're Team {team}</span>}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
   );
@@ -48,8 +48,8 @@ export function ScoreBoard({ room, team }: { room: GameRoom; team: Team }) {
   const you = (side: Team) => (side === team ? " (you)" : "");
   return (
     <div className="scores">
-      <div>Team A{you("A")} <strong>{totals.A}</strong></div>
-      <div>Team B{you("B")} <strong>{totals.B}</strong></div>
+      <div data-team="A">Team A{you("A")} <strong>{totals.A}</strong></div>
+      <div data-team="B">Team B{you("B")} <strong>{totals.B}</strong></div>
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function RoundCards({ room, round }: { room: GameRoom; round: number }) {
       <h2>Cards guessed in round {round}</h2>
       <div className="teams round-cards">
         {(["A", "B"] as const).map((team) => (
-          <section key={team} aria-label={`Team ${team}'s cards`}>
+          <section key={team} data-team={team} aria-label={`Team ${team}'s cards`}>
             <h3>Team {team}</h3>
             {cards[team]?.length ? (
               <ul>{cards[team].map((title, i) => <li key={i}>{title}</li>)}</ul>

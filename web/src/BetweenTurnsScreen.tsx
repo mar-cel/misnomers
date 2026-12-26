@@ -12,7 +12,7 @@ export function BetweenTurnsScreen({ service, room }: { service: GameService; ro
   return (
     <main>
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="between_turns" team={team} />
-      <div className="headline">
+      <div className={next.team === team ? "headline solid" : "headline"} data-team={next.team}>
         <h1>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</h1>
         <Guessers room={room} playerId={service.playerId} />
       </div>

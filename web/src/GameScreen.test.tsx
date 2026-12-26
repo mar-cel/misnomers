@@ -88,6 +88,15 @@ it("counts down, then moves on by itself", async () => {
   expect(screen.getByText("Player 3 got 0 for Team B")).toBeTruthy();
 });
 
+it("marks the clock for the last 10 seconds", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await wait(49_000);
+  expect(screen.getByRole("timer").classList.contains("urgent")).toBe(false);
+  await wait(1000);
+  expect(screen.getByRole("timer").classList.contains("urgent")).toBe(true);
+});
+
 it("keeps reporting that time is up until a report gets through", async () => {
   const service = open("p1");
   const endTurn = vi.spyOn(service, "endTurn").mockRejectedValueOnce(new Error("offline"));
