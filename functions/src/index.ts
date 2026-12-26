@@ -11,6 +11,7 @@ import {
   joinRoom as addPlayer,
   type JoinResult,
   type Lobby,
+  playAgain as backToLobby,
   type PlayerId,
   type Room,
   skipCard as passCard,
@@ -139,6 +140,21 @@ export const skipPlayer = onCall((request) => {
   const { missingId } = request.data ?? {};
   if (typeof missingId !== "string") throw new HttpsError("invalid-argument", "Expected a player.");
   return play(request, (saved, playerId) => passOver(saved as Game, playerId, missingId));
+});
+
+/** Takes a finished game back to the lobby for another one. */
+export const playAgain = onCall(async (request): Promise<TapResult> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+
+  let result: ReturnType<typeof backToLobby> | undefined;
+  await gameRef(code).transaction((saved: Game | null) => {
+    if (saved === null) return null;
+    result = backToLobby({ ...saved, room: withPlayers(saved.room) }, playerId);
+    return result.ok ? result.lobby : undefined;
+  });
+  if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  return result.ok ? { ok: true } : result;
 });
 
 type TapResult = { ok: true } | { ok: false; error: GameError };

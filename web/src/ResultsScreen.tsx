@@ -1,14 +1,19 @@
-import { type GameRoom, leader, type Team, totalScores } from "@misnomers/shared";
+import { type GameRoom, leader, totalScores } from "@misnomers/shared";
+import { useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { TopBar } from "./GameParts";
+import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 
 interface Props {
+  service: GameService;
   room: GameRoom;
-  team: Team;
   onNewGame: () => void;
 }
 
-export function ResultsScreen({ room, team, onNewGame }: Props) {
+export function ResultsScreen({ service, room, onNewGame }: Props) {
+  const [confirming, setConfirming] = useState(false);
+  const { team } = room.players[service.playerId]!;
   const totals = totalScores(room);
   const winner = leader(room);
   const high = Math.max(totals.A, totals.B);
@@ -38,8 +43,19 @@ export function ResultsScreen({ room, team, onNewGame }: Props) {
         </tfoot>
       </table>
       <div className="bottom">
-        <button type="button" className="primary" onClick={onNewGame}>New game</button>
+        <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>
+        <button type="button" onClick={onNewGame}>New game</button>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title="Play again with this group?"
+          text="Everyone leaves the results and writes new cards. Teams stay the same."
+          cancelLabel="Not yet"
+          confirmLabel="Play again"
+          onConfirm={() => service.playAgain()}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </main>
   );
 }

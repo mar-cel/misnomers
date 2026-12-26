@@ -96,6 +96,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       skipCard: (step) => tap("skipCard", { code, step }),
       endTurn: () => tap("endTurn", { code }),
       skipPlayer: (missingId) => tap("skipPlayer", { code, missingId }),
+      playAgain: () => tap("playAgain", { code }),
     }),
   };
 }

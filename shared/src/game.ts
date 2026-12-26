@@ -48,6 +48,7 @@ export interface Game {
     order: string[]; // cards still to play this round, without the current one
   };
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
+  pastCards?: Lobby["pastCards"];
 }
 
 export type GameError =
@@ -75,7 +76,7 @@ export function startFromLobby(
   random: Random,
   { shortTurns = false } = {}, // for debug mode
 ): GameResult {
-  const { room, myCards = {} } = lobby;
+  const { room, myCards = {}, pastCards = [] } = lobby;
   const ids = Object.keys(room.players);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
@@ -86,7 +87,7 @@ export function startFromLobby(
   const cards = ids.flatMap((id) => (myCards[id] ?? []).slice(0, room.settings.cardsPerPlayer));
   const settings = shortTurns ? { ...room.settings, turnSeconds: DEBUG_TURN_SECONDS } : room.settings;
   const result = startGame(room, cards, settings, random);
-  return result.ok ? { ok: true, game: { ...result.game, myCards } } : result;
+  return result.ok ? { ok: true, game: { ...result.game, myCards, pastCards } } : result;
 }
 
 /** Locks the lobby: splits the teams, shuffles the deck and picks who goes first. */
@@ -103,16 +104,21 @@ export function startGame(
   if (cards.length === 0) return { ok: false, error: "no_cards" };
   if (settings.rounds.length === 0) return { ok: false, error: "no_rounds" };
 
-  // The IDs are shuffled, so the first half is a random team in a random order.
-  const half = Math.ceil(ids.length / 2);
-  const players: Record<PlayerId, GamePlayer> = {};
-  ids.forEach((id, i) => {
-    const team = i < half ? "A" : "B";
-    players[id] = { ...room.players[id]!, team, order: i < half ? i : i - half };
-  });
+  // After Play again people keep their team. New people even the teams out.
+  const newIds = ids.filter((id) => !room.players[id]!.team);
+  const keptA = ids.filter((id) => room.players[id]!.team === "A").length;
+  const newOnA = new Set(newIds.slice(0, Math.max(0, Math.ceil(ids.length / 2) - keptA)));
 
-  // With an odd number, B is the smaller team and starts.
-  const starter: Team = ids.length % 2 === 1 ? "B" : random() < 0.5 ? "A" : "B";
+  // The IDs are shuffled, so new teams and every batting order are random.
+  const players: Record<PlayerId, GamePlayer> = {};
+  const size = { A: 0, B: 0 };
+  for (const id of ids) {
+    const team = room.players[id]!.team ?? (newOnA.has(id) ? "A" : "B");
+    players[id] = { ...room.players[id]!, team, order: size[team]++ };
+  }
+
+  // The smaller team starts.
+  const starter: Team = size.A === size.B ? (random() < 0.5 ? "A" : "B") : size.A < size.B ? "A" : "B";
   const deckCards = Object.fromEntries(cards.map((card, i) => [`c${i + 1}`, card]));
 
   return {

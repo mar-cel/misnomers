@@ -52,7 +52,8 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
-    "New game takes you back to the start, to create or join another game. Everyone else stays here until they tap it too.",
+    "Play again keeps this group, the teams and the code, and everyone writes new cards. New people can join with the code, and they even out the teams.",
+    "New game takes only you back to the start, to create or join another game.",
   ],
 };
 

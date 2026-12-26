@@ -44,6 +44,9 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
         </div>
         <button type="button" className="small" onClick={onOpenSettings}>Change</button>
       </section>
+      {players.some(({ team }) => team) && (
+        <p>Same teams as last game. New people even them out.</p>
+      )}
       <div className="row">
         <h2>Done ({done.length})</h2>
         <button type="button" className="small" onClick={onEditCards}>Edit my cards</button>

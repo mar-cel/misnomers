@@ -1,4 +1,4 @@
-import { type Card, type GameRoom, type PlayerId, totalScores } from "@misnomers/shared";
+import { type Card, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
 import { getApp } from "firebase/app";
 import { get, getDatabase, ref } from "firebase/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -9,6 +9,9 @@ import type { RoomService } from "./roomService";
 const CARDS_PER_PLAYER = 4; // for the default group size
 
 const NAMES = ["Ana", "Ben", "Cleo", "Dev"];
+
+const newCards = (prefix: string) =>
+  Array.from({ length: CARDS_PER_PLAYER }, (_, n) => ({ title: `${prefix} ${n + 1}` }));
 
 let phones: RoomService[];
 let code: string;
@@ -23,8 +26,7 @@ beforeEach(async () => {
   await Promise.all(
     phones.map(async (phone, i) => {
       await phone.joinRoom(code, NAMES[i]!);
-      const cards = Array.from({ length: CARDS_PER_PLAYER }, (_, n) => ({ title: `${NAMES[i]} ${n + 1}` }));
-      await phone.submitCards(code, cards);
+      await phone.submitCards(code, newCards(NAMES[i]!));
     }),
   );
 });
@@ -39,7 +41,7 @@ const readAs = (id: PlayerId, path: string) => {
   return get(ref(getDatabase(getApp(name)), `games/${code}/${path}`));
 };
 
-it("plays a whole game, with every card guessed once in every round", async () => {
+it("plays a whole game, with every card guessed once in every round, then plays again", async () => {
   await phones[1]!.startGame(code);
   const cardCount = NAMES.length * CARDS_PER_PLAYER;
   const guessed: string[] = [];
@@ -67,6 +69,22 @@ it("plays a whole game, with every card guessed once in every round", async () =
   expect(A + B).toBe(3 * cardCount);
   for (let round = 0; round < 3; round++) {
     expect(new Set(guessed.slice(round * cardCount, (round + 1) * cardCount)).size).toBe(cardCount);
+  }
+
+  // Play again, with everyone tapping it at once. It's the same test because getting here is slow.
+  await Promise.all(phones.map((phone) => phone.openGame(code).playAgain()));
+  const lobby = (await phones[0]!.findRoom(code)) as Room;
+  expect(lobby.screen).toBe("lobby");
+  expect(await phones[0]!.myCards(code)).toEqual([]);
+  await expect(readAs(phones[0]!.playerId, "pastCards")).rejects.toThrow(/permission/i);
+  expect(await phones[0]!.submitCards(code, newCards("again"))).toEqual({ ok: true });
+  await Promise.all(phones.slice(1).map((phone) => phone.submitCards(code, newCards("again"))));
+  await phones[0]!.startGame(code);
+  const second = await readRoom();
+  expect(second.screen).toBe("teams");
+  expect(totalScores(second)).toEqual({ A: 0, B: 0 });
+  for (const { playerId } of phones) {
+    expect(second.players[playerId]!.team).toBe(room.players[playerId]!.team);
   }
 });
 

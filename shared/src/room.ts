@@ -1,4 +1,4 @@
-import type { GameRoom } from "./game";
+import type { GameRoom, Team } from "./game";
 import { DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
 
 export const MAX_NAME_LENGTH = 20;
@@ -8,6 +8,7 @@ export type PlayerId = string;
 export interface Player {
   name: string;
   doneWriting?: boolean;
+  team?: Team; // in the lobby, only after Play again
 }
 
 export interface Room {

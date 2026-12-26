@@ -35,11 +35,7 @@ export function GameScreen({ service, onNewGame }: Props) {
       return <BetweenRoundsScreen service={service} room={room} />;
     case "results":
       return (
-        <ResultsScreen
-          room={room}
-          team={room.players[service.playerId]!.team}
-          onNewGame={onNewGame}
-        />
+        <ResultsScreen service={service} room={room} onNewGame={onNewGame} />
       );
   }
 }

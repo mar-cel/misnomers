@@ -1,4 +1,4 @@
-import { changeSettings, createRoom, type GameRoom, joinRoom, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
+import { changeSettings, createRoom, type GameRoom, joinRoom, playAgain, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
 import type { RoomService } from "./roomService";
 
@@ -82,6 +82,14 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       watchers.get(code)?.forEach((onChange) => onChange(result.game.room));
     },
 
-    openGame: (code) => games.get(code)!.phone(PLAYER_ID),
+    openGame: (code) => ({
+      ...games.get(code)!.phone(PLAYER_ID),
+      async playAgain() {
+        const result = playAgain(games.get(code)!.current(), PLAYER_ID);
+        if (!result.ok) return;
+        games.delete(code);
+        save(result.lobby);
+      },
+    }),
   };
 }

@@ -25,6 +25,7 @@ export function RoomScreen({ service, code, onNewGame }: Props) {
 
   // Checked first, so someone still editing their cards moves on with everyone else.
   if (room.screen !== "lobby") {
+    if (opened) setOpened(undefined); // so Play again doesn't come back to it
     return <StartedGame service={service} code={code} onNewGame={onNewGame} />;
   }
   const lobby = room as Room;

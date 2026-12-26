@@ -47,6 +47,7 @@ export function createFakeGame(game: Game): FakeGame {
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
+      playAgain: async () => {}, // The fake room service does this, because it has the lobby.
     }),
   };
 }
