@@ -3,9 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { App } from "./App";
 import { createFakeRoomService } from "./fakeRoomService";
+import { CONNECTION_ERROR, type RoomService } from "./roomService";
+
+let service: RoomService;
 
 beforeEach(() => {
-  render(<App service={createFakeRoomService()} />);
+  service = createFakeRoomService();
+  render(<App service={service} />);
 });
 afterEach(cleanup);
 
@@ -66,4 +70,16 @@ it("shows a rejected name, then accepts another", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   tap("Continue");
   expect(await screen.findByText("Gustav (you)")).toBeTruthy();
+});
+
+it("says when it can't connect, then lets you try again", async () => {
+  await openNameScreen();
+  const { joinRoom } = service;
+  service.joinRoom = () => Promise.reject(new Error("offline"));
+  type("Your name", "Marcel");
+  tap("Continue");
+  expect((await screen.findByRole("alert")).textContent).toBe(CONNECTION_ERROR);
+  service.joinRoom = joinRoom;
+  tap("Continue");
+  expect(await screen.findByText("Marcel (you)")).toBeTruthy();
 });

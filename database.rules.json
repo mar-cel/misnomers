@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "games": {
+      "$code": {
+        "room": {
+          ".read": "auth != null"
+        }
+      }
+    }
+  }
+}

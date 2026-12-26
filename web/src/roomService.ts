@@ -1,5 +1,7 @@
 import type { JoinResult, PlayerId, Room } from "@misnomers/shared";
 
+export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
+
 /** What the screens need from the backend. */
 export interface RoomService {
   /** This phone's player. */

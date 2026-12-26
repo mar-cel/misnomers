@@ -4,7 +4,7 @@ import type { RoomService } from "./roomService";
 const PLAYER_ID = "me";
 const CODES = ["MOON", "LAMP", "KITE", "SOUP"];
 
-/** Keeps rooms in memory on this phone. Starts with room FROG, with Gus and Hana in it. */
+/** For tests. Keeps rooms in memory. Starts with room FROG, with Gus and Hana in it. */
 export function createFakeRoomService(): RoomService {
   const rooms = new Map<string, Room>();
   const watchers = new Map<string, Set<(room: Room) => void>>();

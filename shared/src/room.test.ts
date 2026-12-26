@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRoom, joinRoom, MAX_NAME_LENGTH, type Room } from "./room";
+import { createRoom, joinRoom, MAX_NAME_LENGTH, type Room, withPlayers } from "./room";
 
 function join(room: Room, id: string, name: string): Room {
   const result = joinRoom(room, id, name);
@@ -68,5 +68,16 @@ describe("joinRoom", () => {
   it("rejects joining after the game has started", () => {
     const room: Room = { ...createRoom("FROG"), screen: "teams" };
     expect(joinRoom(room, "p1", "Marcel")).toEqual({ ok: false, error: "game_started" });
+  });
+});
+
+describe("withPlayers", () => {
+  it("fills in players when the database left them out", () => {
+    expect(withPlayers({ code: "FROG", screen: "lobby" } as Room)).toEqual(createRoom("FROG"));
+  });
+
+  it("keeps the players a room has", () => {
+    const room = join(createRoom("FROG"), "p1", "Gus");
+    expect(withPlayers(room)).toEqual(room);
   });
 });

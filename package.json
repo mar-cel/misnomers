@@ -7,16 +7,20 @@
   },
   "workspaces": [
     "shared",
-    "web"
+    "web",
+    "functions"
   ],
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
+    "emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:start --project demo-misnomers",
     "test": "vitest run",
+    "test:emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:exec --project demo-misnomers \"vitest run --config vitest.emulators.config.ts\"",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p web"
+    "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p web && tsc --noEmit -p functions"
   },
   "devDependencies": {
+    "firebase-tools": "^16.0.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

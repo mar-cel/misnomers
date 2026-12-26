@@ -1,6 +1,6 @@
 import { type JoinError, MAX_NAME_LENGTH } from "@misnomers/shared";
 import { type FormEvent, useState } from "react";
-import type { RoomService } from "./roomService";
+import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
 const ERROR_TEXT: Record<JoinError, string> = {
@@ -19,19 +19,20 @@ interface Props {
 
 export function NameScreen({ service, code, onBack, onJoined }: Props) {
   const [name, setName] = useState("");
-  const [error, setError] = useState<JoinError>();
+  const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   async function join(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    const result = await service.joinRoom(code, name);
-    if (result.ok) {
-      onJoined();
-    } else {
-      setError(result.error);
-      setBusy(false);
+    try {
+      const result = await service.joinRoom(code, name);
+      if (result.ok) return onJoined();
+      setError(ERROR_TEXT[result.error]);
+    } catch {
+      setError(CONNECTION_ERROR);
     }
+    setBusy(false);
   }
 
   return (
@@ -44,7 +45,7 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
           label="Your name"
           placeholder="Type your name"
           value={name}
-          error={error && ERROR_TEXT[error]}
+          error={error}
           onChange={(text) => {
             setName(text);
             setError(undefined);
