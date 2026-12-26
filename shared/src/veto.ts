@@ -1,19 +1,20 @@
-import type { Game, GameResult, GameRoom } from "./game";
-import { removePoint } from "./recap";
+import type { Game, GameResult, GameRoom, Random } from "./game";
+import { addPoint, removePoint, withCards } from "./recap";
 import type { PlayerId } from "./room";
 import { withoutUndo } from "./undo";
 
+/** Whether the card should have its point: "keep" is thumbs up, "veto" is thumbs down. */
 export type Vote = "keep" | "veto";
 
 export interface Veto {
   startedAt?: number; // server time in ms, missing if the card was vetoed during the turn
-  votes: Record<PlayerId, Vote>; // the veto itself is the first one
+  votes: Record<PlayerId, Vote>; // whoever asked for the vote is the first one
 }
 
 /** By card ID. */
 export type Vetoes = Record<string, Veto>;
 
-/** One timer for all vetoes and votes. It starts when the turn ends, and again with each vetoed card. Canceling a veto puts the start back. */
+/** One timer for all vetoes and votes. It starts when the turn ends, and again with each card someone asks a vote for. Canceling puts the start back. */
 export function vetoTimerStart(room: GameRoom): number {
   const starts = Object.values(room.vetoes ?? {}).map(({ startedAt }) => startedAt ?? 0);
   return Math.max(room.lastTurn?.endedAt ?? 0, ...starts);
@@ -42,8 +43,7 @@ export function vetoCard(game: Game, playerId: PlayerId, cardId: string, now: nu
     return { ok: true, game: withVeto({}) };
   }
 
-  const { lastTurn } = room;
-  const card = lastTurn?.cards?.find(({ id }) => id === cardId);
+  const card = findCard(room, cardId);
   if (!card?.scored || card.vote) return { ok: false, error: "stale_tap" };
   if (isVetoOver(room, now)) return { ok: false, error: "time_up" };
   // If two people veto the same card at once, the second one only votes.
@@ -52,18 +52,40 @@ export function vetoCard(game: Game, playerId: PlayerId, cardId: string, now: nu
   return { ok: true, game: withoutUndo(withVeto(started)) };
 }
 
-/** Whether this player's veto can still be taken back: nobody else has voted on the card. */
-export function canCancelVeto(room: GameRoom, playerId: PlayerId, cardId: string): boolean {
-  const votes = room.vetoes?.[cardId]?.votes ?? {};
-  return votes[playerId] === "veto" && Object.keys(votes).length === 1;
+/** The clue giver asks for the point of a card they skipped, after the turn. From then on, everyone can see it. */
+export function claimCard(game: Game, playerId: PlayerId, cardId: string, now: number): GameResult {
+  const { room, recap } = game;
+  if (room.screen === "turn") return { ok: false, error: "wrong_screen" };
+  if (playerId !== room.lastTurn?.clueGiver) return { ok: false, error: "not_your_turn" };
+
+  const shown = room.lastTurn.cards ?? [];
+  const card = recap?.cards?.find(({ id }) => id === cardId);
+  // A card gets one vote.
+  const isShown = shown.some(({ id }) => id === cardId);
+  if (!room.settings.vetoes || !card || isShown) return { ok: false, error: "stale_tap" };
+  if (isVetoOver(room, now)) return { ok: false, error: "time_up" };
+
+  const listed = withCards(game, [...shown, { ...card, scored: false, skipped: true }]);
+  const vetoes: Vetoes = { ...room.vetoes, [cardId]: { startedAt: now, votes: { [playerId]: "keep" } } };
+  return { ok: true, game: withoutUndo(withVetoes(listed, vetoes)) };
 }
 
-export function cancelVeto(game: Game, playerId: PlayerId, cardId: string): GameResult {
+/** Whether this player can still call off the vote they asked for: nobody else has voted on the card. */
+export function canCancelVeto(room: GameRoom, playerId: PlayerId, cardId: string): boolean {
+  const votes = room.vetoes?.[cardId]?.votes ?? {};
+  return votes[playerId] === (isSkipped(room, cardId) ? "keep" : "veto") && Object.keys(votes).length === 1;
+}
+
+export function cancelVeto(game: Game, playerId: PlayerId, cardId: string, random: Random): GameResult {
   if (!canCancelVeto(game.room, playerId, cardId)) return { ok: false, error: "stale_tap" };
-  const cancelled = withVetoes(game, withoutCard(game.room.vetoes, cardId));
+  // A skipped card is only for the clue giver again.
+  const hidden = isSkipped(game.room, cardId)
+    ? withCards(game, game.room.lastTurn!.cards!.filter(({ id }) => id !== cardId))
+    : game;
+  const cancelled = withVetoes(hidden, withoutCard(game.room.vetoes, cardId));
   // Everyone may have voted on the other cards already.
   const { room } = cancelled;
-  return { ok: true, game: isVoting(room) && hasEveryoneVoted(room) ? countVotes(cancelled) : cancelled };
+  return { ok: true, game: isVoting(room) && hasEveryoneVoted(room) ? countVotes(cancelled, random) : cancelled };
 }
 
 /** Call when a turn ends. */
@@ -74,7 +96,14 @@ export function startVetoTimer(game: Game, now: number): Game {
 }
 
 /** Everyone can vote, also the clue giver, and change it until the vote ends. */
-export function castVote(game: Game, playerId: PlayerId, cardId: string, vote: Vote, now: number): GameResult {
+export function castVote(
+  game: Game,
+  playerId: PlayerId,
+  cardId: string,
+  vote: Vote,
+  now: number,
+  random: Random,
+): GameResult {
   const { room } = game;
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!isVoting(room)) return { ok: false, error: "wrong_screen" };
@@ -83,15 +112,15 @@ export function castVote(game: Game, playerId: PlayerId, cardId: string, vote: V
   if (!veto) return { ok: false, error: "stale_tap" };
 
   const voted = withVetoes(game, { ...room.vetoes, [cardId]: { ...veto, votes: { ...veto.votes, [playerId]: vote } } });
-  return { ok: true, game: hasEveryoneVoted(voted.room) ? countVotes(voted) : voted };
+  return { ok: true, game: hasEveryoneVoted(voted.room) ? countVotes(voted, random) : voted };
 }
 
 /** Any phone can report that the time to vote is up. */
-export function endVote(game: Game, playerId: PlayerId, now: number): GameResult {
+export function endVote(game: Game, playerId: PlayerId, now: number, random: Random): GameResult {
   if (!game.room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!isVoting(game.room)) return { ok: false, error: "wrong_screen" };
   if (!isVetoOver(game.room, now)) return { ok: false, error: "time_left" };
-  return { ok: true, game: countVotes(game) };
+  return { ok: true, game: countVotes(game, random) };
 }
 
 /** Drops a card from the vetoes. */
@@ -106,23 +135,38 @@ export function votedCount(room: GameRoom): number {
   return Object.keys(room.players).filter((id) => vetoes.every(({ votes }) => votes[id])).length;
 }
 
-/** A card loses its point if more people voted against it than for it. */
-function countVotes(game: Game): Game {
-  let counted = withVetoes(game, null);
-  for (const [cardId, { votes }] of Object.entries(game.room.vetoes!)) {
+/** A card loses its point with more votes against it, and a skipped one gets it with more votes for it. A tie changes nothing. */
+function countVotes(game: Game, random: Random): Game {
+  const { players, vetoes } = game.room;
+  const results = Object.entries(vetoes!).map(([id, { votes }]) => {
     // Skips anyone who was removed in the meantime.
-    const valid = Object.keys(game.room.players).map((id) => votes[id]);
-    const against = valid.filter((vote) => vote === "veto").length;
-    const isVetoed = against > valid.filter((vote) => vote === "keep").length;
-    if (isVetoed) counted = removePoint(counted, cardId);
+    const count = (choice: Vote) => Object.keys(players).filter((playerId) => votes[playerId] === choice).length;
+    const difference = count("keep") - count("veto");
+    const isWanted = isSkipped(game.room, id) ? difference > 0 : difference >= 0;
+    return { id, vote: isWanted ? ("keep" as const) : ("veto" as const) };
+  });
 
-    const lastTurn = counted.room.lastTurn!;
-    const cards = lastTurn.cards!.map((card) =>
-      card.id === cardId ? { ...card, vote: isVetoed ? ("veto" as const) : ("keep" as const) } : card,
-    );
-    counted = { ...counted, room: { ...counted.room, lastTurn: { ...lastTurn, cards } } };
+  let counted = withVetoes(game, null);
+  // Points go away first, so a new one can't end a round that goes on.
+  for (const { id, vote } of results) {
+    if (vote === "veto" && !isSkipped(game.room, id)) counted = removePoint(counted, id);
   }
-  return counted;
+  for (const { id, vote } of results) {
+    if (vote === "keep" && isSkipped(game.room, id)) counted = addPoint(counted, findCard(game.room, id)!, random);
+  }
+  const voteOn = (cardId: string) => results.find(({ id }) => id === cardId)?.vote;
+  return withCards(counted, counted.room.lastTurn!.cards!.map((card) => {
+    const vote = voteOn(card.id);
+    return vote ? { ...card, vote } : card;
+  }));
+}
+
+function findCard(room: GameRoom, cardId: string) {
+  return room.lastTurn?.cards?.find(({ id }) => id === cardId);
+}
+
+function isSkipped(room: GameRoom, cardId: string): boolean {
+  return findCard(room, cardId)?.skipped ?? false;
 }
 
 function hasEveryoneVoted(room: GameRoom): boolean {

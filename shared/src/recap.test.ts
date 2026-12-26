@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameResult } from "./game";
-import { countCard, removePoint } from "./recap";
+import { addPoint, removePoint } from "./recap";
 import { takeSeatBack } from "./seat";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { endTurn, gotIt, skipCard, skipPlayer, startTurn } from "./turn";
@@ -22,7 +22,7 @@ function turn(taps: ("got" | "skip" | "undo")[], cardCount = 4, round = 1): Game
   }
   return game.room.screen === "turn" ? load(endTurn(game, "p1", START + 60_000)) : game;
 }
-const count = (game: Game, cardId: string, id = "p3") => countCard(game, id, cardId, noShuffle);
+const add = (game: Game, id: string) => saveAndLoad(addPoint(game, { id, title: game.deck.cards[id]!.title }, noShuffle));
 const remove = (game: Game, cardId: string) => saveAndLoad(removePoint(game, cardId));
 const ids = (cards?: { id: string }[] | null) => (cards ?? []).map(({ id }) => id);
 const allCards = ({ deck }: Game) =>
@@ -54,21 +54,15 @@ describe("after a turn", () => {
     expect(allCards(game)).toEqual(["c1", "c2", "c3", "c4"]);
   });
 
-  it("counts a skipped card, and then everyone sees it", () => {
-    const game = load(count(turn(["skip"]), "c1"));
+  it("gives a point for a skipped card, and then everyone sees it", () => {
+    const game = add(turn(["skip"]), "c1");
     expect(game.room.scores[0]).toEqual({ A: 0, B: 1 });
     expect(game.room.lastTurn!.cards).toEqual([{ id: "c1", title: "card 1", scored: true }]);
     expect(game.deck.order).not.toContain("c1");
   });
 
-  it("says no to anyone else, repeated taps, other cards, and once the next turn starts", () => {
-    const game = turn(["got"]); // c2 is on screen when time runs out
-    expect(count(game, "c2", "p4")).toEqual({ ok: false, error: "not_your_turn" });
-    expect(count(load(count(game, "c2")), "c2")).toEqual({ ok: false, error: "stale_tap" });
-    expect(count(game, "c1")).toEqual({ ok: false, error: "stale_tap" });
-    expect(count(game, "c4")).toEqual({ ok: false, error: "stale_tap" });
-    const next = load(startTurn(game, "p1", START + 70_000));
-    expect(count(next, "c2")).toEqual({ ok: false, error: "wrong_screen" });
+  it("forgets the cards once the next turn starts", () => {
+    const next = load(startTurn(turn(["got"]), "p1", START + 70_000));
     expect(next.recap).toBeUndefined();
     expect(next.room.lastTurn!.cards).toBeUndefined();
   });
@@ -93,7 +87,7 @@ describe("around the end of a round", () => {
   });
 
   it("ends the round when the last card counts after all", () => {
-    const game = load(count(turn(["got"], 2), "c2"));
+    const game = add(turn(["got"], 2), "c2");
     expect(game.room).toMatchObject({ screen: "between_rounds", round: 2, scores: [{ B: 2 }, {}, {}] });
     expect(game.deck.order).toHaveLength(2);
   });
@@ -118,5 +112,4 @@ describe("around the end of a round", () => {
 it("moves with a player who gets their place back", () => {
   const moved = takeSeatBack({ ...turn(["got", "skip"]), seatKeys: { p3: "key" } }, "new", "key")!;
   expect(moved.recap!.playerId).toBe("new");
-  expect(count(moved, "c2", "new").ok).toBe(true);
 });

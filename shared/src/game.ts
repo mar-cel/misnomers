@@ -35,7 +35,8 @@ export interface Turn {
 }
 
 /** `vote` is how a vote on it ended. */
-export type PlayedCard = RecapCard & { scored: boolean; vote?: Vote };
+/** `skipped` is only there while the clue giver asks for the point, or after the vote said no. */
+export type PlayedCard = RecapCard & { scored: boolean; skipped?: true; vote?: Vote };
 
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
 export type TeamCards = Partial<Record<Team, string[]>>;
@@ -55,7 +56,7 @@ export interface GameRoom {
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
   turn: Turn;
-  /** `cards` has every card that scored, even if it was voted out later. Gone once the next turn starts. */
+  /** `cards` has every card that scored, even if it was voted out later, and skipped ones that were voted on. Gone once the next turn starts. */
   lastTurn: { clueGiver: PlayerId; points: number; cards?: PlayedCard[] | null; endedAt?: number } | null;
   scores: Record<Team, number>[]; // one entry per round
   vetoes?: Vetoes | null; // for this turn or the last one

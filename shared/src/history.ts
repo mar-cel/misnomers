@@ -15,7 +15,7 @@ export type GameEventType =
   | "skip"
   | "undo" // takes back the got_it or skip before it
   | "end_turn" // time ran out
-  | "score_card" // counted after the turn
+  | "score_card" // skipped, then voted in
   | "veto" // voted out
   | "skip_player"
   | "remove_player";
@@ -101,13 +101,15 @@ export function recordEvent(before: Game, after: Game, event: NewEvent, now: num
   };
 }
 
-/** Adds every card that this change voted out. */
-export function recordVetoes(before: Game, after: Game, now: number): Game {
-  const isVetoed = ({ room }: Game, cardId: string) =>
-    room.lastTurn?.cards?.some(({ id, vote }) => id === cardId && vote === "veto") ?? false;
-  return (after.room.lastTurn?.cards ?? [])
-    .filter(({ id }) => isVetoed(after, id) && !isVetoed(before, id))
-    .reduce((game, { id }) => recordEvent({ ...before, record: game.record }, game, { type: "veto", card: id }, now), after);
+/** Adds every card that a vote gave or took a point in this change. */
+export function recordVotes(before: Game, after: Game, now: number): Game {
+  const find = ({ room }: Game, cardId: string) => room.lastTurn?.cards?.find(({ id }) => id === cardId);
+  const events = (after.room.lastTurn?.cards ?? []).flatMap(({ id, scored, vote }): NewEvent[] => {
+    const old = find(before, id);
+    if (!vote || !old || old.vote || old.scored === scored) return [];
+    return [{ type: scored ? "score_card" : "veto", card: id }];
+  });
+  return events.reduce((game, event) => recordEvent({ ...before, record: game.record }, game, event, now), after);
 }
 
 /** The part of a game we save for good, or null if it has no record. */
@@ -115,7 +117,7 @@ export function toHistory(game: Game): GameHistory | null {
   const { record, room, deck } = game;
   if (!record) return null;
   const { numbers: _ids, events = [], ...rest } = record;
-  // The last card to score ends the game, with a Got it or a correction.
+  // The last card to score ends the game, with a Got it or a vote.
   const lastScored = events.filter(({ type }) => type === "got_it" || type === "score_card").at(-1);
   return {
     ...rest,

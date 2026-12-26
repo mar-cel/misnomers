@@ -216,7 +216,7 @@ it("takes back the clue giver's last tap, even the one that ended the round", as
   expect(await cardNow()).toBe(last);
 });
 
-it("shows missed cards to the clue giver only, and lets them count one", async () => {
+it("shows skipped cards to the clue giver only, until they ask for a vote on one", async () => {
   await phones[0]!.startGame(code);
   let room = await readRoom();
   const { clueGiver } = room.turn;
@@ -232,11 +232,15 @@ it("shows missed cards to the clue giver only, and lets them count one", async (
   expect(missed).toHaveLength(2); // the skipped one and the one on screen
 
   const { id } = missed[0]!;
-  await Promise.all([other.openGame(code).countCard(id), giver.countCard(id), giver.countCard(id)]);
+  await Promise.all([other.openGame(code).claimCard(id), giver.claimCard(id), giver.claimCard(id)]);
   room = await readRoom();
-  expect(room).toMatchObject({ screen: "between_turns", lastTurn: { points: 1, cards: [{ id, scored: true }] }, turn: { cardsLeft: 15 } });
+  expect(room.lastTurn!.cards).toMatchObject([{ id, scored: false, skipped: true }]);
+  expect(room.vetoes![id]!.votes).toEqual({ [clueGiver]: "keep" });
+  await Promise.all(phones.filter((phone) => phone.playerId !== clueGiver).map((phone) => phone.openGame(code).castVote(id, "keep")));
+  room = await readRoom();
+  expect(room).toMatchObject({ screen: "between_turns", lastTurn: { points: 1, cards: [{ id, scored: true, vote: "keep" }] }, turn: { cardsLeft: 15 } });
 
-  // Only the tap that worked is in the history.
+  // The point is in the history once, no matter how many people voted.
   const { events } = await readAsAdmin(`games/${code}/record`);
   expect(events.map(({ type }: { type: string }) => type)).toEqual(["start_turn", "skip", "end_turn", "score_card"]);
 });

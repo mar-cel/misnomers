@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameResult } from "./game";
 import { playAgain } from "./playAgain";
-import { countCard } from "./recap";
 import { removePlayer } from "./removePlayer";
 import { takeSeatBack } from "./seat";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
-import { endTurn, gotIt, skipPlayer, startTurn } from "./turn";
+import { endTurn, gotIt, skipCard, skipPlayer, startTurn } from "./turn";
 import { canUndo, undoTap } from "./undo";
-import { cancelVeto, castVote, endVote, isVoting, vetoCard, vetoTimerStart, type Vote } from "./veto";
+import { cancelVeto as cancel, castVote as cast, claimCard, endVote as end, isVoting, vetoCard, vetoTimerStart, type Vote } from "./veto";
 
 const START = 1_000_000;
 const OVER = START + 60_000;
@@ -21,6 +20,11 @@ const veto = (game: Game, cardId = "c1", id = "p1", now = game.room.lastTurn?.en
 function vote(game: Game, votes: Record<string, Vote>, cardId = "c1") {
   return Object.entries(votes).reduce((now, [id, choice]) => load(castVote(now, id, cardId, choice, vetoTimerStart(now.room) + 1)), game);
 }
+const skip = (game: Game) => load(skipCard(game, game.room.turn.clueGiver, game.room.turn.step, START));
+const claim = (game: Game, cardId: string, now = OVER, id = "p3") => claimCard(game, id, cardId, now);
+const cancelVeto = (game: Game, id: string, cardId: string) => cancel(game, id, cardId, noShuffle);
+const castVote = (game: Game, id: string, cardId: string, choice: Vote, now: number) => cast(game, id, cardId, choice, now, noShuffle);
+const endVote = (game: Game, id: string, now: number) => end(game, id, now, noShuffle);
 const lastCards = ({ room }: Game) => room.lastTurn!.cards!.map(({ id, scored, vote }) => [id, scored, vote]);
 
 describe("vetoing", () => {
@@ -143,7 +147,7 @@ describe("the vote", () => {
     expect((game.deck.order ?? []).includes("c1")).toBe(isVetoed);
     // Nobody can veto it again, and the clue giver can't overrule the group.
     expect(veto(game).ok).toBe(false);
-    if (isVetoed) expect(countCard(game, "p3", "c1", noShuffle)).toEqual({ ok: false, error: "stale_tap" });
+    expect(claim(game, "c1").ok).toBe(false);
   });
 
   it("counts only the votes that are in when time runs out", () => {
@@ -158,7 +162,6 @@ describe("the vote", () => {
   it("holds the game until it's over", () => {
     const game = voting();
     expect(startTurn(game, "p1", OVER)).toEqual({ ok: false, error: "vote_open" });
-    expect(countCard(game, "p3", "c3", noShuffle)).toEqual({ ok: false, error: "vote_open" });
     expect(skipPlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
     expect(removePlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
     const results = load(veto(got(playing(1, 3))));
@@ -196,5 +199,71 @@ describe("around the end of a round", () => {
     game = load(endVote(game, "p1", OVER + 20_000));
     expect(game.room).toMatchObject({ screen: "between_turns", round: 1, scores: [{ A: 0, B: 0 }, {}, {}] });
     expect(game.deck.order).toEqual(["c1", "c2"]);
+  });
+});
+
+describe("a skipped card", () => {
+  // c1 is skipped, c2 is guessed, and c3 is on screen when time runs out.
+  const over = () => timeUp(got(skip(playing())));
+
+  it("shows to everyone once the clue giver asks for a vote, and starts the timer", () => {
+    expect(JSON.stringify(over().room)).not.toMatch(/card [13]/);
+    const game = load(claim(over(), "c1", OVER + 5000));
+    expect(game.room.lastTurn!.cards!.at(-1)).toEqual({ id: "c1", title: "card 1", scored: false, skipped: true });
+    expect(game.room.vetoes).toEqual({ c1: { startedAt: OVER + 5000, votes: { p3: "keep" } } });
+    expect(JSON.stringify(game.room)).not.toContain("card 3");
+    expect(game.room.scores[0]).toEqual({ A: 0, B: 1 });
+  });
+
+  it("is only for the clue giver, after the turn, in time, and once per card", () => {
+    expect(claim(over(), "c1", OVER, "p4")).toEqual({ ok: false, error: "not_your_turn" });
+    expect(claim(skip(playing()), "c1")).toEqual({ ok: false, error: "wrong_screen" });
+    expect(claim(over(), "c1", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
+    expect(claim(over(), "c2")).toEqual({ ok: false, error: "stale_tap" });
+    expect(claim(over(), "c4")).toEqual({ ok: false, error: "stale_tap" });
+    expect(veto(over(), "c1")).toEqual({ ok: false, error: "stale_tap" });
+    expect(claim(load(claim(over(), "c1")), "c1")).toEqual({ ok: false, error: "stale_tap" });
+    const off = over();
+    off.room.settings.vetoes = false;
+    expect(claim(off, "c1")).toEqual({ ok: false, error: "stale_tap" });
+  });
+
+  it("is hidden again when it's cancelled, until someone else votes", () => {
+    const game = load(claim(over(), "c1"));
+    expect(load(cancelVeto(game, "p3", "c1")).room).toEqual(over().room);
+    expect(cancelVeto(vote(game, { p4: "keep" }), "p3", "c1")).toEqual({ ok: false, error: "stale_tap" });
+    expect(cancelVeto(vote(game, { p3: "veto" }), "p3", "c1")).toEqual({ ok: false, error: "stale_tap" });
+  });
+
+  it.each<[string, Record<string, Vote>, boolean]>([
+    ["scores with more for it", { p4: "keep", p1: "veto", p2: "keep" }, true],
+    ["stays skipped on a tie", { p4: "keep", p1: "veto", p2: "veto" }, false],
+  ])("%s", (_name, votes, isScored) => {
+    const game = vote(load(claim(over(), "c1")), votes);
+    expect(isVoting(game.room)).toBe(false);
+    expect(game.room.scores[0]!.B).toBe(isScored ? 2 : 1);
+    expect(game.room.lastTurn!.points).toBe(isScored ? 2 : 1);
+    expect(game.deck.order!.includes("c1")).toBe(!isScored);
+    expect(game.room.lastTurn!.cards!.at(-1)).toEqual(
+      isScored
+        ? { id: "c1", title: "card 1", scored: true, vote: "keep" }
+        : { id: "c1", title: "card 1", scored: false, skipped: true, vote: "veto" },
+    );
+    expect(claim(game, "c1").ok).toBe(false);
+    expect(veto(game, "c1").ok).toBe(false);
+  });
+
+  it("scores for the clue giver alone when nobody else votes", () => {
+    expect(load(endVote(load(claim(over(), "c1")), "p1", OVER + 20_000)).room.scores[0]!.B).toBe(2);
+  });
+
+  it.each([[1, "between_rounds"], [3, "results"]])("can end round %i, but not if another card lost its point", (round, screen) => {
+    const left = timeUp(got(playing(2, round))); // c2 is the last one in the deck
+    const won = load(endVote(load(claim(left, "c2")), "p1", OVER + 20_000));
+    expect(won.room).toMatchObject({ screen, lastTurn: { points: 2 } });
+    expect(won.room.scores[round - 1]).toEqual({ A: 0, B: 2 });
+    const both = load(endVote(load(veto(load(claim(left, "c2")), "c1")), "p1", OVER + 20_000));
+    expect(both.room).toMatchObject({ screen: "between_turns", round, turn: { cardsLeft: 1 }, lastTurn: { points: 1 } });
+    expect(both.deck.order).toEqual(["c1"]);
   });
 });
