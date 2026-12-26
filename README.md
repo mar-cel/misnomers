@@ -29,6 +29,16 @@ Phones never change the game themselves. The server makes every decision, so two
 - **Backend:** Firebase Cloud Functions, Realtime Database, Anonymous Auth and Hosting
 - **Game stats (planned):** Postgres
 
+## Run it locally
+
+Needs Node 24 and Java 25 (for the Firebase emulators). No Firebase account needed.
+
+1. `npm install`
+2. `npm run emulators` in one terminal
+3. `npm run dev` in another, then open the Network address on two phones on the same Wi-Fi
+
+`npm test` runs the fast tests. `npm run test:emulators` tests our function and the database rules.
+
 ## Roadmap
 
 - **M0:** a full game works from start to finish, for testing

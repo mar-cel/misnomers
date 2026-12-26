@@ -22,6 +22,11 @@ export function createRoom(code: string): Room {
   return { code, screen: "lobby", players: {} };
 }
 
+/** Fills in players, because the database drops empty objects. Use on every room read from it. */
+export function withPlayers(room: Room): Room {
+  return { ...room, players: room.players ?? {} };
+}
+
 /** Returns a new room with the player added. Never changes the room passed in. */
 export function joinRoom(room: Room, playerId: PlayerId, rawName: string): JoinResult {
   const name = rawName.trim();

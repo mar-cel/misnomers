@@ -1,0 +1,12 @@
+import { randomInt } from "node:crypto";
+
+// Easy to say out loud, and hard to mix up.
+const CODES = `
+  BIRD BOAT BOOK CAKE CAMP CITY CLUB COIN CORN CRAB DESK DOOR DRUM DUCK FARM FISH FLAG FORK FROG GIFT
+  GOAT GOLD HAND JAZZ JUMP KITE LAMP LEAF LION MAPS MILK MINT MOON NEST PARK PINK PLUM POND RAFT RING
+  ROAD ROCK SAND SHIP SHOE SNOW SOAP SOCK SOFA SOUP STAR SWAN TACO TENT TOAD TREE VEST WAVE WOLF YOGA
+`.trim().split(/\s+/);
+
+export function randomCode(): string {
+  return CODES[randomInt(CODES.length)]!;
+}

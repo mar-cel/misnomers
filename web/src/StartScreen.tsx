@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import type { RoomService } from "./roomService";
+import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
 const CODE_LENGTH = 4;
@@ -21,17 +21,23 @@ export function StartScreen({ service, onRoomFound }: Props) {
       return;
     }
     setBusy(true);
-    if (await service.roomExists(code)) {
-      onRoomFound(code);
-    } else {
+    try {
+      if (await service.roomExists(code)) return onRoomFound(code);
       setError(`There's no game called ${code}. Check the code.`);
-      setBusy(false);
+    } catch {
+      setError(CONNECTION_ERROR);
     }
+    setBusy(false);
   }
 
   async function create() {
     setBusy(true);
-    onRoomFound(await service.createRoom());
+    try {
+      onRoomFound(await service.createRoom());
+    } catch {
+      setError(CONNECTION_ERROR);
+      setBusy(false);
+    }
   }
 
   return (
