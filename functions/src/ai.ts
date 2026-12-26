@@ -1,6 +1,5 @@
 import { type Card, MAX_DESCRIPTION_LENGTH } from "@misnomers/shared";
 import { getDatabase, ServerValue } from "firebase-admin/database";
-import { defineSecret } from "firebase-functions/params";
 import { reserve, type Spending } from "./budget";
 
 // Millionths of a dollar per token. Update them together with the model.
@@ -12,8 +11,8 @@ const OUTPUT_PRICE = 0.5;
 const MAX_OUTPUT_TOKENS = 1000; // includes any thinking
 const TIMEOUT_MS = 6000;
 
-/** Only the functions that list this can read it. */
-export const AI_KEY = defineSecret("ANTHROPIC_API_KEY");
+/** Not saved yet, so AI is off in this deploy. On main this is a Firebase secret. */
+const AI_KEY = { value: () => "" };
 
 const DESCRIBE = `You help with a party game where people guess each other's cards.
 Write a short description of the card in the user's message, for a clue giver who doesn't know what it is.
