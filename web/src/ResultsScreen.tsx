@@ -54,7 +54,7 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
       {confirming === "play_again" && (
         <ConfirmDialog
           title="Play again with this group?"
-          text="Everyone leaves the results and writes new cards. You get new random teams."
+          text="Everyone leaves the results and writes new cards. The teams stay the same, and you can shuffle them before the first turn."
           cancelLabel="Not yet"
           confirmLabel="Play again"
           onConfirm={() => service.playAgain()}

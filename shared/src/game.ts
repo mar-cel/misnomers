@@ -5,7 +5,7 @@ import { removeFromLobby } from "./removePlayer";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
 import type { PrivateRecap, RecapCard } from "./recap";
-import { pickStarter, splitTeams } from "./teams";
+import { pickStarter, teamsForGame } from "./teams";
 import type { Undo } from "./undo";
 import type { Vetoes, Vote } from "./veto";
 
@@ -140,7 +140,13 @@ export function startFromLobby(
   return result.ok ? { ok: true, game: { ...result.game, myCards, pastCards, seatKeys } } : result;
 }
 
-/** Locks the lobby: splits and names the teams, shuffles the deck and picks who goes first. */
+/** The names and icons from the last game, or new ones. */
+function teamLooks({ teamNames, teamAnimals }: Room, random: Random) {
+  const picked = pickAnimals(random);
+  return { teamNames: { ...picked.teamNames, ...teamNames }, teamAnimals: teamAnimals ?? picked.teamAnimals };
+}
+
+/** Locks the lobby: makes and names the teams, shuffles the deck and picks who goes first. */
 export function startGame(
   room: Room,
   cards: Card[],
@@ -152,7 +158,7 @@ export function startGame(
   if (cards.length === 0) return { ok: false, error: "no_cards" };
   if (settings.rounds.length === 0) return { ok: false, error: "no_rounds" };
 
-  const players = splitTeams(room.players, random);
+  const players = teamsForGame(room.players, random);
   const starter = pickStarter(players, random);
   const deckCards = Object.fromEntries(cards.map((card, i) => [`c${i + 1}`, card]));
 
@@ -164,7 +170,7 @@ export function startGame(
         screen: "teams",
         players,
         settings,
-        ...pickAnimals(random),
+        ...teamLooks(room, random),
         round: 1,
         roundStarter: starter,
         nextUp: { A: 0, B: 0 },

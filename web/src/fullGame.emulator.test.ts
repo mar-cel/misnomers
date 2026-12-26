@@ -1,5 +1,5 @@
 import {
-  ANIMAL_NAMES, type Card, type GameHistory, type GameRoom, type PlayerId, type RecapCard, type Room, totalScores,
+  type Card, type GameHistory, type GameRoom, type PlayerId, type RecapCard, type Room, totalScores,
 } from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
@@ -105,8 +105,8 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   expect(totalScores(second)).toEqual({ A: 0, B: 0 });
   const teammates = ({ players }: GameRoom) =>
     phones.slice(1).map((phone) => players[phone.playerId]!.team === players[phones[0]!.playerId]!.team);
-  expect(teammates(second)).not.toEqual(teammates(room));
-  expect(second.teamNames!.A).toBe(ANIMAL_NAMES[second.teamAnimals!.A]);
+  expect(teammates(second)).toEqual(teammates(room));
+  expect([second.teamNames, second.teamAnimals]).toEqual([room.teamNames, room.teamAnimals]);
 
   // The first game is still in the history, without names or titles, and phones can't read it.
   const saved: GameHistory = await readAsAdmin(`history/${id}`);

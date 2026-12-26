@@ -76,10 +76,10 @@ it.each([
   expect(nameTeam(named, "p4", name, NOW)).toEqual({ ok: false, error });
 });
 
-it("starts the next game without names", () => {
+it("keeps the name for the next game", () => {
   const named = unwrap(nameTeam(newGame(), "p2", "Frogs", NOW));
   const again = playAgain({ ...named, room: { ...named.room, screen: "results" } }, "p1");
-  expect(again.ok && "teamNames" in again.lobby.room).toBe(false);
+  expect(again.ok && again.lobby.room.teamNames).toEqual({ A: "Frogs" });
 });
 
 it("gives each team another animal, with a name that fits", () => {

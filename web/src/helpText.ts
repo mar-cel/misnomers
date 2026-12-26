@@ -40,7 +40,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Advanced: extras most groups can leave alone.",
   ],
   teams: [
-    "Teams are picked at random. The arrow shows who gives clues first, and the names are in order.",
+    "Teams are picked at random for the first game, and stay the same when you play again. The arrow shows who gives clues first, and the names are in order.",
     "Not happy with them? Anyone can tap the crossed arrows at the top to shuffle the teams, until the first turn starts.",
     "Tap your team's name to change the name or icon, here or later in the game. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
@@ -71,7 +71,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
     "The ✓ line shows the cards a team guessed in the last round. Tap it to see them all.",
-    "Play again keeps this group and the code. Everyone writes new cards, and you get new random teams. New people can join with the code.",
+    "Play again keeps this group and the code. Everyone writes new cards. The teams stay the same, and you can shuffle them before the first turn. New people can join with the code, on the smaller team.",
     "Leave room takes only you out. If the others play again, you can join them with the code.",
   ],
 };
