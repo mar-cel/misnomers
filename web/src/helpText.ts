@@ -64,7 +64,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {
     title: "The rounds",
     text: [
-      "Say anything: use any clue except the word(s) on the card.",
+      "Say anything: use any clue except the word(s) in bold. Reading the description out loud is fine.",
       "One word: say a single word. You can repeat it.",
       "Charades: act it out. Sound effects are fine, but no speaking.",
       "A round ends when every card has been guessed. Your group may have changed the rounds in Settings.",
