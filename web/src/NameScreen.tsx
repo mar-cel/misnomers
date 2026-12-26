@@ -1,5 +1,6 @@
 import { type JoinError, MAX_NAME_LENGTH } from "@misnomers/shared";
 import { type FormEvent, useState } from "react";
+import { HelpButton } from "./HelpButton";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
@@ -37,7 +38,10 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
 
   return (
     <main>
-      <button type="button" className="back" onClick={onBack}>← Back</button>
+      <div className="row">
+        <button type="button" className="back" onClick={onBack}>← Back</button>
+        <HelpButton screen="name" />
+      </div>
       <h1>What's your name?</h1>
       <p>You're joining <strong>{code}</strong>.</p>
       <form onSubmit={join}>

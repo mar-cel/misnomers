@@ -9,7 +9,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
   const isFirst = room.turn.clueGiver === service.playerId;
   return (
     <main>
-      <TopBar title="Teams" />
+      <TopBar title="Teams" help="teams" />
       <h1>You're on Team {me.team}</h1>
       <p>Picked at random. The numbers are the order for giving clues, all game.</p>
       <div className="teams">

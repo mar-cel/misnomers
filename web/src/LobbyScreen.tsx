@@ -1,6 +1,7 @@
 import { MIN_PLAYERS, type Room } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { settingsText } from "./settingsText";
 
@@ -29,7 +30,10 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
 
   return (
     <main>
-      <h1 className="room-code">{room.code}</h1>
+      <div className="row">
+        <h1 className="room-code">{room.code}</h1>
+        <HelpButton screen="lobby" />
+      </div>
       <section className="card row">
         <div>
           <h2>Settings</h2>

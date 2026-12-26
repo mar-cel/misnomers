@@ -12,6 +12,7 @@ import {
 } from "@misnomers/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { ROUND_TEXT } from "./roundText";
 import { Stepper } from "./Stepper";
@@ -41,7 +42,10 @@ export function SettingsScreen({ service, room, onClose }: Props) {
 
   return (
     <main>
-      <button type="button" className="back" onClick={onClose}>← Lobby</button>
+      <div className="row">
+        <button type="button" className="back" onClick={onClose}>← Lobby</button>
+        <HelpButton screen="settings" />
+      </div>
       <h1>Settings</h1>
       <p>Open to everyone until the game starts.</p>
 

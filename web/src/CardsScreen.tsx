@@ -6,6 +6,7 @@ import {
   type CardsError,
 } from "@misnomers/shared";
 import { type FormEvent, useId, useRef, useState } from "react";
+import { HelpButton } from "./HelpButton";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
@@ -81,7 +82,8 @@ export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted 
     <main>
       <div className="row">
         <h1>Your cards</h1>
-        <span>{cards.length} of {cardCount}</span>
+        <span className="count">{cards.length} of {cardCount}</span>
+        <HelpButton screen="cards" />
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
       {countChanged && (

@@ -1,13 +1,24 @@
 import { type GameRoom, totalScores } from "@misnomers/shared";
+import { HelpButton } from "./HelpButton";
+import type { HelpScreen } from "./helpText";
 import { ROUND_TEXT } from "./roundText";
 
 // Small pieces that several game screens share.
 
-export function TopBar({ title, detail }: { title: string; detail?: string }) {
+interface TopBarProps {
+  title: string;
+  detail?: string;
+  help: HelpScreen;
+  /** Set during turns, so the help panel starts with this round's rule. */
+  room?: GameRoom;
+}
+
+export function TopBar({ title, detail, help, room }: TopBarProps) {
   return (
     <header className="top-bar">
       <strong>{title}</strong>
       {detail && <span>{detail}</span>}
+      <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
   );
 }
@@ -28,8 +39,9 @@ export function ScoreBoard({ room }: { room: GameRoom }) {
 }
 
 export function ClueRule({ room }: { room: GameRoom }) {
-  const round = room.settings.rounds[room.round - 1]!;
-  return (
-    <p className="clue-rule"><strong>Clue rule:</strong> {ROUND_TEXT[round].clueRule}</p>
-  );
+  return <p className="clue-rule"><strong>Clue rule:</strong> {clueRule(room)}</p>;
+}
+
+function clueRule(room: GameRoom): string {
+  return ROUND_TEXT[room.settings.rounds[room.round - 1]!].clueRule;
 }

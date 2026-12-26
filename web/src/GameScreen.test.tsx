@@ -141,3 +141,14 @@ it("says when a tap can't connect, then lets you try again", async () => {
   await tap("Start my turn");
   expect(screen.getByText("card 1")).toBeTruthy();
 });
+
+it("starts help with this round's clue rule while the timer keeps running", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await tap("Help");
+  expect(screen.getAllByText(/Say anything except/)).toHaveLength(2); // the turn screen and the panel
+  expect(screen.getByText(/Tap Got it when they guess it/)).toBeTruthy();
+  await wait(10_000);
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(screen.getByRole("timer", { hidden: true }).textContent).toBe("0:50");
+});

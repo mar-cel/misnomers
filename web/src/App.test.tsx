@@ -280,3 +280,20 @@ it("keeps what you're writing when the card count changes", async () => {
   await screen.findByText("Marcel (you)");
   expect(await service.myCards("FROG")).toHaveLength(2);
 });
+
+it("opens help about the current screen, and closes it with a swipe down", async () => {
+  await openCardsScreen();
+  tap("Help");
+  expect(screen.getByText(/Each card is something for people to guess/)).toBeTruthy();
+  expect(screen.getByText("Writing good cards")).toBeTruthy();
+
+  const swipe = (from: number, to: number) => {
+    const sheet = screen.getByRole("dialog");
+    fireEvent.touchStart(sheet, { touches: [{ clientY: from }] });
+    fireEvent.touchEnd(sheet, { changedTouches: [{ clientY: to }] });
+  };
+  swipe(300, 320);
+  expect(screen.queryByRole("dialog")).toBeTruthy();
+  swipe(300, 400);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
