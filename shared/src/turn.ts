@@ -42,7 +42,13 @@ export function gotIt(
   const scores = room.scores.map((score, i) =>
     i === room.round - 1 ? { ...score, [team]: score[team] + 1 } : score,
   );
-  const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1, lastTap: "got_it" as const };
+  const turn = {
+    ...room.turn,
+    step: room.turn.step + 1,
+    points: room.turn.points + 1,
+    lastTap: "got_it" as const,
+    lastGuessed: currentCard!.title,
+  };
   const isLastCard = deckOrder(game).length === 0;
   const undo = isLastCard ? undoRoundEnd(game, now) : { cardId: currentCard!.id };
   const scored = { ...game, undo, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
@@ -56,7 +62,7 @@ export function skipCard(game: Game, playerId: PlayerId, step: number, now: numb
   if (error) return { ok: false, error };
 
   const { room } = game;
-  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1, lastTap: "skip" as const } };
+  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1, lastTap: "skip" as const, lastGuessed: null } };
   const undo = { cardId: game.currentCard!.id };
   return { ok: true, game: drawCard(returnCard({ ...game, undo, room: skipped })) };
 }

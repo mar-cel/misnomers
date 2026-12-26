@@ -154,18 +154,26 @@ tfoot td { font-weight: 700; }
 .tap-status { position: absolute; } /* takes no space in the page */
 .tap-flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .tap-flash::before { content: ""; position: absolute; inset: 0; background: var(--flash); animation: flash-tint 1.2s ease-out both; }
-.tap-flash strong {
+.tap-message {
   position: absolute;
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
   padding: 8px 28px;
   border-radius: 28px;
   color: var(--on-flash);
   background: var(--flash);
   font-size: 24px;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
+.tap-message > * { display: block; }
+/* Two short lines, so a title on one line doesn't cover the clock. */
+.tap-message:has(span) { padding: 5px 24px; line-height: 1.2; }
+.tap-message:has(span) strong { font-size: 16px; }
+.tap-message span { font-size: 20px; }
 .tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
 .tap-flash.skipped { --flash: var(--skip); --on-flash: var(--on-skip); }
 .tap-flash.undone { --flash: var(--brand); --on-flash: var(--on-brand); }

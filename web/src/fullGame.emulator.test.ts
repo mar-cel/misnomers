@@ -164,6 +164,7 @@ it("takes back the clue giver's last tap, even the one that ended the round", as
     const card = await cardNow();
     const { step } = (await readRoom()).turn;
     await giver[tap](step);
+    expect((await readRoom()).turn.lastGuessed).toBe(tap === "gotIt" ? card : undefined);
     await Promise.all([other.undoTap(step + 1), giver.undoTap(step + 1), giver.undoTap(step + 1)]);
     room = await readRoom();
     expect(room.turn).toMatchObject({ step: step + 2, points: 0, cardsLeft: 16 });

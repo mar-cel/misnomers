@@ -26,6 +26,7 @@ export interface Turn {
   points: number;
   cardsLeft: number; // includes the card being played
   lastTap?: "got_it" | "skip" | "undo" | null; // so other phones can show it, and for undo
+  lastGuessed?: string | null; // the card's title, only right after a Got it. Skipped cards stay secret.
 }
 
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
