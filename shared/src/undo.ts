@@ -31,12 +31,12 @@ export function undoRoundEnd(before: Game, now: number): Undo {
   };
 }
 
-/** Whether the clue giver's last tap can still be taken back. */
+/** Whether the clue giver's last tap can still be taken back. After a round, a vote does that instead, unless vetoes are off. */
 export function canUndo(room: GameRoom, playerId: PlayerId): boolean {
   const { lastTap, clueGiver } = room.turn;
   if (room.screen === "turn") return playerId === clueGiver && (lastTap === "got_it" || lastTap === "skip");
   const isRoundOver = room.screen === "between_rounds" || room.screen === "results";
-  return isRoundOver && lastTap === "got_it" && playerId === room.lastTurn?.clueGiver;
+  return isRoundOver && !room.settings.vetoes && lastTap === "got_it" && playerId === room.lastTurn?.clueGiver;
 }
 
 /** Takes back the last Got it or Skip and shows that card again. Only one tap back. */

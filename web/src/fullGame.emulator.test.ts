@@ -184,7 +184,8 @@ it("counts a Got it once when it's sent twice, and never from someone else", asy
   expect((await readRoom()).turn.points).toBe(1);
 });
 
-it("takes back the clue giver's last tap, even the one that ended the round", async () => {
+it("takes back the clue giver's last tap, and with vetoes off even the one that ended the round", async () => {
+  await phones[0]!.changeSettings(code, { vetoes: false });
   await phones[0]!.startGame(code);
   let room = await readRoom();
   const { clueGiver } = room.turn;

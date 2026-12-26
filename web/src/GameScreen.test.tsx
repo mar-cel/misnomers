@@ -406,8 +406,17 @@ it("takes back a tap, and tells everyone else", async () => {
   expect(screen.getByRole("img", { name: "Undone" })).toBeTruthy();
 });
 
-it("lets the clue giver undo a last card that ended the round", async () => {
-  open("p3", newGame(1));
+it.each([1, 3])("has no undo after round %i, because a vote can take the point back", async (round) => {
+  open("p3", newGame(1, { round }));
+  await tap("Start my turn");
+  await tap("Got it");
+  expect(screen.getByRole("button", { name: "Thumbs down: card 1" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+});
+
+it("lets the clue giver undo a last card that ended the round when vetoes are off", async () => {
+  const { settings } = newGame().room;
+  open("p3", newGame(1, { settings: { ...settings, vetoes: false } }));
   await tap("Start my turn");
   await tap("Got it");
   expect(screen.getByText("Round 2 of 3")).toBeTruthy();

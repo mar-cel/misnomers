@@ -196,7 +196,7 @@ describe("the vote", () => {
 describe("around the end of a round", () => {
   it.each([[1, "between_rounds"], [3, "results"]])("reopens round %i when its last card is vetoed", (round, screen) => {
     const over = got(got(playing(2, round)));
-    expect(canUndo(over.room, "p3")).toBe(true);
+    expect(canUndo(over.room, "p3")).toBe(false); // the vote takes its place
     const game = load(veto(over, "c2"));
     expect(game.room.screen).toBe(screen);
     expect(canUndo(game.room, "p3")).toBe(false);
