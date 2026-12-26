@@ -3,11 +3,11 @@ import type { Lobby } from "./cards";
 import { battingOrder, type Game, type GameRoom, startGame } from "./game";
 import { removePlayer } from "./removePlayer";
 import { createRoom, joinRoom } from "./room";
-import { DEFAULT_ROUNDS } from "./settings";
+import { defaultSettings } from "./settings";
 import { lobby, newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { endTurn, gotIt, skipPlayer, startTurn } from "./turn";
 
-const settings = { cardsPerPlayer: 4, turnSeconds: 60, rounds: DEFAULT_ROUNDS };
+const settings = defaultSettings(10);
 const cards = Array.from({ length: 30 }, (_, i) => ({ title: `card ${i}` }));
 
 /** A is p1 to p3 and B is p4 to p6. B starts, so p4 is up first. */

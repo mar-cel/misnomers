@@ -6,7 +6,6 @@ import {
   type Game,
   type GameError,
   type GameResult,
-  type GameSettings,
   gotIt as scoreCard,
   joinRoom as addPlayer,
   type JoinResult,
@@ -40,6 +39,8 @@ import {
   type CardsRejected,
   isSameTitle,
   MAX_TITLE_LENGTH,
+  isTitleLength,
+  type SettingsChange,
   type SettingsError,
   withPlayers,
 } from "@misnomers/shared";
@@ -71,11 +72,15 @@ export const createRoom = onCall(async (request): Promise<string> => {
   if (typeof groupSize !== "number" || !(groupSize >= 1 && groupSize <= 100)) {
     throw new HttpsError("invalid-argument", "Expected a number of people.");
   }
+  const maxTitleLength: unknown = request.data?.maxTitleLength; // Optional. An older page doesn't send it.
+  if (maxTitleLength !== undefined && !isTitleLength(maxTitleLength)) {
+    throw new HttpsError("invalid-argument", "Expected a number of characters.");
+  }
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = randomCode();
     // Returning undefined cancels, so a code that's in use is never overwritten.
     const { committed } = await gameRef(code).transaction((saved: Lobby | Game | null) =>
-      saved === null ? active({ room: newRoom(code, groupSize) }) : undefined,
+      saved === null ? active({ room: newRoom(code, groupSize, maxTitleLength) }) : undefined,
     );
     if (committed) return code;
   }
@@ -145,7 +150,8 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
   const saved: Lobby | null = (await gameRef(code).get()).val();
   if (!saved) return [];
   // If the rules already say no, there's nothing to ask.
-  if (!saveCards({ ...saved, room: withPlayers(saved.room) }, playerId, cards).ok) return [];
+  const room = withPlayers(saved.room);
+  if (!room.settings.duplicateCheck || !saveCards({ ...saved, room }, playerId, cards).ok) return [];
 
   const { [playerId]: myCards = [], ...others } = saved.myCards ?? {};
   // Cards that were submitted before have been checked already.
@@ -192,7 +198,7 @@ export const deleteCards = onCall(async (request): Promise<void> => {
 export const changeSettings = onCall(async (request): Promise<{ ok: true } | { ok: false; error: SettingsError }> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
-  const change: Partial<GameSettings> = request.data.change ?? {}; // The rule checks every value.
+  const change: SettingsChange = request.data.change ?? {}; // The rule checks every value.
 
   let result: ReturnType<typeof saveSettings> | undefined;
   await gameRef(code).transaction((saved: Lobby | null) => {

@@ -29,16 +29,18 @@ export function TapToast({ service, room }: Props) {
           <div className="guessed-card">
             <span role="img" aria-label="Got it"><CheckIcon /></span>
             <strong>{card.title}</strong>
-            <button
-              type="button"
-              className="circle"
-              disabled={busy || (isVetoed && !canCancelVeto(room, service.playerId, card.id))}
-              aria-label={`Veto: ${card.title}`}
-              aria-pressed={isVetoed}
-              onClick={() => void send(() => (isVetoed ? service.cancelVeto(card.id) : service.vetoCard(card.id)))}
-            >
-              <ThumbDownIcon />
-            </button>
+            {room.settings.vetoes && (
+              <button
+                type="button"
+                className="circle"
+                disabled={busy || (isVetoed && !canCancelVeto(room, service.playerId, card.id))}
+                aria-label={`Veto: ${card.title}`}
+                aria-pressed={isVetoed}
+                onClick={() => void send(() => (isVetoed ? service.cancelVeto(card.id) : service.vetoCard(card.id)))}
+              >
+                <ThumbDownIcon />
+              </button>
+            )}
           </div>
         )}
         {isRecent && turn.lastTap === "skip" && <span role="img" aria-label="Skipped" className="tap-icon"><SkipIcon /></span>}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { battingOrder, leader, shuffle, startGame, totalScores } from "./game";
-import { DEFAULT_ROUNDS } from "./settings";
+import { DEFAULT_ROUNDS, defaultSettings } from "./settings";
 import { lobby, newGame, noShuffle, unwrap } from "./testGame";
 
-const settings = { cardsPerPlayer: 4, turnSeconds: 60, rounds: DEFAULT_ROUNDS };
+const settings = defaultSettings(10);
 const cards = [{ title: "frog" }];
 
 describe("startGame", () => {
@@ -43,7 +43,7 @@ describe("startGame", () => {
 
   it("refuses a game that can't be played", () => {
     const start = (count: number, entries = cards, rounds = DEFAULT_ROUNDS) =>
-      startGame(lobby(count), entries, { cardsPerPlayer: 4, turnSeconds: 60, rounds }, noShuffle);
+      startGame(lobby(count), entries, { ...settings, rounds }, noShuffle);
     expect(start(3)).toEqual({ ok: false, error: "too_few_players" });
     expect(start(4, [])).toEqual({ ok: false, error: "no_cards" });
     expect(start(4, cards, [])).toEqual({ ok: false, error: "no_rounds" });

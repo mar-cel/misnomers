@@ -28,7 +28,7 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
     ...room,
     screen: "turn" as const,
     naming: null,
-    turn: { ...room.turn, startedAt: now, points: 0, lastCard: null },
+    turn: { ...room.turn, startedAt: now, points: 0, skips: 0, lastCard: null },
     vetoes: null,
     lastTurn: room.lastTurn ? { ...room.lastTurn, cards: null } : null,
   };
@@ -73,10 +73,17 @@ export function skipCard(game: Game, playerId: PlayerId, step: number, now: numb
   if (error) return { ok: false, error };
 
   const { room, deck } = game;
-  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1, lastTap: "skip" as const, lastCard: null } };
+  if (skipsLeft(room) <= 0) return { ok: false, error: "no_skips_left" };
+  const { step: lastStep, skips = 0 } = room.turn;
+  const turn = { ...room.turn, step: lastStep + 1, skips: skips + 1, lastTap: "skip" as const, lastCard: null };
   const cardId = game.currentCard!.id;
   const passed = { ...deck, skipped: [...(deck.skipped ?? []), cardId] };
-  return { ok: true, game: drawCard(returnCard({ ...game, undo: { cardId }, deck: passed, room: skipped })) };
+  return { ok: true, game: drawCard(returnCard({ ...game, undo: { cardId }, deck: passed, room: { ...room, turn } })) };
+}
+
+/** Infinity without a limit. */
+export function skipsLeft(room: GameRoom): number {
+  return (room.settings.skipsPerTurn ?? Infinity) - (room.turn.skips ?? 0);
 }
 
 /** Any phone can report that time is up. Later reports get wrong_screen. */
@@ -132,7 +139,7 @@ export function closeRound(game: Game, random: Random): Game {
   const titles = (team: Team) => (guessed[team] ?? []).map((id) => deck.cards[id]!.title);
   // Safe to show now: every card has been played.
   const lastRoundCards = { A: titles("A"), B: titles("B") };
-  const room = { ...game.room, lastRoundCards };
+  const room = game.room.settings.roundCards ? { ...game.room, lastRoundCards } : game.room;
   if (room.round === room.settings.rounds.length) {
     const results: GameRoom = { ...room, screen: "results", turn: { ...room.turn, cardsLeft: 0 } };
     return { ...game, currentCard: null, deck, room: results };

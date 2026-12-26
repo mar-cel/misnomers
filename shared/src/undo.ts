@@ -59,7 +59,8 @@ function takeBack(game: Game, { cardId }: Undo): Game {
   const back = { ...game, undo: null, currentCard: { id: cardId, ...deck.cards[cardId]! } };
   if (room.turn.lastTap === "skip") {
     const skipped = (deck.skipped ?? []).slice(0, -1);
-    return { ...back, deck: { ...deck, order, skipped }, room: { ...room, turn } };
+    const skips = Math.max(0, (turn.skips ?? 0) - 1);
+    return { ...back, deck: { ...deck, order, skipped }, room: { ...room, turn: { ...turn, skips } } };
   }
 
   const { team } = room.players[room.turn.clueGiver]!;

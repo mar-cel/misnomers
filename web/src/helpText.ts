@@ -35,6 +35,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Cards per person: more cards make a longer game.",
     "Turn length: how long each clue giver gets.",
     "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them.",
+    "Advanced: extras most groups can leave alone.",
   ],
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
@@ -55,7 +56,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
-    "The list shows the cards from the last turn. Until the next turn starts, that clue giver can take back a point or count a card they missed. Everyone else can veto a card with the thumbs down until the timer runs out. Each new veto starts the timer again. Tap yours again to cancel it, as long as nobody else has voted on it.",
+    "The list shows the cards from the last turn. Until the next turn starts, that clue giver can take back a point or count a card they missed. Everyone can veto a card with the thumbs down until the timer runs out. Each new veto starts the timer again. Tap yours again to cancel it, as long as nobody else has voted on it.",
     "Everyone votes on a vetoed card with the thumbs. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
@@ -93,6 +94,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     text: [
       "A turn ends when time runs out or the last card is guessed.",
       "Skipping is free. The card goes to the bottom of the deck, so it comes back later. You can't skip the last card.",
+      "Your group may have set a limit on skips. If so, the clue giver sees how many are left.",
       "If time runs out, the card you were on goes back too.",
     ],
   },
@@ -100,7 +102,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     title: "Scoring",
     text: [
       "Each guessed card is 1 point for the clue giver's team. The most points after the last round wins.",
-      "If someone breaks the clue rule, anyone but the clue giver can veto the card. Everyone votes on it after the turn.",
+      "If someone breaks the clue rule, anyone can veto the card, though the clue giver has to wait until the turn is over. Then everyone votes on it.",
       "If more people vote against the card than for it, the team loses the point and the card goes back in the deck. A tie keeps the point.",
     ],
   },

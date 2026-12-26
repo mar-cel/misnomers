@@ -152,6 +152,35 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 .setting li { display: flex; align-items: center; gap: 6px; }
 .setting li span { flex: 1; }
 .setting li button { min-width: 44px; padding: 0; }
+.advanced { padding: 0 14px; transition: background 0.4s; }
+.advanced.changed { background: var(--notice); }
+.advanced .setting { padding-bottom: 14px; }
+.advanced-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--line); }
+.advanced-row p { padding: 0; font-size: 14px; }
+input[role="switch"] {
+  flex: none;
+  appearance: none;
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--muted);
+  transition: background 0.2s;
+}
+input[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.2s;
+}
+input[role="switch"]:checked { background: var(--brand); }
+input[role="switch"]:checked::before { transform: translateX(20px); }
+input[role="switch"]:disabled { opacity: 0.5; }
+
 select {
   min-height: 48px;
   padding: 0 12px;

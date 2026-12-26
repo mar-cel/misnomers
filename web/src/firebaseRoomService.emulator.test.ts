@@ -131,3 +131,19 @@ it("notes when a room was last used, and tells phones when it's gone", async () 
 it("keeps closed rooms secret", async () => {
   await expect(get(ref(getDatabase(getApp("ana")), "oldGames"))).rejects.toThrow(/permission/i);
 });
+
+it("saves the advanced settings, and fixes the title length at creation", async () => {
+  const code = await ana.createRoom(10, 80);
+  await ana.joinRoom(code, "Ana");
+  await ana.changeSettings(code, { skipsPerTurn: 2, tapAlerts: false, duplicateCheck: false });
+  const settings = { skipsPerTurn: 2, tapAlerts: false, duplicateCheck: false, maxTitleLength: 80, vetoSeconds: 20 };
+  expect(await ana.findRoom(code)).toMatchObject({ settings });
+
+  // The database can't store null, so this checks that no limit comes back as null.
+  await ana.changeSettings(code, { skipsPerTurn: null });
+  expect(await ana.findRoom(code)).toMatchObject({ settings: { ...settings, skipsPerTurn: null } });
+});
+
+it("refuses a title length out of range", async () => {
+  await expect(ana.createRoom(10, 500)).rejects.toThrow("Expected a number of characters.");
+});

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { DEFAULT_ROUNDS, type Game, type PlayerId, startGame } from "@misnomers/shared";
+import { defaultSettings, type Game, type GameSettings, type PlayerId, startGame } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lobby, newGame, noShuffle, unwrap } from "../../shared/src/testGame";
@@ -231,7 +231,7 @@ it("doesn't offer to remove someone when their team would be too small", async (
 
 it("removes a missing clue giver, and the next one is up", async () => {
   const cards = [{ title: "card 1" }];
-  const settings = { cardsPerPlayer: 4, turnSeconds: 60, rounds: DEFAULT_ROUNDS };
+  const settings = defaultSettings(10);
   open("p1", unwrap(startGame(lobby(6), cards, settings, noShuffle)));
   await tap("Player 4 not here?");
   await tap("Remove Player 4 from the game");
@@ -398,6 +398,20 @@ it("vetoes a card during the turn, then everyone votes in the list before the ga
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
 });
 
+it("lets the clue giver veto their own card after the turn, next to Take back", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await tap("Got it");
+  expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
+  await wait(60_000);
+  expect(screen.getByRole("button", { name: "Take back: card 1" })).toBeTruthy();
+  await tap("Veto: card 1");
+  expect(screen.getByRole("heading", { name: "Waiting for votes" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Take back/ })).toBeNull();
+  await tap("Veto: card 1"); // cancels it
+  expect(screen.getByRole("button", { name: "Take back: card 1" })).toBeTruthy();
+});
+
 it("lets the clue giver vote, but not correct cards during the vote", async () => {
   open("p3");
   await tap("Start my turn");
@@ -448,4 +462,44 @@ it("lets the next clue giver start right away without a vote, and stops vetoes w
   expect(screen.queryByRole("timer")).toBeNull();
   expect(screen.queryByRole("button", { name: "Veto: card 1" })).toBeNull();
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
+});
+
+/** A new game with some settings changed. */
+function gameWith(changes: Partial<GameSettings>): Game {
+  const start = newGame();
+  return { ...start, room: { ...start.room, settings: { ...start.room.settings, ...changes } } };
+}
+
+it("counts down the skips when there's a limit", async () => {
+  open("p3", gameWith({ skipsPerTurn: 1 }));
+  await tap("Start my turn");
+  expect(screen.getByText("1 skip left this turn")).toBeTruthy();
+  await tap("Skip");
+  await wait(1000);
+  expect(screen.getByText("No skips left this turn")).toBeTruthy();
+  expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, true]);
+  await tap("Undo Skip");
+  await wait(1000);
+  expect(isDisabled("Skip")).toBe(false);
+});
+
+it("doesn't flash taps when tap alerts are off", async () => {
+  open("p1", gameWith({ tapAlerts: false }));
+  const giver = game.phone("p3");
+  await act(() => giver.startTurn());
+  await act(() => giver.skipCard(0));
+  expect(screen.queryByRole("img", { name: "Skipped" })).toBeNull();
+});
+
+it("shows guessed cards without a veto when vetoes are off", async () => {
+  open("p1", gameWith({ vetoes: false }));
+  const giver = game.phone("p3");
+  await act(() => giver.startTurn());
+  await act(() => giver.gotIt(0));
+  expect(screen.getByText("card 1")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
+  await wait(60_000);
+  expect(screen.getByText("card 1")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
+  expect(screen.queryByRole("timer")).toBeNull();
 });

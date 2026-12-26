@@ -2,7 +2,6 @@ import {
   cleanCard,
   isSameTitle,
   MAX_DESCRIPTION_LENGTH,
-  MAX_TITLE_LENGTH,
   type Card,
   type CardsError,
   type GameSettings,
@@ -16,11 +15,10 @@ import { settingsText } from "./settingsText";
 import { ShareButtons } from "./ShareButtons";
 import { TextField } from "./TextField";
 
-const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count">, string> = {
+const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count" | "title_too_long">, string> = {
   game_started: "This game has already started.",
   not_in_room: "You're not in this room any more. Join again.",
   title_required: "One of your cards is blank.",
-  title_too_long: `Keep each card to ${MAX_TITLE_LENGTH} characters.`,
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
 };
 
@@ -64,7 +62,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const countChanged = cardCount !== firstCount || needsMore;
   const isFormOpen = missing > 0 || editing !== undefined;
 
-  const isTaken = (entry: Card) => takenTitles.some((taken) => isSameTitle(taken, entry.title));
+  const isTaken = (entry: Card) => settings.duplicateCheck && takenTitles.some((taken) => isSameTitle(taken, entry.title));
 
   function openForm(index: number | undefined, entry: Card) {
     setEditing(index);
@@ -151,6 +149,8 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         const taken = result.duplicates.map((i) => cards[i]!.title);
         setTakenTitles((before) => [...before, ...taken]);
         setSubmitError(`Change the marked ${taken.length === 1 ? "card" : "cards"}, then submit again.`);
+      } else if (result.error === "title_too_long") {
+        setSubmitError(`Keep each card to ${settings.maxTitleLength} characters.`);
       } else if (result.error !== "wrong_card_count") {
         // The count can change just before this tap. The notice above already says so.
         setSubmitError(ERROR_TEXT[result.error]);
@@ -228,7 +228,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
             ref={titleInput}
             label={`Card ${(editing ?? cards.length) + 1}`}
             placeholder="A person, place, thing or joke"
-            maxLength={MAX_TITLE_LENGTH}
+            maxLength={settings.maxTitleLength}
             value={title}
             error={titleError}
             onChange={(text) => {

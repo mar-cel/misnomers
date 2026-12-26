@@ -1,6 +1,5 @@
 import {
   defaultSettings,
-  type GameSettings,
   MAX_CARDS,
   MAX_ROUNDS,
   MAX_TURN_SECONDS,
@@ -9,13 +8,17 @@ import {
   ROUND_TYPES,
   type Room,
   type RoundType,
+  type SettingsChange,
+  TURN_SECONDS_STEP,
 } from "@misnomers/shared";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { AdvancedSection } from "./AdvancedSection";
 import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { ROUND_TEXT } from "./roundText";
+import { Setting } from "./Setting";
 import { Stepper } from "./Stepper";
 import { useTap } from "./useTap";
 
@@ -32,7 +35,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
   const [confirming, setConfirming] = useState<number>(); // the new card count
   const { busy, error, send } = useTap();
 
-  const save = (change: Partial<GameSettings>) => service.changeSettings(room.code, change);
+  const save = (change: SettingsChange) => service.changeSettings(room.code, change);
   const saveRounds = (next: RoundType[]) => void send(() => save({ rounds: next }));
 
   function changeCards(count: number) {
@@ -68,7 +71,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
           value={turnSeconds}
           min={MIN_TURN_SECONDS}
           max={MAX_TURN_SECONDS}
-          step={15}
+          step={TURN_SECONDS_STEP}
           unit=" sec"
           disabled={busy}
           onChange={(seconds) => void send(() => save({ turnSeconds: seconds }))}
@@ -79,6 +82,12 @@ export function SettingsScreen({ service, room, onClose }: Props) {
       <Setting title="Rounds" value={rounds.join()}>
         <RoundList rounds={rounds} disabled={busy} onChange={saveRounds} />
       </Setting>
+
+      <AdvancedSection
+        settings={room.settings}
+        disabled={busy}
+        onChange={(change) => void send(() => save(change))}
+      />
 
       <div className="footer">
         {error && <p role="alert" className="error">{error}</p>}
@@ -99,29 +108,6 @@ export function SettingsScreen({ service, room, onClose }: Props) {
         />
       )}
     </main>
-  );
-}
-
-const HIGHLIGHT_MS = 5000;
-
-/** One setting. It lights up for a few seconds after anyone changes it. */
-function Setting({ title, value, children }: { title: string; value: string | number; children: ReactNode }) {
-  const [changed, setChanged] = useState(false);
-  const lastValue = useRef(value);
-
-  useEffect(() => {
-    if (lastValue.current === value) return;
-    lastValue.current = value;
-    setChanged(true);
-    const timer = setTimeout(() => setChanged(false), HIGHLIGHT_MS);
-    return () => clearTimeout(timer);
-  }, [value]);
-
-  return (
-    <section className={changed ? "card setting changed" : "card setting"}>
-      <h2>{title}</h2>
-      {children}
-    </section>
   );
 }
 

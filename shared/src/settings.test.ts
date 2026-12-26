@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { type Lobby, submitCards } from "./cards";
-import { changeSettings, defaultSettings, type GameSettings } from "./settings";
+import { changeSettings, DEFAULT_ADVANCED, defaultSettings, isTitleLength, type SettingsChange } from "./settings";
 import { lobby as roomWith } from "./testGame";
 
-function change(lobby: Lobby, changes: Partial<GameSettings>): Lobby {
+function change(lobby: Lobby, changes: SettingsChange): Lobby {
   const result = changeSettings(lobby, "p1", changes);
   if (!result.ok) throw new Error(result.error);
   return result.lobby;
@@ -27,10 +27,8 @@ it.each([
 describe("changeSettings", () => {
   it("changes only what was sent, so two people's changes both count", () => {
     let lobby = change({ room: roomWith(1) }, { turnSeconds: 90 });
-    lobby = change(lobby, { rounds: ["charades", "charades"], vetoSeconds: 20 });
-    expect(change(lobby, { vetoSeconds: 35 }).room.settings.vetoSeconds).toBe(35);
-    expect(lobby.room.settings).toEqual({ cardsPerPlayer: 4, turnSeconds: 90, rounds: ["charades", "charades"], vetoSeconds: 20 });
-    expect(change(lobby, { vetoSeconds: 35 }).room.settings.vetoSeconds).toBe(35);
+    lobby = change(lobby, { rounds: ["charades", "charades"] });
+    expect(lobby.room.settings).toEqual({ ...DEFAULT_ADVANCED, cardsPerPlayer: 4, turnSeconds: 90, rounds: ["charades", "charades"] });
   });
 
   it("sends people back to writing when they need more cards, and keeps what they wrote", () => {
@@ -48,11 +46,25 @@ describe("changeSettings", () => {
 
   it.each([
     { cardsPerPlayer: 1 }, { cardsPerPlayer: 13 }, { cardsPerPlayer: 4.5 }, { cardsPerPlayer: "4" },
-    { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null }, { vetoSeconds: 9 }, { vetoSeconds: 61 },
+    { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null },
     { rounds: [] }, { rounds: ["mime"] }, { rounds: "charades" }, { rounds: Array(7).fill("charades") },
+    { skipsPerTurn: -1 }, { skipsPerTurn: 11 }, { skipsPerTurn: "2" }, { vetoSeconds: 5 }, { vetoSeconds: 65 },
+    { tapAlerts: "yes" }, { roundCards: null }, { duplicateCheck: 1 }, { vetoes: 0 },
   ])("rejects %o", (changes) => {
-    const result = changeSettings({ room: roomWith(1) }, "p1", changes as Partial<GameSettings>);
+    const result = changeSettings({ room: roomWith(1) }, "p1", changes as SettingsChange);
     expect(result).toEqual({ ok: false, error: "bad_setting" });
+  });
+
+  it("sets and removes the skip limit", () => {
+    const limited = change({ room: roomWith(1) }, { skipsPerTurn: 0 });
+    expect(limited.room.settings.skipsPerTurn).toBe(0);
+    expect(change(limited, { turnSeconds: 45 }).room.settings.skipsPerTurn).toBe(0);
+    expect(change(limited, { skipsPerTurn: null }).room.settings.skipsPerTurn).toBeNull();
+  });
+
+  it("can't change the title length or add unknown settings", () => {
+    const sent = { maxTitleLength: 100, cheat: true } as SettingsChange;
+    expect(change({ room: roomWith(1) }, sent).room.settings).toEqual(defaultSettings(10));
   });
 
   it("only works in the lobby, for people in the room", () => {
@@ -62,3 +74,7 @@ describe("changeSettings", () => {
     expect(changeSettings({ room: started }, "p1", {})).toEqual({ ok: false, error: "game_started" });
   });
 });
+
+it.each([[20, true], [100, true], [19, false], [101, false], ["60", false], [null, false]])(
+  "checks a title length of %s", (value, ok) => expect(isTitleLength(value)).toBe(ok),
+);

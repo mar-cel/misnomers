@@ -1,4 +1,4 @@
-import { canCancelVeto, canCorrect, type GameRoom, isVoting, type PlayedCard, type RecapCard, teamName, vetoSeconds, vetoTimerStart, type Vote } from "@misnomers/shared";
+import { canCancelVeto, canCorrect, type GameRoom, isVoting, type PlayedCard, type RecapCard, teamName, vetoTimerStart, type Vote } from "@misnomers/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import type { GameService } from "./gameService";
 import { CheckIcon, CrossIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
@@ -10,7 +10,7 @@ interface Props {
   room: GameRoom;
 }
 
-/** The last turn's cards. Until the next turn starts, its clue giver can correct them and others can veto them. */
+/** The last turn's cards. Until the next turn starts, anyone can veto them and the clue giver can correct them. */
 export function TurnRecap(props: Props) {
   const { lastTurn } = props.room;
   return lastTurn ? <Recap {...props} lastTurn={lastTurn} /> : null;
@@ -20,8 +20,9 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
   const { busy, error, send } = useTap();
   const { vetoes } = room;
   const voting = isVoting(room);
-  const secondsLeft = useSecondsLeft(service, vetoTimerStart(room), vetoSeconds(room), voting ? "endVote" : null);
+  const secondsLeft = useSecondsLeft(service, vetoTimerStart(room), room.settings.vetoSeconds, voting ? "endVote" : null);
 
+  const canVeto = room.settings.vetoes && secondsLeft > 0;
   const giver = room.players[lastTurn.clueGiver]!;
   const cards = lastTurn.cards ?? [];
   const isMine = canCorrect(room, service.playerId);
@@ -56,14 +57,14 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
 
   function actions(card: PlayedCard): ReactNode {
     if (voting && vetoes![card.id]) return <>{voteButton(card, "keep")}{voteButton(card, "veto")}</>;
-    if (isMine && card.vote !== "veto") {
-      if (voting) return null;
-      return card.scored ? correctButton(card, false, "Take back") : correctButton(card, true, "Count it");
-    }
     if (card.vote === "veto") return <span role="img" aria-label="Vetoed" className="circle"><CrossIcon /></span>;
-    if (!card.scored) return null;
+    const correct = isMine && !voting && correctButton(card, !card.scored, card.scored ? "Take back" : "Count it");
+    return <>{correct}{card.scored && vetoOrResult(card)}</>;
+  }
+
+  function vetoOrResult(card: PlayedCard): ReactNode {
     if (card.vote) return <span role="img" aria-label="Kept by vote" className="circle"><CheckIcon /></span>;
-    if (secondsLeft === 0) return null;
+    if (!canVeto) return null;
     return (
       <button
         type="button"
@@ -78,7 +79,7 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
   }
 
   // Without a card to veto, there's nothing to wait for.
-  const showsTimer = voting || (secondsLeft > 0 && cards.some((card) => card.scored && !card.vote));
+  const showsTimer = voting || (canVeto && cards.some((card) => card.scored && !card.vote));
   return (
     <section className="recap">
       <div className="recap-top">

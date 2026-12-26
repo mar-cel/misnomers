@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "./game";
 import { joinRoom } from "./room";
+import { DEFAULT_ADVANCED } from "./settings";
 import { lobby as roomWith } from "./testGame";
-import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, submitCards, type Lobby } from "./cards";
+import { MAX_DESCRIPTION_LENGTH, submitCards, type Lobby } from "./cards";
 
 const CARDS_PER_PLAYER = 4; // for the default group size
 
@@ -46,7 +47,7 @@ describe("submitCards", () => {
     ["too few cards", cards().slice(1), "wrong_card_count"],
     ["too many cards", Array.from({ length: 13 }, (_, i) => ({ title: `card ${i}` })), "wrong_card_count"],
     ["a blank card", withFirst({ title: "  " }), "title_required"],
-    ["a long card", withFirst({ title: "a".repeat(MAX_TITLE_LENGTH + 1) }), "title_too_long"],
+    ["a long card", withFirst({ title: "a".repeat(DEFAULT_ADVANCED.maxTitleLength + 1) }), "title_too_long"],
     [
       "a long description",
       withFirst({ title: "a", description: "a".repeat(MAX_DESCRIPTION_LENGTH + 1) }),

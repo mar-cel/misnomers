@@ -1,7 +1,6 @@
 import type { Game, GameResult, GameRoom } from "./game";
 import { removePoint } from "./recap";
 import type { PlayerId } from "./room";
-import { DEFAULT_VETO_SECONDS } from "./settings";
 import { withoutUndo } from "./undo";
 
 export type Vote = "keep" | "veto";
@@ -14,12 +13,7 @@ export interface Veto {
 /** By card ID. */
 export type Vetoes = Record<string, Veto>;
 
-/** One timer for all vetoes and votes. */
-export function vetoSeconds(room: GameRoom): number {
-  return room.settings.vetoSeconds ?? DEFAULT_VETO_SECONDS;
-}
-
-/** The timer starts when the turn ends, and again with each vetoed card. Canceling a veto puts the start back. */
+/** One timer for all vetoes and votes. It starts when the turn ends, and again with each vetoed card. Canceling a veto puts the start back. */
 export function vetoTimerStart(room: GameRoom): number {
   const starts = Object.values(room.vetoes ?? {}).map(({ startedAt }) => startedAt ?? 0);
   return Math.max(room.lastTurn?.endedAt ?? 0, ...starts);
@@ -30,10 +24,11 @@ export function isVoting(room: GameRoom): boolean {
   return room.screen !== "turn" && Boolean(room.vetoes);
 }
 
-/** Anyone but the clue giver can veto a guessed card, during the turn or until the timer runs out. */
+/** Anyone can veto a guessed card until the timer runs out. During the turn, everyone but the clue giver can. */
 export function vetoCard(game: Game, playerId: PlayerId, cardId: string, now: number): GameResult {
   const { room, deck } = game;
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
+  if (!room.settings.vetoes) return { ok: false, error: "stale_tap" };
   const open = room.vetoes?.[cardId];
   const withVeto = (veto: Omit<Veto, "votes">) =>
     withVetoes(game, { ...room.vetoes, [cardId]: { ...veto, votes: { ...open?.votes, [playerId]: "veto" } } });
@@ -48,7 +43,6 @@ export function vetoCard(game: Game, playerId: PlayerId, cardId: string, now: nu
   }
 
   const { lastTurn } = room;
-  if (playerId === lastTurn?.clueGiver) return { ok: false, error: "not_your_turn" };
   const card = lastTurn?.cards?.find(({ id }) => id === cardId);
   if (!card?.scored || card.vote) return { ok: false, error: "stale_tap" };
   if (isVetoOver(room, now)) return { ok: false, error: "time_up" };
@@ -136,7 +130,7 @@ function hasEveryoneVoted(room: GameRoom): boolean {
 }
 
 function isVetoOver(room: GameRoom, now: number): boolean {
-  return now >= vetoTimerStart(room) + vetoSeconds(room) * 1000;
+  return now >= vetoTimerStart(room) + room.settings.vetoSeconds * 1000;
 }
 
 function withVetoes(game: Game, vetoes: Vetoes | null): Game {

@@ -46,6 +46,16 @@ describe("vetoing", () => {
     });
   });
 
+  it("refuses vetoes when they're turned off, and follows the veto time", () => {
+    const over = timeUp(got(playing()));
+    const withSettings = (changes: object): Game =>
+      ({ ...over, room: { ...over.room, settings: { ...over.room.settings, ...changes } } });
+    expect(veto(withSettings({ vetoes: false }), "c1", "p1")).toEqual({ ok: false, error: "stale_tap" });
+    const long = withSettings({ vetoSeconds: 60 });
+    expect(veto(long, "c1", "p1", OVER + 59_999).ok).toBe(true);
+    expect(veto(long, "c1", "p1", OVER + 60_000)).toEqual({ ok: false, error: "time_up" });
+  });
+
   it("starts the timer again, but not for a second person on the same card, or a vote", () => {
     const over = timeUp(got(got(playing())));
     let game = load(veto(over, "c1", "p1", OVER + 15_000));
@@ -97,11 +107,11 @@ describe("vetoing", () => {
     expect(lastCards(game)).toEqual([["c1", true, undefined], ["c2", false, "veto"]]);
   });
 
-  it("isn't for the clue giver, or for cards that weren't guessed this turn", () => {
+  it("isn't for the clue giver during the turn, or for cards that weren't guessed this turn", () => {
     const game = got(playing());
     expect(veto(game, "c1", "p3")).toEqual({ ok: false, error: "not_your_turn" });
     expect(veto(game, "c2")).toEqual({ ok: false, error: "stale_tap" });
-    expect(veto(timeUp(game), "c1", "p3")).toEqual({ ok: false, error: "not_your_turn" });
+    expect(veto(timeUp(game), "c1", "p3").ok).toBe(true); // in the list after the turn
     expect(veto(timeUp(game), "c2")).toEqual({ ok: false, error: "stale_tap" });
     expect(veto(newGame()).ok).toBe(false);
     const next = got(load(startTurn(timeUp(game), "p1", OVER)));
