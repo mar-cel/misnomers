@@ -1,23 +1,22 @@
 import { type GameRoom, isVoting, leader, teamName } from "@misnomers/shared";
-import { Guessers, RoundCards, ScoreBoard, TopBar } from "./GameParts";
+import { Guessers, RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
-import { NameTeam } from "./NameTeam";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
+import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
 
 /** The room is already on the next round here, so the finished one is round - 1. */
 export function BetweenRoundsScreen({ service, room }: { service: GameService; room: GameRoom }) {
-  const { team } = room.players[service.playerId]!;
   const next = room.players[room.turn.clueGiver]!;
   const isNext = room.turn.clueGiver === service.playerId;
   const round = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
   const starter = teamName(room, room.roundStarter);
   return (
     <main>
-      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={<NameTeam service={service} room={room} />} />
-      <ScoreBoard room={room} team={team} />
+      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" />
+      <TeamCards service={service} room={room} />
       <TurnRecap service={service} room={room} />
       <RoundCards room={room} round={room.round - 1} />
       <p>

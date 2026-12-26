@@ -53,8 +53,17 @@ it("lets go when the person leaves, the teams change or a turn starts", () => {
   expect(load(shuffleTeams(typing, "p2", noShuffle)).room.naming).toBeUndefined();
   const turn = load(startTurn(typing, "p3", NOW));
   expect(turn.room.naming).toBeUndefined();
-  expect(edit(turn, "p1")).toEqual({ ok: false, error: "wrong_screen" });
-  expect(nameTeam(turn, "p1", "Frogs", NOW)).toEqual({ ok: false, error: "wrong_screen" });
+  expect(edit(turn, "p2").ok).toBe(true);
+});
+
+it("names a team during a turn, but not after the game", () => {
+  const turn = load(startTurn(newGame(), "p3", NOW));
+  const named = load(nameTeam(load(edit(turn, "p1")), "p1", "Frogs", NOW));
+  expect(named.room).toEqual({ ...turn.room, teamNames: { A: "Frogs" } });
+
+  const over = { ...turn, room: { ...turn.room, screen: "results" as const } };
+  expect(edit(over, "p1")).toEqual({ ok: false, error: "wrong_screen" });
+  expect(nameTeam(over, "p1", "Frogs", NOW)).toEqual({ ok: false, error: "wrong_screen" });
 });
 
 it.each([

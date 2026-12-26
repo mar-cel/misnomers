@@ -6,11 +6,9 @@
 
 /* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }
-button.team-label.my-team { min-height: 44px; border-radius: 22px; color: var(--on-team); background: var(--team); font-size: 14px; font-weight: 600; }
 .my-team span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
 .team-icon { flex: none; width: 20px; height: 20px; fill: currentColor; }
 button.team-label:disabled { color: inherit; background: none; }
-button.team-label.my-team:disabled { color: var(--on-team); background: var(--team); opacity: 0.7; }
 .teams h2 .team-icon { width: 24px; height: 24px; vertical-align: -5px; }
 /* Radio buttons that look like a grid of icons. */
 .animals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0; border: 0; }
@@ -26,9 +24,31 @@ dialog form { display: flex; flex-direction: column; gap: 14px; text-align: star
 
 .top-bar strong { white-space: nowrap; }
 /* A long team name breaks instead of widening the page. */
-main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
+main p, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
 
-.guessers { overflow-wrap: anywhere; }
+.guessers { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.guessers span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Your team and the other one, each with its score. The one that's guessing is open. */
+.team-cards { display: flex; flex-direction: column; gap: 10px; }
+.team-card { overflow: hidden; border: 2px solid var(--team); border-radius: 16px; background: var(--team); }
+.team-card h2 { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 16px; color: var(--on-team); font-size: 19px; line-height: 1.2; }
+.team-card h2 > span, .team-card .team-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.team-card .team-label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; text-align: start; }
+.team-card .team-label:disabled { opacity: 0.7; }
+.team-card h2 .team-icon { width: 28px; height: 28px; }
+.team-card h2 strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.turn-info { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--team-soft); }
+.turn-info p { color: var(--text); font-size: 20px; }
+.turn-info .warning { color: var(--error); font-weight: 700; }
+/* The dot and the people icon share a column, so the names line up. */
+.giver { display: flex; align-items: center; gap: 10px; }
+.turn-info .giver { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.turn-info .guessers { justify-content: start; }
+.turn-info .team-icon { width: 28px; height: 28px; }
+.dot { flex: none; width: 14px; height: 14px; margin: 0 7px; border-radius: 50%; background: currentColor; animation: fade-dot 1.6s ease-in-out infinite alternate; }
+@keyframes fade-dot { to { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 .last-turn { text-align: center; overflow-wrap: anywhere; }
 /* Whose turn it is. Solid for that team, so the people who should be shouting see it at a glance. */
 .headline[data-team] { padding-inline: 14px; border-radius: 16px; background: var(--team-soft); }
@@ -44,8 +64,8 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
 .headline.tie p { color: inherit; }
 .headline.results p { font-size: 24px; }
 
-.scores, .teams { display: flex; gap: 12px; }
-.scores > div, .teams > section {
+.teams { display: flex; gap: 12px; }
+.teams > section {
   flex: 1;
   min-width: 0;
   padding: 12px;
@@ -53,8 +73,6 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
   border-radius: 12px;
   background: var(--team-soft);
 }
-.scores > div { text-align: center; }
-.scores strong { display: block; font-size: 32px; line-height: 1.2; }
 .teams :is(h2, h3) {
   margin: -12px -12px 0;
   padding: 8px 12px;
@@ -79,9 +97,6 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
   font-variant-numeric: tabular-nums;
 }
 /* The last seconds. The shape changes too, not only the color. */
-/* Red means it isn't your turn to guess. The timer turns inside out there, so it still stands out. */
-.other-team .headline[data-team] { color: var(--on-urgent); background: var(--urgent); }
-.other-team .clock.urgent { color: var(--urgent); background: var(--surface); box-shadow: inset 0 0 0 4px var(--urgent); }
 .clock.urgent { align-self: center; padding: 0 28px; border-radius: 24px; color: var(--on-urgent); background: var(--urgent); }
 .current-card, .next-round {
   display: flex;

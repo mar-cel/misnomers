@@ -40,7 +40,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
     "Not happy with them? Anyone can shuffle the teams until the first turn starts.",
-    "Tap your team's name at the top to change the name or icon, here or between turns. One person per team can type at a time.",
+    "Tap your team's name to change the name or icon, here or later in the game. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
   ],
   clue_giver: [
@@ -49,7 +49,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Tapped the wrong button? Undo, on the left, takes back your last tap. If it ended the round, Undo is on the next screen.",
   ],
   guessing: [
-    "Only the clue giver's team guesses. Shout out as many guesses as you like.",
+    "Only the team with the open card guesses. The dot shows who's giving clues. Shout out as many guesses as you like.",
     "The other team waits, and can listen out for the clue rule being broken.",
     "If it was, tap the thumbs down next to the card. The turn goes on, and everyone votes after it.",
     "Your phone beeps when the turn is over, and Android phones vibrate too. An iPhone in silent mode doesn't beep.",

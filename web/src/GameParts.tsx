@@ -1,4 +1,4 @@
-import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team, teamName, totalScores } from "@misnomers/shared";
+import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team, teamName } from "@misnomers/shared";
 import type { ReactNode, SVGProps } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
@@ -11,7 +11,7 @@ interface TopBarProps {
   title: string;
   detail?: string;
   help: HelpScreen;
-  /** Your own team, so nobody has to remember it. */
+  /** Your own team, on screens without the team cards. */
   team?: ReactNode;
   /** Set during turns, so the help panel starts with this round's rule. */
   room?: GameRoom;
@@ -30,7 +30,7 @@ export function TopBar({ title, detail, help, team, room }: TopBarProps) {
   );
 }
 
-/** This phone's own team, for the top bar. NameTeam is the same label, but you can tap it. */
+/** This phone's own team, for the top bar. */
 export function MyTeam({ room, playerId }: { room: GameRoom; playerId: PlayerId }) {
   const { team } = room.players[playerId]!;
   return (
@@ -46,9 +46,13 @@ export function TeamIcon({ room, team, label }: { room: GameRoom; team: Team; la
   const animal = room.teamAnimals?.[team];
   const reader = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   if (animal) return <AnimalIcon animal={animal} {...reader} />;
-  // Two people, for games from before teams had animals.
+  return <PeopleIcon {...reader} />; // for games from before teams had animals
+}
+
+/** Two people. */
+function PeopleIcon(svg: SVGProps<SVGSVGElement>) {
   return (
-    <svg className="team-icon" viewBox="0 0 24 24" {...reader}>
+    <svg className="team-icon" viewBox="0 0 24 24" {...svg}>
       <circle cx="9" cy="8" r="4" />
       <path d="M1.5 20.5a7.5 7 0 0 1 15 0z" />
       <path d="M15.5 4.3a4 4 0 0 1 0 7.4M18.5 14.3a7 7 0 0 1 4 6.2h-3.6" />
@@ -72,18 +76,7 @@ export function Guessers({ room, playerId }: { room: GameRoom; playerId: PlayerI
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
     .map((id) => (id === playerId ? "you" : room.players[id]!.name));
-  return <p className="guessers"><strong>Guessing for {teamName(room, team)}:</strong> {names.join(", ")}</p>;
-}
-
-export function ScoreBoard({ room, team }: { room: GameRoom; team: Team }) {
-  const totals = totalScores(room);
-  const you = (side: Team) => (side === team ? " (you)" : "");
-  return (
-    <div className="scores">
-      <div data-team="A">{teamName(room, "A")}{you("A")} <strong>{totals.A}</strong></div>
-      <div data-team="B">{teamName(room, "B")}{you("B")} <strong>{totals.B}</strong></div>
-    </div>
-  );
+  return <p className="guessers"><PeopleIcon role="img" aria-label="Guessing" /><span>{names.join(", ")}</span></p>;
 }
 
 /** Which cards each team guessed in the round that just ended. */
