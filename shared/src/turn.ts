@@ -24,23 +24,27 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
   return { ok: true, game: drawWord({ ...game, room: started }) };
 }
 
-/**
- * The team guessed the word.
- *
- * TODO(Marcel): write this one, then remove `.skip` in gotIt.test.ts.
- * 1. Refuse the tap if checkTap returns an error.
- * 2. Add a point to this turn, and to the clue giver's team for this round.
- * 3. Raise the step.
- * 4. Draw the next word, or end the round if the deck is empty.
- */
+/** The team guessed the word. The last word in the deck also ends the round. */
 export function gotIt(
-  _game: Game,
-  _playerId: PlayerId,
-  _step: number,
-  _now: number,
-  _random: Random,
+  game: Game,
+  playerId: PlayerId,
+  step: number,
+  now: number,
+  random: Random,
 ): GameResult {
-  throw new Error("gotIt isn't written yet");
+  const error = checkTap(game, playerId, step, now);
+  if (error) return { ok: false, error };
+
+  const { room } = game;
+  const team = clueGiverTeam(room);
+  const scores = room.scores.map((score, i) =>
+    i === room.round - 1 ? { ...score, [team]: score[team] + 1 } : score,
+  );
+  const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1 };
+  const scored = { ...game, room: { ...room, scores, turn } };
+
+  const isLastWord = deckOrder(game).length === 0;
+  return { ok: true, game: isLastWord ? endRound(scored, random) : drawWord(scored) };
 }
 
 /** Sends the word to the bottom of the deck. */
@@ -81,7 +85,7 @@ export function skipPlayer(game: Game, playerId: PlayerId, missingId: PlayerId):
 }
 
 /** Why a Got it or Skip can't count, or null if it can. */
-export function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
+function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
   if (game.room.screen !== "turn") return "wrong_screen";
   if (playerId !== game.room.turn.clueGiver) return "not_your_turn";
   if (step !== game.room.turn.step) return "stale_tap";
@@ -111,7 +115,7 @@ export function endRound(game: Game, random: Random): Game {
 }
 
 /** Moves the top word of the deck to the clue giver. */
-export function drawWord(game: Game): Game {
+function drawWord(game: Game): Game {
   const [id, ...order] = deckOrder(game);
   if (id === undefined) throw new Error("The deck is empty");
   const { room, deck } = game;
@@ -123,11 +127,11 @@ export function drawWord(game: Game): Game {
 }
 
 /** The database drops empty lists, so order can be missing on the last word. */
-export function deckOrder(game: Game): string[] {
+function deckOrder(game: Game): string[] {
   return game.deck.order ?? [];
 }
 
-export function clueGiverTeam(room: GameRoom): Team {
+function clueGiverTeam(room: GameRoom): Team {
   return room.players[room.turn.clueGiver]!.team;
 }
 

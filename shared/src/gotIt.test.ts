@@ -9,8 +9,7 @@ const TIME_UP = START + 60_000;
 const playing = (wordCount = 3, changes: Partial<GameRoom> = {}) =>
   unwrap(startTurn(newGame(wordCount, changes), "p3", START));
 
-// Remove `.skip` once gotIt is written.
-describe.skip("gotIt", () => {
+describe("gotIt", () => {
   it("scores the word and shows the next one", () => {
     const game = unwrap(gotIt(playing(), "p3", 0, START, noShuffle));
     expect(game.room.scores[0]).toEqual({ A: 0, B: 1 });
