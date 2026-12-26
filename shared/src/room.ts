@@ -1,0 +1,46 @@
+export const MAX_NAME_LENGTH = 20;
+
+export type PlayerId = string;
+
+export interface Player {
+  name: string;
+}
+
+export interface Room {
+  code: string;
+  screen: "lobby" | "teams"; // more screens come with the full game
+  players: Record<PlayerId, Player>;
+}
+
+export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started";
+
+export type JoinResult =
+  | { ok: true; room: Room }
+  | { ok: false; error: JoinError };
+
+export function createRoom(code: string): Room {
+  return { code, screen: "lobby", players: {} };
+}
+
+/** Returns a new room with the player added. Never changes the room passed in. */
+export function joinRoom(room: Room, playerId: PlayerId, rawName: string): JoinResult {
+  const name = rawName.trim();
+
+  if (room.screen !== "lobby") return { ok: false, error: "game_started" };
+  if (name === "") return { ok: false, error: "name_required" };
+  if (name.length > MAX_NAME_LENGTH) return { ok: false, error: "name_too_long" };
+  if (isNameTaken(room, playerId, name)) return { ok: false, error: "name_taken" };
+
+  // Same ID joining again (e.g. a retry) updates the name instead of adding a player.
+  return {
+    ok: true,
+    room: { ...room, players: { ...room.players, [playerId]: { name } } },
+  };
+}
+
+function isNameTaken(room: Room, playerId: PlayerId, name: string): boolean {
+  // The database drops empty objects, so players can be missing.
+  return Object.entries(room.players ?? {}).some(
+    ([id, player]) => id !== playerId && player.name.toLowerCase() === name.toLowerCase(),
+  );
+}
