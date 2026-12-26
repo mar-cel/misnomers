@@ -2,6 +2,7 @@ import type { Card, GameRoom, Room } from "@misnomers/shared";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { GameScreen } from "./GameScreen";
 import { LobbyScreen } from "./LobbyScreen";
+import { Logo } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { CardsScreen } from "./CardsScreen";
 import { SettingsScreen } from "./SettingsScreen";
@@ -38,6 +39,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   if (closed) {
     return (
       <main>
+        <Logo />
         <h1>This game is closed</h1>
         <p>Nobody has used {code} for 12 hours. Start a new game to play again.</p>
         <div className="footer">
@@ -52,6 +54,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
     if (leaving) return <main><p>Leaving…</p></main>; // Nobody else removed them.
     return (
       <main>
+        <Logo />
         <h1>You're not in this game anymore</h1>
         <p>
           {room.screen === "lobby"

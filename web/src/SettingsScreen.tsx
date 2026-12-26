@@ -16,6 +16,7 @@ import { AdvancedSection } from "./AdvancedSection";
 import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
+import { Logo } from "./Logo";
 import type { RoomService } from "./roomService";
 import { ROUND_TEXT } from "./roundText";
 import { Setting } from "./Setting";
@@ -48,6 +49,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
     <main>
       <div className="row">
         <BackButton onClick={onClose} />
+        <Logo />
         <HelpButton screen="settings" />
       </div>
       <h1>Settings</h1>

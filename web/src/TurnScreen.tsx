@@ -1,7 +1,7 @@
 import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { Clock } from "./Clock";
-import { cardsLeft, ClueRule, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, countCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { TapToast } from "./TapToast";
@@ -62,7 +62,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={`${countCards(room.turn.points)} this turn`} help="clue_giver" room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
