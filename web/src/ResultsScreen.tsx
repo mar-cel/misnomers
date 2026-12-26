@@ -1,7 +1,7 @@
-import { type GameRoom, leader, totalScores } from "@misnomers/shared";
+import { type GameRoom, leader, teamName, totalScores } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { RoundCards, TopBar } from "./GameParts";
+import { myTeam, RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 
@@ -20,17 +20,17 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
   const low = Math.min(totals.A, totals.B);
   return (
     <main>
-      <TopBar title="Game over" help="results" team={team} />
+      <TopBar title="Game over" help="results" team={myTeam(room, service.playerId)} />
       <div
         className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
         data-team={winner === "tie" ? undefined : winner}
       >
-        <h1>{winner === "tie" ? "It's a tie" : `Team ${winner} wins`}</h1>
+        <h1>{winner === "tie" ? "It's a tie" : `${teamName(room, winner)} wins`}</h1>
         <p>{high} to {low}</p>
       </div>
       <table>
         <thead>
-          <tr><th scope="col">Round</th><th scope="col" data-team="A">Team A</th><th scope="col" data-team="B">Team B</th></tr>
+          <tr><th scope="col">Round</th><th scope="col" data-team="A">{teamName(room, "A")}</th><th scope="col" data-team="B">{teamName(room, "B")}</th></tr>
         </thead>
         <tbody>
           {room.scores.map((score, i) => (

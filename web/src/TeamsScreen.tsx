@@ -1,6 +1,7 @@
-import { battingOrder, type GameRoom, type Team } from "@misnomers/shared";
+import { battingOrder, type GameRoom, type Team, teamName } from "@misnomers/shared";
 import { ClueRule, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { NameTeam } from "./NameTeam";
 import { StartOrWait } from "./StartOrWait";
 
 export function TeamsScreen({ service, room }: { service: GameService; room: GameRoom }) {
@@ -11,14 +12,15 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
     <main>
       <TopBar title="Teams" help="teams" />
       <div className="headline solid" data-team={me.team}>
-        <h1>You're on Team {me.team}</h1>
+        <h1>You're on {teamName(room, me.team)}</h1>
       </div>
+      <NameTeam service={service} room={room} />
       <p>Picked at random. The numbers are the order for giving clues, all game.</p>
       <div className="teams">
         <TeamList service={service} room={room} team="A" />
         <TeamList service={service} room={room} team="B" />
       </div>
-      <p>Team {first.team} goes first.</p>
+      <p>{teamName(room, first.team)} goes first.</p>
       <ClueRule room={room} />
       <strong className="up-next">
         {isFirst ? "You give the first clues" : `Waiting for ${first.name}`}
@@ -31,7 +33,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
 function TeamList({ service, room, team }: { service: GameService; room: GameRoom; team: Team }) {
   return (
     <section data-team={team}>
-      <h2>Team {team}</h2>
+      <h2>{teamName(room, team)}</h2>
       <ol>
         {battingOrder(room.players, team).map((id) => (
           <li key={id}>

@@ -21,6 +21,7 @@ import {
   startFromLobby,
   startTurn as beginTurn,
   submitCards as saveCards,
+  nameTeam as saveTeamName,
   deleteCards as dropCards,
   takeSeatBack as giveSeat,
   type Card,
@@ -175,6 +176,13 @@ export const skipCard = onCall((request) => {
 export const endTurn = onCall((request) =>
   play(request, (saved, playerId, now) => reportTimeUp(saved as Game, playerId, now)),
 );
+
+/** Names the caller's team, if they're the one picked for it. */
+export const nameTeam = onCall((request) => {
+  const { name } = request.data ?? {};
+  if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
+  return play(request, (saved, playerId) => saveTeamName(saved as Game, playerId, name));
+});
 
 export const skipPlayer = onCall((request) => {
   const { missingId } = request.data ?? {};

@@ -1,4 +1,4 @@
-import { battingOrder, type GameRoom, type PlayerId, type Team, totalScores } from "@misnomers/shared";
+import { battingOrder, type GameRoom, type PlayerId, type Team, teamName, totalScores } from "@misnomers/shared";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
 import { ROUND_TEXT } from "./roundText";
@@ -10,7 +10,7 @@ interface TopBarProps {
   detail?: string;
   help: HelpScreen;
   /** Your own team, so nobody has to remember it. */
-  team?: Team;
+  team?: { side: Team; name: string };
   /** Set during turns, so the help panel starts with this round's rule. */
   room?: GameRoom;
 }
@@ -22,10 +22,16 @@ export function TopBar({ title, detail, help, team, room }: TopBarProps) {
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}
       </div>
-      {team && <span className="my-team" data-team={team}>You're Team {team}</span>}
+      {team && <span className="my-team" data-team={team.side}>You're {team.name}</span>}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
   );
+}
+
+/** This phone's own team, for the top bar. */
+export function myTeam(room: GameRoom, playerId: PlayerId) {
+  const { team } = room.players[playerId]!;
+  return { side: team, name: teamName(room, team) };
 }
 
 export function cardsLeft(room: GameRoom): string {
@@ -40,7 +46,7 @@ export function Guessers({ room, playerId }: { room: GameRoom; playerId: PlayerI
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
     .map((id) => (id === playerId ? "you" : room.players[id]!.name));
-  return <p className="guessers"><strong>Guessing for Team {team}:</strong> {names.join(", ")}</p>;
+  return <p className="guessers"><strong>Guessing for {teamName(room, team)}:</strong> {names.join(", ")}</p>;
 }
 
 export function ScoreBoard({ room, team }: { room: GameRoom; team: Team }) {
@@ -48,8 +54,8 @@ export function ScoreBoard({ room, team }: { room: GameRoom; team: Team }) {
   const you = (side: Team) => (side === team ? " (you)" : "");
   return (
     <div className="scores">
-      <div data-team="A">Team A{you("A")} <strong>{totals.A}</strong></div>
-      <div data-team="B">Team B{you("B")} <strong>{totals.B}</strong></div>
+      <div data-team="A">{teamName(room, "A")}{you("A")} <strong>{totals.A}</strong></div>
+      <div data-team="B">{teamName(room, "B")}{you("B")} <strong>{totals.B}</strong></div>
     </div>
   );
 }
@@ -63,8 +69,8 @@ export function RoundCards({ room, round }: { room: GameRoom; round: number }) {
       <h2>Cards guessed in round {round}</h2>
       <div className="teams round-cards">
         {(["A", "B"] as const).map((team) => (
-          <section key={team} data-team={team} aria-label={`Team ${team}'s cards`}>
-            <h3>Team {team}</h3>
+          <section key={team} data-team={team} aria-label={`${teamName(room, team)}'s cards`}>
+            <h3>{teamName(room, team)}</h3>
             {cards[team]?.length ? (
               <ul>{cards[team].map((title, i) => <li key={i}>{title}</li>)}</ul>
             ) : (

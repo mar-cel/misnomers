@@ -7,3 +7,4 @@ export * from "./duplicates";
 export * from "./playAgain";
 export * from "./removePlayer";
 export * from "./seat";
+export * from "./teamName";

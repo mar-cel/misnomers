@@ -28,12 +28,16 @@ export interface Turn {
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
 export type TeamCards = Partial<Record<Team, string[]>>;
 
+/** Empty until someone names their team. */
+export type TeamNames = Partial<Record<Team, string>>;
+
 /** What everyone in the room can read. */
 export interface GameRoom {
   code: string;
   screen: "teams" | "turn" | "between_turns" | "between_rounds" | "results";
   players: Record<PlayerId, GamePlayer>;
   settings: GameSettings;
+  teamNames?: TeamNames;
   round: number; // from 1
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
@@ -69,7 +73,10 @@ export type GameError =
   | "team_too_small"
   | "stale_tap"
   | "time_up"
-  | "time_left";
+  | "time_left"
+  | "name_required"
+  | "name_too_long"
+  | "name_taken";
 
 export type GameResult = { ok: true; game: Game } | { ok: false; error: GameError };
 
@@ -136,6 +143,7 @@ export function startGame(
         screen: "teams",
         players,
         settings,
+        ...(room.teamNames && { teamNames: room.teamNames }),
         round: 1,
         roundStarter: starter,
         nextUp: { A: 0, B: 0 },

@@ -230,3 +230,29 @@ it("removes a missing clue giver, and the next one is up", async () => {
   expect(screen.getByText("Waiting for Player 5")).toBeTruthy();
   expect(screen.queryByText("Player 4")).toBeNull();
 });
+
+it("lets one person name the team, and shows the name everywhere", async () => {
+  open("p1");
+  expect(screen.getByText("Player 2 can name your team.")).toBeTruthy();
+  expect(screen.queryByLabelText("You name your team")).toBeNull();
+  cleanup();
+
+  render(<GameScreen service={game.phone("p2")} onNewGame={() => {}} />);
+  const type = (text: string) =>
+    fireEvent.change(screen.getByLabelText("You name your team"), { target: { value: text } });
+  type("Team B");
+  await tap("Save name");
+  expect(screen.getByRole("alert").textContent).toBe("The other team has that name.");
+  type("Frogs");
+  await tap("Save name");
+  expect(screen.getByText("You're on Frogs")).toBeTruthy();
+  expect(isDisabled("Change name")).toBe(true);
+
+  await act(() => game.phone("p3").startTurn());
+  expect(screen.getByText("You're Frogs")).toBeTruthy();
+  expect(screen.getByText(/Frogs \(you\)/)).toBeTruthy();
+  await wait(60_000);
+  await act(() => game.phone("p1").endTurn());
+  expect(screen.getByText("Guessing for Frogs:")).toBeTruthy();
+  expect(screen.queryByLabelText("You name your team")).toBeNull();
+});
