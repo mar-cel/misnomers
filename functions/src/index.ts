@@ -11,14 +11,17 @@ import {
   joinRoom as addPlayer,
   type JoinResult,
   type Lobby,
+  type NewEvent,
   playAgain as backToLobby,
   type PlayerId,
+  recordEvent,
   removePlayer as takeOut,
   type RemoveResult,
   type Room,
   skipCard as passCard,
   skipPlayer as passOver,
   startFromLobby,
+  startRecord,
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
@@ -40,6 +43,7 @@ import { type CallableRequest, HttpsError, onCall } from "firebase-functions/htt
 import { onSchedule } from "firebase-functions/scheduler";
 import { AI_KEY, describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
+import { newGameId, trySaveHistory } from "./history";
 import { closeOldRooms } from "./oldRooms";
 
 initializeApp();
@@ -196,35 +200,41 @@ export const changeSettings = onCall(async (request): Promise<{ ok: true } | { o
 /** Turns the lobby into a game. */
 export const startGame = onCall((request) => {
   const shortTurns = request.data?.shortTurns === true;
-  return play(request, (saved, playerId) =>
-    startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns }),
-  );
+  const isDebug = shortTurns || request.data?.debug === true;
+  const gameId = newGameId();
+  return play(request, (saved, playerId, now) => {
+    const result = startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns });
+    if (!result.ok || isDebug) return result; // Debug games stay out of the history.
+    return { ok: true, game: startRecord(result.game, saved as Lobby, gameId, now) };
+  });
 });
 
 export const startTurn = onCall((request) =>
-  play(request, (saved, playerId, now) => beginTurn(saved as Game, playerId, now)),
+  play(request, (saved, playerId, now) => beginTurn(saved as Game, playerId, now), { type: "start_turn" }),
 );
 
 export const gotIt = onCall((request) => {
   const step = requireStep(request);
-  return play(request, (saved, playerId, now) =>
-    scoreCard(saved as Game, playerId, step, now, Math.random),
+  return play(
+    request,
+    (saved, playerId, now) => scoreCard(saved as Game, playerId, step, now, Math.random),
+    { type: "got_it" },
   );
 });
 
 export const skipCard = onCall((request) => {
   const step = requireStep(request);
-  return play(request, (saved, playerId, now) => passCard(saved as Game, playerId, step, now));
+  return play(request, (saved, playerId, now) => passCard(saved as Game, playerId, step, now), { type: "skip" });
 });
 
 /** Takes back the caller's last Got it or Skip. */
 export const undoTap = onCall((request) => {
   const step = requireStep(request);
-  return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now));
+  return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now), { type: "undo" });
 });
 
 export const endTurn = onCall((request) =>
-  play(request, (saved, playerId, now) => reportTimeUp(saved as Game, playerId, now)),
+  play(request, (saved, playerId, now) => reportTimeUp(saved as Game, playerId, now), { type: "end_turn" }),
 );
 
 /** New random teams, until the first turn starts. */
@@ -242,7 +252,7 @@ export const nameTeam = onCall((request) => {
 export const skipPlayer = onCall((request) => {
   const { missingId } = request.data ?? {};
   if (typeof missingId !== "string") throw new HttpsError("invalid-argument", "Expected a player.");
-  return play(request, (saved, playerId) => passOver(saved as Game, playerId, missingId));
+  return play(request, (saved, playerId) => passOver(saved as Game, playerId, missingId), { type: "skip_player" });
 });
 
 /** Takes a finished game back to the lobby for another one. */
@@ -251,12 +261,15 @@ export const playAgain = onCall(async (request): Promise<TapResult> => {
   const code = requireCode(request);
 
   let result: ReturnType<typeof backToLobby> | undefined;
+  let finished: Game | undefined;
   await gameRef(code).transaction((saved: Game | null) => {
     if (saved === null) return null;
+    finished = saved;
     result = backToLobby({ ...saved, room: withPlayers(saved.room) }, playerId);
     return result.ok ? active(result.lobby) : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  if (result.ok) await trySaveHistory(finished!); // The room no longer has it.
   return result.ok ? { ok: true } : result;
 });
 
@@ -267,11 +280,15 @@ export const removePlayer = onCall(async (request): Promise<TapResult> => {
   const { removedId } = request.data;
   if (typeof removedId !== "string") throw new HttpsError("invalid-argument", "Expected a player.");
 
+  const now = Date.now();
   let result: RemoveResult | undefined;
   await gameRef(code).transaction((saved: Lobby | Game | null) => {
     if (saved === null) return null;
     result = takeOut({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, removedId);
-    return result.ok ? active(result.saved) : undefined;
+    if (!result.ok) return undefined;
+    // A lobby has no record, so it stays as it is.
+    const event = { type: "remove_player" as const, player: removedId };
+    return active(recordEvent(saved as Game, result.saved as Game, event, now));
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result.ok ? { ok: true } : result;
@@ -285,10 +302,12 @@ type TapResult = { ok: true } | { ok: false; error: GameError };
 /**
  * Loads the game, applies one rule and saves the result, all as one transaction.
  * Every rule checks the screen first, so a lobby or a game is safe to pass to any of them.
+ * Pass an event for everything that belongs in the game's history.
  */
 async function play(
   request: CallableRequest,
   rule: (saved: Lobby | Game, playerId: PlayerId, now: number) => GameResult,
+  event?: NewEvent,
 ): Promise<TapResult> {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
@@ -298,9 +317,13 @@ async function play(
   await gameRef(code).transaction((saved: Lobby | Game | null) => {
     if (saved === null) return null;
     result = rule({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, now);
-    return result.ok ? active(result.game) : undefined;
+    if (!result.ok) return undefined;
+    if (event) result = { ok: true, game: recordEvent(saved as Game, result.game, event, now) };
+    return active(result.game);
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  // During a turn every tap would be too often, and the end of the turn saves them all.
+  if (result.ok && result.game.room.screen !== "turn") await trySaveHistory(result.game);
   // The game holds the deck, so never send it back.
   return result.ok ? { ok: true } : result;
 }

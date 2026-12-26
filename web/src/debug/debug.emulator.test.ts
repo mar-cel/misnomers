@@ -19,4 +19,8 @@ it("fills a real player's room and plays to a tie with 5-second turns", async ()
   const room = (await marcel.findRoom(code)) as GameRoom;
   expect(room.settings.turnSeconds).toBe(5);
   expect(leader(room)).toBe("tie");
+
+  const url = `http://127.0.0.1:9000/games/${code}/record.json?ns=demo-misnomers-default-rtdb`;
+  const record = await fetch(url, { headers: { Authorization: "Bearer owner" } });
+  expect(await record.json()).toBeNull(); // Debug games stay out of the history.
 });

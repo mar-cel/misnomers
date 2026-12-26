@@ -1,4 +1,4 @@
-import { type Card, createRoom, type Lobby } from "@misnomers/shared";
+import { type Card, createRoom, type Game, type Lobby } from "@misnomers/shared";
 import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -68,4 +68,19 @@ it("keeps the room if the copy fails, and still closes the others", async () => 
   log.mockRestore();
   expect(await read("games/QQQE/room/code")).toBe("QQQE");
   expect(await read("games/QQQF")).toBeNull();
+});
+
+it("saves the last taps of a game that stopped in the middle of a turn", async () => {
+  const record: Game["record"] = {
+    id: "stopped-game",
+    startedAt: 1,
+    numbers: { ana: "p1" },
+    teams: { p1: "A" },
+    events: [{ at: 2, type: "skip", round: 1, clueGiver: "p1", card: "c1" }],
+  };
+  const room = { screen: "turn", scores: [{ A: 0, B: 0 }], settings: createRoom("QQQG").settings };
+  await getDatabase().ref("games/QQQG").set({ room, deck: { cards: { c1: cards[0] } }, record, lastActive: OLD });
+  await closeOldRooms(NOW);
+  expect(await read("games/QQQG")).toBeNull();
+  expect(await read("history/stopped-game")).toMatchObject({ cardCount: 1, events: record.events });
 });
