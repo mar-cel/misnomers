@@ -25,6 +25,7 @@ export function playAgain(
         players,
         groupSize: Object.keys(players).length,
         settings: room.settings,
+        ...(room.teamNames && { teamNames: room.teamNames }),
       },
       pastCards: myCards ? [...pastCards, myCards] : pastCards,
       seatKeys,

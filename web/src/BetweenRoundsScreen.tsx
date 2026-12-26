@@ -1,5 +1,5 @@
-import { type GameRoom, leader } from "@misnomers/shared";
-import { Guessers, RoundCards, ScoreBoard, TopBar } from "./GameParts";
+import { type GameRoom, leader, teamName } from "@misnomers/shared";
+import { Guessers, myTeam, RoundCards, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
@@ -10,16 +10,16 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
   const next = room.players[room.turn.clueGiver]!;
   const isNext = room.turn.clueGiver === service.playerId;
   const round = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
-  const starter = room.roundStarter;
+  const starter = teamName(room, room.roundStarter);
   return (
     <main>
-      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={team} />
+      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={myTeam(room, service.playerId)} />
       <ScoreBoard room={room} team={team} />
       <RoundCards room={room} round={room.round - 1} />
       <p>
         {leader(room) === "tie"
-          ? `It's tied. Team ${starter} didn't start the last round, so they start.`
-          : `Team ${starter} has fewer points, so they start.`}
+          ? `It's tied. ${starter} didn't start the last round, so they start.`
+          : `${starter} has fewer points, so they start.`}
       </p>
       <section className="next-round">
         <p>Round {room.round} of {room.settings.rounds.length}</p>

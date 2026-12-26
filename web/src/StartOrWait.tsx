@@ -1,4 +1,4 @@
-import { canRemove, type GameRoom, MIN_TEAM_SIZE, nextIfSkipped } from "@misnomers/shared";
+import { canRemove, type GameRoom, MIN_TEAM_SIZE, nextIfSkipped, teamName } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { GameService } from "./gameService";
@@ -81,7 +81,7 @@ function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
     <ConfirmDialog
       key="skip"
       title={`Skip ${missing.name}'s turn?`}
-      text={`${next.name} goes next for Team ${missing.team}. ${missing.name} stays in the order.`}
+      text={`${next.name} goes next for ${teamName(room, missing.team)}. ${missing.name} stays in the order.`}
       cancelLabel="Cancel"
       confirmLabel="Skip"
       onConfirm={() => service.skipPlayer(missingId)}

@@ -3,6 +3,7 @@ import {
   type Game,
   type GameResult,
   gotIt,
+  nameTeam,
   type PlayerId,
   removePlayer,
   skipPlayer,
@@ -47,6 +48,7 @@ export function createFakeGame(game: Game): FakeGame {
       gotIt: (step) => save(gotIt(game, playerId, step, Date.now(), Math.random)),
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
+      nameTeam: (name) => save(nameTeam(game, playerId, name)),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
       removePlayer: async (removedId) => {
         const result = removePlayer(game, playerId, removedId);

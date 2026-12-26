@@ -48,7 +48,8 @@ it("shows the card only to the clue giver", async () => {
   render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
   expect(screen.queryByText("card 1")).toBeNull();
   expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Other team is guessing")).toBeTruthy();
+  expect(screen.getByText("Don't help them")).toBeTruthy();
   expect(screen.getByText("Player 3 is giving clues")).toBeTruthy();
 });
 
@@ -196,7 +197,7 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(screen.getByText("You're on Team A")).toBeTruthy();
   await act(() => game.phone("p3").startTurn());
   expect(screen.getByText("You're Team A")).toBeTruthy();
-  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Other team is guessing")).toBeTruthy();
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("Player 4");
   cleanup();
 
@@ -228,4 +229,30 @@ it("removes a missing clue giver, and the next one is up", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("Waiting for Player 5")).toBeTruthy();
   expect(screen.queryByText("Player 4")).toBeNull();
+});
+
+it("lets one person name the team, and shows the name everywhere", async () => {
+  open("p1");
+  expect(screen.getByText("Player 2 can name your team.")).toBeTruthy();
+  expect(screen.queryByLabelText("You name your team")).toBeNull();
+  cleanup();
+
+  render(<GameScreen service={game.phone("p2")} onNewGame={() => {}} />);
+  const type = (text: string) =>
+    fireEvent.change(screen.getByLabelText("You name your team"), { target: { value: text } });
+  type("Team B");
+  await tap("Save name");
+  expect(screen.getByRole("alert").textContent).toBe("The other team has that name.");
+  type("Frogs");
+  await tap("Save name");
+  expect(screen.getByText("You're on Frogs")).toBeTruthy();
+  expect(isDisabled("Change name")).toBe(true);
+
+  await act(() => game.phone("p3").startTurn());
+  expect(screen.getByText("You're Frogs")).toBeTruthy();
+  expect(screen.getByText(/Frogs \(you\)/)).toBeTruthy();
+  await wait(60_000);
+  await act(() => game.phone("p1").endTurn());
+  expect(screen.getByText("Guessing for Frogs:")).toBeTruthy();
+  expect(screen.queryByLabelText("You name your team")).toBeNull();
 });

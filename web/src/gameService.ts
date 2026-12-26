@@ -23,6 +23,8 @@ export interface GameService {
   skipCard(step: number): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
+  /** Names this player's team, if they're the one picked for it. */
+  nameTeam(name: string): Promise<void>;
   /** Passes over a clue giver who isn't there. */
   skipPlayer(missingId: PlayerId): Promise<void>;
   /** Takes someone out of the game, between turns. */

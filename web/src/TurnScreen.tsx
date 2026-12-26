@@ -1,6 +1,6 @@
 import type { Card, GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
-import { cardsLeft, ClueRule, Guessers, ScoreBoard, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, Guessers, myTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { TapFlash } from "./TapFlash";
 import { unlockSound } from "./timeUpSound";
@@ -60,7 +60,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const disabled = locked || !card || secondsLeft === 0;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={room.players[service.playerId]!.team} room={room} />
+      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={myTeam(room, service.playerId)} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -84,12 +84,13 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const giver = room.players[room.turn.clueGiver]!;
   const isMyTeam = giver.team === team;
   return (
-    <main className="turn">
+    <main className={isMyTeam ? "turn" : "turn other-team"}>
       <TapFlash turn={room.turn} />
-      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={myTeam(room, service.playerId)} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
-        <h1>{isMyTeam ? "Your team is guessing" : `Team ${giver.team} is guessing`}</h1>
+        <h1>{isMyTeam ? "Your team is guessing" : "Other team is guessing"}</h1>
+        {!isMyTeam && <p><strong>Don't help them</strong></p>}
         <p>{giver.name} is giving clues</p>
         <Guessers room={room} playerId={service.playerId} />
       </div>

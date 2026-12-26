@@ -1,4 +1,4 @@
-import { type Card, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
+import { type Card, type GameRoom, type PlayerId, type Room, teamNamer, totalScores } from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -91,6 +91,18 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   for (const { playerId } of phones) {
     expect(second.players[playerId]!.team).toBe(room.players[playerId]!.team);
   }
+});
+
+it("lets one person per team name it, for everyone to see", async () => {
+  await phones[0]!.startGame(code);
+  const { players } = await readRoom();
+  const namer = teamNamer(await readRoom(), "A");
+  await Promise.all(Object.keys(players).map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
+  const room = await readRoom();
+  expect(room.teamNames).toEqual({
+    A: `by ${players[namer]!.name}`,
+    B: `by ${players[teamNamer(room, "B")]!.name}`,
+  });
 });
 
 it("starts once when everyone taps Start together", async () => {

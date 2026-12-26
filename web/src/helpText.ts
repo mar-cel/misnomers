@@ -37,6 +37,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
+    "The game picks one person on each team who can name it.",
     "Teams take turns, and the order stays the same all game.",
   ],
   clue_giver: [
