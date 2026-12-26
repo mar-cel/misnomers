@@ -84,7 +84,7 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const giver = room.players[room.turn.clueGiver]!;
   const isMyTeam = giver.team === team;
   return (
-    <main className="turn">
+    <main className={isMyTeam ? "turn" : "turn other-team"}>
       <TapFlash turn={room.turn} />
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
       <Clock secondsLeft={secondsLeft} />
