@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameRoom } from "./game";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
-import { endRound, endTurn, skipPlayer, skipWord, startTurn } from "./turn";
+import { endRound, endTurn, nextIfSkipped, skipPlayer, skipWord, startTurn } from "./turn";
 
 const START = 1_000_000;
 const TIME_UP = START + 60_000;
@@ -93,6 +93,13 @@ describe("endTurn", () => {
 describe("skipPlayer", () => {
   it("moves to the next player on the same team", () => {
     expect(unwrap(skipPlayer(newGame(), "p1", "p3")).room.turn.clueGiver).toBe("p4");
+  });
+
+  it("matches who nextIfSkipped names, also at the end of the order", () => {
+    const atStart = newGame();
+    expect(nextIfSkipped(atStart.room)).toBe("p4");
+    const atEnd = unwrap(skipPlayer(atStart, "p1", "p3"));
+    expect(nextIfSkipped(atEnd.room)).toBe("p3");
   });
 
   it("skips one player when two people tap at once", () => {

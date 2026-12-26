@@ -84,6 +84,12 @@ export function skipPlayer(game: Game, playerId: PlayerId, missingId: PlayerId):
   return { ok: true, game: { ...game, room: upNext(advanceOrder(game.room, team), team) } };
 }
 
+/** Who would go next if the current clue giver is passed over. */
+export function nextIfSkipped(room: GameRoom): PlayerId {
+  const team = clueGiverTeam(room);
+  return upNext(advanceOrder(room, team), team).turn.clueGiver;
+}
+
 /** Why a Got it or Skip can't count, or null if it can. */
 function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
   if (game.room.screen !== "turn") return "wrong_screen";

@@ -1,0 +1,100 @@
+/* The screens after the lobby. Builds on styles.css. */
+.top-bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.top-bar span { color: #555; }
+
+.headline { display: flex; flex-direction: column; gap: 8px; padding: 28px 0; text-align: center; }
+.headline h1 { font-size: 36px; overflow-wrap: anywhere; }
+.headline p { font-size: 18px; }
+.turn .headline h1 { font-size: 32px; }
+.headline.results h1 { font-size: 44px; }
+.headline.results p { font-size: 24px; }
+
+.scores, .teams { display: flex; gap: 12px; }
+.scores > div, .teams > section {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1.5px solid #999;
+  border-radius: 12px;
+}
+.scores > div { color: #555; text-align: center; }
+.scores strong { display: block; color: #222; font-size: 32px; line-height: 1.2; }
+.teams h2 { font-size: 20px; }
+.teams ol { margin: 10px 0 0; padding-left: 22px; }
+.teams li { padding: 4px 0; overflow-wrap: anywhere; }
+
+.clue-rule { padding: 14px; border-radius: 12px; color: #222; background: #eee; }
+
+.clock {
+  text-align: center;
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.word-card, .next-round {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 2px solid #333;
+  border-radius: 16px;
+}
+.word-card { flex: 1; justify-content: center; text-align: center; }
+.word-card h1 { font-size: 40px; overflow-wrap: anywhere; }
+.word-card p { font-size: 18px; overflow-wrap: anywhere; }
+.next-round h1 { font-size: 36px; }
+.next-round h1 + p { color: #222; font-size: 18px; }
+
+.bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.up-next { margin-top: auto; text-align: center; }
+.up-next + .bottom { margin-top: 0; }
+
+.buttons { display: flex; gap: 12px; }
+.buttons button { flex: 1; }
+.turn .buttons button { min-height: 96px; }
+.turn .buttons .got-it { flex: 2; font-size: 24px; }
+/* Stops iOS zooming in on quick taps. */
+.turn button { touch-action: manipulation; }
+
+button.start { min-height: 72px; font-size: 20px; }
+button.link {
+  min-height: 48px;
+  border: 0;
+  color: #444;
+  background: none;
+  font-weight: 400;
+  font-size: 16px;
+  text-decoration: underline;
+}
+
+dialog {
+  width: min(326px, calc(100% - 48px));
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: #222;
+}
+dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
+dialog p { color: #222; }
+
+table { width: 100%; border: 1.5px solid #999; border-spacing: 0; border-radius: 12px; }
+th, td { padding: 12px; text-align: right; }
+th:first-child { text-align: left; }
+tbody th { font-weight: 400; }
+tbody :is(th, td), tfoot :is(th, td) { border-top: 1px solid #999; }
+tfoot td { font-weight: 700; }
+
+/* Short phones: keep Got it on screen without scrolling. */
+@media (max-height: 700px) {
+  .turn { gap: 10px; padding-block: 10px 16px; }
+  .turn .clock { font-size: 52px; }
+  .turn .word-card { padding: 12px; }
+  .turn .word-card h1 { font-size: 30px; }
+  .turn .word-card p { font-size: 16px; }
+  .turn .clue-rule { padding: 10px 12px; font-size: 14px; }
+  .turn .buttons button { min-height: 80px; }
+  .headline { padding: 14px 0; }
+}

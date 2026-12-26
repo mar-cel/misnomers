@@ -1,0 +1,23 @@
+import type { GameRoom } from "@misnomers/shared";
+import { ClueRule, ScoreBoard, TopBar, wordsLeft } from "./GameParts";
+import type { GameService } from "./gameService";
+import { StartOrWait } from "./StartOrWait";
+
+export function BetweenTurnsScreen({ service, room }: { service: GameService; room: GameRoom }) {
+  const next = room.players[room.turn.clueGiver]!;
+  const isNext = room.turn.clueGiver === service.playerId;
+  const { lastTurn } = room;
+  const last = lastTurn && room.players[lastTurn.clueGiver]!;
+  return (
+    <main>
+      <TopBar title={`Round ${room.round}`} detail={wordsLeft(room)} />
+      <div className="headline">
+        <h1>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</h1>
+        {last && <p>{last.name} got {lastTurn.points} for Team {last.team}</p>}
+      </div>
+      <ScoreBoard room={room} />
+      <ClueRule room={room} />
+      <StartOrWait service={service} room={room} startLabel="Start my turn" />
+    </main>
+  );
+}
