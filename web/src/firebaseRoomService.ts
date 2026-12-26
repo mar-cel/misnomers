@@ -1,27 +1,39 @@
 import { type JoinResult, type GameRoom, type Room, type Card, type PlayerId, withPlayers } from "@misnomers/shared";
-import { initializeApp } from "firebase/app";
+import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import type { RoomService, SubmitResult } from "./roomService";
 
-// Emulator only for now. "demo-" projects can't touch real Firebase data.
-const CONFIG = {
+// "demo-" projects can't touch real Firebase data.
+const EMULATOR_CONFIG = {
   apiKey: "demo",
   projectId: "demo-misnomers",
   databaseURL: "https://demo-misnomers-default-rtdb.firebaseio.com",
 };
 
-/** Signs in anonymously and talks to the emulators on the given host. */
-export async function connectToFirebase(host: string, appName?: string): Promise<RoomService> {
-  const app = initializeApp(CONFIG, appName);
+/** For the live site. Firebase Hosting serves the project's settings, so the repo doesn't hold them. */
+export async function connectToFirebase(): Promise<RoomService> {
+  const response = await fetch("/__/firebase/init.json");
+  if (!response.ok) throw new Error(`No Firebase settings: ${response.status}`);
+  const config: FirebaseOptions = await response.json();
+  return signIn(initializeApp(config));
+}
+
+/** For local play and tests. Talks to the emulators on the given host. */
+export function connectToEmulators(host: string, appName?: string): Promise<RoomService> {
+  const app = initializeApp(EMULATOR_CONFIG, appName);
+  connectAuthEmulator(getAuth(app), `http://${host}:9099`, { disableWarnings: true });
+  connectDatabaseEmulator(getDatabase(app), host, 9000);
+  connectFunctionsEmulator(getFunctions(app), host, 5001);
+  return signIn(app);
+}
+
+/** Signs in anonymously and returns the service for this player. */
+async function signIn(app: FirebaseApp): Promise<RoomService> {
   const auth = getAuth(app);
   const database = getDatabase(app);
   const functions = getFunctions(app);
-  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-  connectDatabaseEmulator(database, host, 9000);
-  connectFunctionsEmulator(functions, host, 5001);
-
   const { user } = await signInAnonymously(auth);
   const callCreateRoom = httpsCallable<void, string>(functions, "createRoom");
   const callJoinRoom = httpsCallable<{ code: string; name: string }, JoinResult>(functions, "joinRoom");

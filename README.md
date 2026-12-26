@@ -39,6 +39,10 @@ Needs Node 24 and Java 25 (for the Firebase emulators). No Firebase account need
 
 `npm test` runs the fast tests. `npm run test:emulators` tests our function and the database rules.
 
+## Deploy
+
+`npm run deploy` runs the checks, then puts the web app, function and database rules online. It needs `npx firebase login` once, and the Blaze plan, because functions can't be deployed on the free one.
+
 ## Roadmap
 
 - **M0:** a full game works from start to finish, for testing

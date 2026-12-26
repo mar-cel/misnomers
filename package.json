@@ -13,9 +13,10 @@
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
-    "emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:start --project demo-misnomers",
+    "emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:start --only auth,database,functions --project demo-misnomers",
+    "deploy": "npm run typecheck && npm test && firebase deploy",
     "test": "vitest run",
-    "test:emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:exec --project demo-misnomers \"vitest run --config vitest.emulators.config.ts\"",
+    "test:emulators": "npm run build -w functions && DATABASE_URL=https://demo-misnomers-default-rtdb.firebaseio.com firebase emulators:exec --only auth,database,functions --project demo-misnomers \"vitest run --config vitest.emulators.config.ts\"",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p web && tsc --noEmit -p functions"
   },
