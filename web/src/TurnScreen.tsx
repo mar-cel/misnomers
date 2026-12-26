@@ -2,6 +2,7 @@ import type { Card, GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { cardsLeft, ClueRule, Guessers, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { TapFlash } from "./TapFlash";
 import { unlockSound } from "./timeUpSound";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
@@ -84,6 +85,7 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const isMyTeam = giver.team === team;
   return (
     <main className="turn">
+      <TapFlash turn={room.turn} />
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
