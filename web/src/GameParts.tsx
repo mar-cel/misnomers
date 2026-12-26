@@ -1,5 +1,6 @@
-import { battingOrder, type GameRoom, type PlayerId, type Team, teamName, totalScores } from "@misnomers/shared";
-import type { ReactNode } from "react";
+import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team, teamName, totalScores } from "@misnomers/shared";
+import type { ReactNode, SVGProps } from "react";
+import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
 import { ROUND_TEXT } from "./roundText";
@@ -34,21 +35,29 @@ export function MyTeam({ room, playerId }: { room: GameRoom; playerId: PlayerId 
   const { team } = room.players[playerId]!;
   return (
     <span className="my-team" data-team={team}>
-      <TeamIcon />
+      <TeamIcon room={room} team={team} label="Your team" />
       <span>{teamName(room, team)}</span>
     </span>
   );
 }
 
-/** Two people. The label is what screen readers say, like a contentDescription. */
-export function TeamIcon() {
+/** The team's animal. The label is what screen readers say, like a contentDescription. */
+export function TeamIcon({ room, team, label }: { room: GameRoom; team: Team; label?: string }) {
+  const animal = room.teamAnimals?.[team];
+  const reader = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  if (animal) return <AnimalIcon animal={animal} {...reader} />;
+  // Two people, for games from before teams had animals.
   return (
-    <svg className="team-icon" viewBox="0 0 24 24" role="img" aria-label="Your team">
+    <svg className="team-icon" viewBox="0 0 24 24" {...reader}>
       <circle cx="9" cy="8" r="4" />
       <path d="M1.5 20.5a7.5 7 0 0 1 15 0z" />
       <path d="M15.5 4.3a4 4 0 0 1 0 7.4M18.5 14.3a7 7 0 0 1 4 6.2h-3.6" />
     </svg>
   );
+}
+
+export function AnimalIcon({ animal, ...svg }: { animal: Animal } & SVGProps<SVGSVGElement>) {
+  return <svg className="team-icon" viewBox="0 0 512 512" {...svg}><path d={ANIMAL_PATHS[animal]} /></svg>;
 }
 
 export function cardsLeft(room: GameRoom): string {

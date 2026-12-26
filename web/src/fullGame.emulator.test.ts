@@ -1,4 +1,6 @@
-import { type Card, type GameHistory, type GameRoom, type PlayerId, type RecapCard, type Room, totalScores } from "@misnomers/shared";
+import {
+  ANIMAL_NAMES, type Card, type GameHistory, type GameRoom, type PlayerId, type RecapCard, type Room, totalScores,
+} from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -104,7 +106,7 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   const teammates = ({ players }: GameRoom) =>
     phones.slice(1).map((phone) => players[phone.playerId]!.team === players[phones[0]!.playerId]!.team);
   expect(teammates(second)).not.toEqual(teammates(room));
-  expect(second.teamNames).toBeUndefined();
+  expect(second.teamNames!.A).toBe(ANIMAL_NAMES[second.teamAnimals!.A]);
 
   // The first game is still in the history, without names or titles, and phones can't read it.
   const saved: GameHistory = await readAsAdmin(`history/${id}`);
@@ -125,12 +127,12 @@ it("lets one teammate at a time name the team, when everyone taps it together", 
   const ids = Object.keys((await readRoom()).players);
   const everyone = (tap: (id: PlayerId) => Promise<void>) => Promise.all(ids.map(tap));
   await everyone((id) => gameOf(id).editTeamName(true));
-  const { naming, players } = await readRoom();
+  const { naming, players, teamNames } = await readRoom();
   const typing = [naming!.A!.playerId, naming!.B!.playerId];
   expect(typing.map((id) => players[id]!.team)).toEqual(["A", "B"]);
 
   await everyone((id) => (typing.includes(id) ? Promise.resolve() : gameOf(id).nameTeam("too late")));
-  expect((await readRoom()).teamNames).toBeUndefined();
+  expect((await readRoom()).teamNames).toEqual(teamNames);
   await Promise.all(typing.map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
   const room = await readRoom();
   expect(room.teamNames).toEqual({ A: `by ${players[typing[0]!]!.name}`, B: `by ${players[typing[1]!]!.name}` });

@@ -1,3 +1,4 @@
+import { type Animal, pickAnimals } from "./animals";
 import type { Lobby } from "./cards";
 import type { GameRecord } from "./history";
 import { removeFromLobby } from "./removePlayer";
@@ -51,6 +52,7 @@ export interface GameRoom {
   players: Record<PlayerId, GamePlayer>;
   settings: GameSettings;
   teamNames?: TeamNames | null;
+  teamAnimals?: Record<Team, Animal> | null; // each team's icon
   naming?: Partial<Record<Team, { playerId: PlayerId; since: number } | null>> | null; // who is typing a name
   round: number; // from 1
   roundStarter: Team;
@@ -102,7 +104,8 @@ export type GameError =
   | "name_required"
   | "name_too_long"
   | "name_taken"
-  | "name_in_use";
+  | "name_in_use"
+  | "icon_taken";
 
 export type GameResult = { ok: true; game: Game } | { ok: false; error: GameError };
 
@@ -137,7 +140,7 @@ export function startFromLobby(
   return result.ok ? { ok: true, game: { ...result.game, myCards, pastCards, seatKeys } } : result;
 }
 
-/** Locks the lobby: splits the teams, shuffles the deck and picks who goes first. */
+/** Locks the lobby: splits and names the teams, shuffles the deck and picks who goes first. */
 export function startGame(
   room: Room,
   cards: Card[],
@@ -161,6 +164,7 @@ export function startGame(
         screen: "teams",
         players,
         settings,
+        ...pickAnimals(random),
         round: 1,
         roundStarter: starter,
         nextUp: { A: 0, B: 0 },

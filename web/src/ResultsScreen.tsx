@@ -28,7 +28,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
         className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
         data-team={winner === "tie" ? undefined : winner}
       >
-        <h1>{winner === "tie" ? "It's a tie" : `${teamName(room, winner)} wins`}</h1>
+        <h1>{winner === "tie" ? "It's a tie" : `${teamName(room, winner)} won`}</h1>
         <p>{high} to {low}</p>
       </div>
       <table>

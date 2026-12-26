@@ -10,9 +10,9 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { HelpButton } from "./HelpButton";
+import { RoomCode } from "./RoomCode";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { settingsText } from "./settingsText";
-import { ShareButtons } from "./ShareButtons";
 import { TextField } from "./TextField";
 
 const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count" | "title_too_long">, string> = {
@@ -200,8 +200,8 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         <span className="count">{Math.min(cards.length, cardCount)} of {cardCount}</span>
         <HelpButton screen="cards" />
       </div>
-      <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
-      <ShareButtons code={code} />
+      <RoomCode code={code} />
+      <p>Only you can see your cards until the game starts.</p>
       <section className="card row">
         <div>
           <h2>Settings</h2>

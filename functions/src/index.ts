@@ -24,6 +24,7 @@ import {
   startRecord,
   startTurn as beginTurn,
   submitCards as saveCards,
+  isAnimal,
   nameTeam as saveTeamName,
   cancelVeto as dropVeto,
   castVote as saveVote,
@@ -297,9 +298,10 @@ export const editTeamName = onCall((request) => {
 
 /** Names the caller's team, unless a teammate is typing. */
 export const nameTeam = onCall((request) => {
-  const { name } = request.data ?? {};
+  const { name, animal } = request.data ?? {};
   if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
-  return play(request, (saved, playerId, now) => saveTeamName(saved as Game, playerId, name, now));
+  if (animal != null && !isAnimal(animal)) throw new HttpsError("invalid-argument", "Expected an animal.");
+  return play(request, (saved, playerId, now) => saveTeamName(saved as Game, playerId, name, now, animal ?? undefined));
 });
 
 export const skipPlayer = onCall((request) => {

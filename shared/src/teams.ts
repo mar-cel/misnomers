@@ -1,3 +1,4 @@
+import { pickAnimals } from "./animals";
 import { battingOrder, type Game, type GamePlayer, type GameResult, type Random, shuffle, type Team } from "./game";
 import type { Player, PlayerId } from "./room";
 
@@ -37,6 +38,6 @@ export function shuffleTeams(game: Game, playerId: PlayerId, random: Random): Ga
   const roundStarter = pickStarter(players, random);
   const turn = { ...room.turn, clueGiver: battingOrder(players, roundStarter)[0]! };
   // The names belonged to the old teams.
-  const shuffled = { ...room, players, roundStarter, nextUp: { A: 0, B: 0 }, turn, teamNames: null, naming: null };
+  const shuffled = { ...room, players, roundStarter, nextUp: { A: 0, B: 0 }, turn, ...pickAnimals(random), naming: null };
   return { ok: true, game: { ...game, room: shuffled } };
 }

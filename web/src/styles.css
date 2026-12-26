@@ -194,7 +194,7 @@ select {
 .or { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: var(--muted); }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.room-code { color: var(--brand); font-size: 32px; letter-spacing: 5px; }
+.room-code { color: var(--brand); font-size: 28px; letter-spacing: 3px; }
 .players {
   padding: 0;
   list-style: none;
@@ -283,7 +283,8 @@ details p { padding-bottom: 10px; }
 .look label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; }
 .look input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
 
-.share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.room .row { gap: 8px; }
+.room .row p { margin-right: auto; white-space: nowrap; }
 .share-message { min-width: 0; overflow-wrap: anywhere; }
 .suggestion { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 

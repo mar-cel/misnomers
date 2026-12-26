@@ -40,7 +40,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
     "Not happy with them? Anyone can shuffle the teams until the first turn starts.",
-    "Tap your team's name at the top to change it, here or between turns. One person per team can type at a time.",
+    "Tap your team's name at the top to change the name or icon, here or between turns. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
   ],
   clue_giver: [
