@@ -55,22 +55,30 @@ export function AnimalIcon({ animal, ...svg }: { animal: Animal } & SVGProps<SVG
   return <svg className="team-icon" viewBox="0 0 512 512" {...svg}><path d={ANIMAL_PATHS[animal]} /></svg>;
 }
 
-export function cardsLeft(room: GameRoom): string {
-  return `${countCards(room.turn.cardsLeft)} left`;
-}
-
-export function countCards(count: number): string {
+function countCards(count: number): string {
   return `${count} ${count === 1 ? "card" : "cards"}`;
 }
 
 /** Cards left in the deck, then guessed and skipped this turn. */
 export function TurnCounts({ room }: { room: GameRoom }) {
-  const { points, skips = 0 } = room.turn;
+  const { cardsLeft, points, skips = 0 } = room.turn;
   return (
     <span className="counts">
-      <span role="img" aria-label={cardsLeft(room)}><CardsIcon />{room.turn.cardsLeft}</span>
+      <span role="img" aria-label={`${countCards(cardsLeft)} left`}><CardsIcon />{cardsLeft}</span>
       <span role="img" aria-label={`${points} scored`}><CheckIcon />{points}</span>
       <span role="img" aria-label={`${skips} skipped`}><SkipIcon />{skips}</span>
+    </span>
+  );
+}
+
+/** Cards left out of all the cards. Every guessed card is a point, so the total is what's left plus this round's points. */
+export function DeckCount({ room }: { room: GameRoom }) {
+  const { cardsLeft } = room.turn;
+  const { A, B } = room.scores[room.round - 1]!;
+  const total = cardsLeft + A + B;
+  return (
+    <span className="counts">
+      <span role="img" aria-label={`${cardsLeft} of ${countCards(total)} left`}><CardsIcon />{cardsLeft}/{total}</span>
     </span>
   );
 }

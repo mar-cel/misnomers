@@ -80,6 +80,14 @@ it("skips a card without scoring", async () => {
   expect(screen.getByLabelText("1 skipped")).toBeTruthy();
 });
 
+it("shows the cards left out of all the cards between turns", async () => {
+  open("p3", newGame(4));
+  await tap("Start my turn");
+  await tap("Got it");
+  await wait(60_000);
+  expect(screen.getByLabelText("3 of 4 cards left").textContent).toBe("3/4");
+});
+
 it("counts down, then moves on by itself", async () => {
   open("p1");
   await act(() => game.phone("p3").startTurn());
