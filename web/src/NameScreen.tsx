@@ -1,0 +1,59 @@
+import { type JoinError, MAX_NAME_LENGTH } from "@misnomers/shared";
+import { type FormEvent, useState } from "react";
+import type { RoomService } from "./roomService";
+import { TextField } from "./TextField";
+
+const ERROR_TEXT: Record<JoinError, string> = {
+  name_required: "Enter your name.",
+  name_too_long: `Use ${MAX_NAME_LENGTH} characters or fewer.`,
+  name_taken: "Someone here already has that name. Try another.",
+  game_started: "This game has already started.",
+};
+
+interface Props {
+  service: RoomService;
+  code: string;
+  onBack: () => void;
+  onJoined: () => void;
+}
+
+export function NameScreen({ service, code, onBack, onJoined }: Props) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<JoinError>();
+  const [busy, setBusy] = useState(false);
+
+  async function join(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    const result = await service.joinRoom(code, name);
+    if (result.ok) {
+      onJoined();
+    } else {
+      setError(result.error);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main>
+      <button type="button" className="back" onClick={onBack}>← Back</button>
+      <h1>What's your name?</h1>
+      <p>You're joining <strong>{code}</strong>.</p>
+      <form onSubmit={join}>
+        <TextField
+          label="Your name"
+          placeholder="Type your name"
+          value={name}
+          error={error && ERROR_TEXT[error]}
+          onChange={(text) => {
+            setName(text);
+            setError(undefined);
+          }}
+          autoCapitalize="words"
+          autoFocus
+        />
+        <button className="primary" disabled={busy}>Continue</button>
+      </form>
+    </main>
+  );
+}

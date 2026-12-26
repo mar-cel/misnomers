@@ -6,12 +6,15 @@
     "node": ">=22.12"
   },
   "workspaces": [
-    "shared"
+    "shared",
+    "web"
   ],
   "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p shared"
+    "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p web"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
