@@ -31,7 +31,7 @@ form, .field { display: flex; flex-direction: column; gap: 14px; }
 label { font-weight: 600; }
 
 /* Inputs under 16px make iOS Safari zoom in. */
-input {
+input, textarea {
   width: 100%;
   height: 52px;
   padding: 0 14px;
@@ -41,6 +41,7 @@ input {
   background: #fff;
   font: inherit;
 }
+textarea { height: 76px; padding: 10px 14px; border: 1.5px solid #777; resize: none; }
 input[aria-invalid="true"] { border-color: #b3261e; }
 .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
 .error { color: #b3261e; }
@@ -56,6 +57,13 @@ button {
 button.primary { color: #fff; background: #333; }
 button:disabled { border-color: #ddd; color: #595959; background: #ddd; }
 button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; font-size: 16px; }
+
+button.small { min-height: 44px; padding: 0 14px; font-size: 16px; }
+
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card { padding: 14px; border: 1.5px solid #999; border-radius: 12px; }
+.footer { margin-top: auto; text-align: center; }
+div.footer { display: flex; flex-direction: column; gap: 10px; }
 
 .or { display: flex; align-items: center; gap: 12px; padding: 20px 0; color: #555; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #bbb; }
@@ -74,3 +82,14 @@ button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; f
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+
+.words { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.words li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1.5px solid #999;
+  border-radius: 12px;
+}
+.words span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

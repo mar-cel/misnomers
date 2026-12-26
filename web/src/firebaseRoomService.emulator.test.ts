@@ -55,6 +55,35 @@ it("rejects codes that aren't four letters", async () => {
   await expect(ben.joinRoom("A/B", "Ben")).rejects.toThrow("Expected a 4-letter code");
 });
 
+it("marks a player done for everyone, but shows their words only to them", async () => {
+  const code = await ana.createRoom();
+  await ana.joinRoom(code, "Ana");
+  await ben.joinRoom(code, "Ben");
+  const words = ["Hot yoga", "Van", "Moon", "Soup"].map((word) => ({ word, description: `About ${word}` }));
+  expect(await ana.submitWords(code, words)).toEqual({ ok: true });
+
+  let benSees: Room | undefined;
+  const stop = ben.watchRoom(code, (room) => (benSees = room));
+  await vi.waitFor(() => expect(benSees?.players[ana.playerId]?.doneWriting).toBe(true));
+  expect(benSees?.players[ben.playerId]?.doneWriting).toBeUndefined();
+  stop();
+
+  expect(await ana.myWords(code)).toEqual(words);
+  expect(await ben.myWords(code)).toEqual([]);
+  const anasWords = ref(getDatabase(getApp("ben")), `games/${code}/myWords/${ana.playerId}`);
+  await expect(get(anasWords)).rejects.toThrow(/permission/i);
+});
+
+it("keeps both players' words when they submit at once", async () => {
+  const code = await ana.createRoom();
+  await ana.joinRoom(code, "Ana");
+  await ben.joinRoom(code, "Ben");
+  const words = (name: string) => [1, 2, 3, 4].map((i) => ({ word: `${name} ${i}` }));
+  await Promise.all([ana.submitWords(code, words("Ana")), ben.submitWords(code, words("Ben"))]);
+  expect(await ana.myWords(code)).toEqual(words("Ana"));
+  expect(await ben.myWords(code)).toEqual(words("Ben"));
+});
+
 it("doesn't let a phone write to a room or list all games", async () => {
   const code = await ana.createRoom();
   const database = getDatabase(getApp("ana"));

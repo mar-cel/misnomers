@@ -4,6 +4,11 @@
       "$code": {
         "room": {
           ".read": "auth != null"
+        },
+        "myWords": {
+          "$playerId": {
+            ".read": "auth.uid === $playerId"
+          }
         }
       }
     }
