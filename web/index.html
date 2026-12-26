@@ -3,7 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f2ff" />
+    <meta name="theme-color" content="#f8f8f9" />
+    <script>
+      // Same rule as look.ts, but before the first paint.
+      try {
+        const look = localStorage.getItem("look") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.look = look;
+      } catch {
+        // look.ts sets it once it loads.
+      }
+    </script>
     <title>Misnomers</title>
   </head>
   <body>

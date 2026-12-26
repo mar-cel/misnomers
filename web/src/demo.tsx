@@ -9,6 +9,7 @@ import { StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createFakeGame } from "./fakeGameService";
 import { GameScreen } from "./GameScreen";
+import { startLook } from "./look";
 import "./styles.css";
 
 // Dev only: play the turn screens alone, without Firebase. Not in the built app.
@@ -70,4 +71,5 @@ style.textContent = `
 `;
 document.head.append(style);
 
+startLook();
 createRoot(document.getElementById("root")!).render(<StrictMode><Demo /></StrictMode>);

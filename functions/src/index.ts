@@ -40,9 +40,11 @@ import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
+import { onSchedule } from "firebase-functions/scheduler";
 import { AI_KEY, describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
 import { newGameId, trySaveHistory } from "./history";
+import { closeOldRooms } from "./oldRooms";
 
 initializeApp();
 setGlobalOptions({ maxInstances: 10 }); // Caps the bill if something goes wrong.
@@ -51,6 +53,9 @@ const CODE_ATTEMPTS = 20;
 
 const gameRef = (code: string) => getDatabase().ref(`games/${code}`);
 const roomRef = (code: string) => gameRef(code).child("room");
+
+/** Marks a room as just used. Every save of a room goes through this, so rooms in use are never closed. */
+const active = <T extends Partial<Lobby | Game>>(saved: T): T => ({ ...saved, lastActive: Date.now() });
 
 /** Creates an empty room and returns its code. */
 export const createRoom = onCall(async (request): Promise<string> => {
@@ -62,8 +67,8 @@ export const createRoom = onCall(async (request): Promise<string> => {
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = randomCode();
     // Returning undefined cancels, so a code that's in use is never overwritten.
-    const { committed } = await roomRef(code).transaction((saved: Room | null) =>
-      saved === null ? newRoom(code, groupSize) : undefined,
+    const { committed } = await gameRef(code).transaction((saved: Lobby | Game | null) =>
+      saved === null ? active({ room: newRoom(code, groupSize) }) : undefined,
     );
     if (committed) return code;
   }
@@ -86,7 +91,7 @@ export const joinRoom = onCall(async (request): Promise<JoinResult> => {
     result = addPlayer(withPlayers(saved.room), playerId, name);
     if (!result.ok) return undefined;
     const seatKeys = seatKey ? { ...saved.seatKeys, [playerId]: seatKey } : (saved.seatKeys ?? {});
-    return { ...saved, room: result.room, seatKeys };
+    return active({ ...saved, room: result.room, seatKeys });
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result;
@@ -101,7 +106,8 @@ export const takeSeatBack = onCall(async (request): Promise<void> => {
 
   await gameRef(code).transaction((saved: Lobby | Game | null) => {
     if (saved === null) return null;
-    return giveSeat({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, seatKey) ?? undefined;
+    const moved = giveSeat({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, seatKey);
+    return moved ? active(moved) : undefined;
   });
 });
 
@@ -120,7 +126,7 @@ export const submitCards = onCall({ secrets: [AI_KEY] }, async (request): Promis
   await gameRef(code).transaction((saved: Lobby | null) => {
     if (saved === null) return null;
     result = saveCards({ ...saved, room: withPlayers(saved.room) }, playerId, cards);
-    return result.ok ? result.lobby : undefined;
+    return result.ok ? active(result.lobby) : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   // The lobby holds everyone's cards, so never send it back.
@@ -170,7 +176,7 @@ export const deleteCards = onCall(async (request): Promise<void> => {
     if (saved === null) return null;
     found = true;
     const result = dropCards({ ...saved, room: withPlayers(saved.room) }, playerId, titles);
-    return result.ok ? result.lobby : undefined;
+    return result.ok ? active(result.lobby) : undefined;
   });
   if (!found) throw new HttpsError("not-found", `No room ${code}.`);
 });
@@ -185,7 +191,7 @@ export const changeSettings = onCall(async (request): Promise<{ ok: true } | { o
   await gameRef(code).transaction((saved: Lobby | null) => {
     if (saved === null) return null;
     result = saveSettings({ ...saved, room: withPlayers(saved.room) }, playerId, change);
-    return result.ok ? result.lobby : undefined;
+    return result.ok ? active(result.lobby) : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result.ok ? { ok: true } : result;
@@ -260,7 +266,7 @@ export const playAgain = onCall(async (request): Promise<TapResult> => {
     if (saved === null) return null;
     finished = saved;
     result = backToLobby({ ...saved, room: withPlayers(saved.room) }, playerId);
-    return result.ok ? result.lobby : undefined;
+    return result.ok ? active(result.lobby) : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   if (result.ok) await trySaveHistory(finished!); // The room no longer has it.
@@ -281,11 +287,15 @@ export const removePlayer = onCall(async (request): Promise<TapResult> => {
     result = takeOut({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, removedId);
     if (!result.ok) return undefined;
     // A lobby has no record, so it stays as it is.
-    return recordEvent(saved as Game, result.saved as Game, { type: "remove_player", player: removedId }, now);
+    const event = { type: "remove_player" as const, player: removedId };
+    return active(recordEvent(saved as Game, result.saved as Game, event, now));
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result.ok ? { ok: true } : result;
 });
+
+/** Frees the codes of rooms nobody uses anymore. Like a periodic WorkManager job, but on the server. */
+export const cleanUpRooms = onSchedule("every 1 hours", () => closeOldRooms(Date.now()));
 
 type TapResult = { ok: true } | { ok: false; error: GameError };
 
@@ -309,7 +319,7 @@ async function play(
     result = rule({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, now);
     if (!result.ok) return undefined;
     if (event) result = { ok: true, game: recordEvent(saved as Game, result.game, event, now) };
-    return result.game;
+    return active(result.game);
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   // During a turn every tap would be too often, and the end of the turn saves them all.

@@ -102,10 +102,11 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     };
   }
 
-  function watchRoom<R extends Room | GameRoom>(code: string, onChange: (room: R) => void) {
+  function watchRoom<R extends Room | GameRoom>(code: string, onChange: (room: R) => void, onClosed?: () => void) {
     return watch(`games/${code}/room`, (snapshot) => {
       const room: R | null = snapshot.val();
       if (room) onChange(withPlayers(room));
+      else onClosed?.();
     });
   }
 

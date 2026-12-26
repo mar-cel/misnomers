@@ -1,5 +1,6 @@
 import { type TouchEvent, useEffect, useRef, useState } from "react";
 import { HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
+import { LookPicker } from "./LookPicker";
 
 /** The ? on every screen. Opens a bottom sheet over the game, which keeps running behind it. */
 export function HelpButton({ screen, clueRule }: { screen: HelpScreen; clueRule?: string }) {
@@ -61,6 +62,7 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
             {text.map((line) => <p key={line}>{line}</p>)}
           </details>
         ))}
+        <LookPicker />
       </div>
     </dialog>
   );
