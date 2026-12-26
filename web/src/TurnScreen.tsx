@@ -1,6 +1,6 @@
 import type { Card, GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
-import { cardsLeft, ClueRule, ScoreBoard, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, Guessers, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { unlockSound } from "./timeUpSound";
 import { useSecondsLeft } from "./useSecondsLeft";
@@ -17,7 +17,7 @@ export function TurnScreen({ service, room }: Props) {
   const secondsLeft = useSecondsLeft(service, room);
   return room.turn.clueGiver === service.playerId
     ? <ClueGiverView service={service} room={room} secondsLeft={secondsLeft} />
-    : <EveryoneElseView room={room} secondsLeft={secondsLeft} />;
+    : <EveryoneElseView service={service} room={room} secondsLeft={secondsLeft} />;
 }
 
 function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
@@ -43,7 +43,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const disabled = locked || !card || secondsLeft === 0;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={room.players[service.playerId]!.team} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -61,18 +61,21 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   );
 }
 
-function EveryoneElseView({ room, secondsLeft }: { room: GameRoom; secondsLeft: number }) {
+function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
+  const { team } = room.players[service.playerId]!;
   const giver = room.players[room.turn.clueGiver]!;
+  const isMyTeam = giver.team === team;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
       <Clock secondsLeft={secondsLeft} />
-      <div className="headline">
-        <h1>Team {giver.team} is guessing</h1>
+      <div className={isMyTeam ? "headline my-turn" : "headline"}>
+        <h1>{isMyTeam ? "Your team is guessing" : `Team ${giver.team} is guessing`}</h1>
         <p>{giver.name} is giving clues</p>
+        <Guessers room={room} playerId={service.playerId} />
       </div>
       <ClueRule room={room} />
-      <div className="bottom"><ScoreBoard room={room} /></div>
+      <div className="bottom"><ScoreBoard room={room} team={team} /></div>
     </main>
   );
 }

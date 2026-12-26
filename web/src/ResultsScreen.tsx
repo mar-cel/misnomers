@@ -1,15 +1,15 @@
-import { type GameRoom, leader, totalScores } from "@misnomers/shared";
+import { type GameRoom, leader, type Team, totalScores } from "@misnomers/shared";
 import { TopBar } from "./GameParts";
 import { ROUND_TEXT } from "./roundText";
 
-export function ResultsScreen({ room }: { room: GameRoom }) {
+export function ResultsScreen({ room, team }: { room: GameRoom; team: Team }) {
   const totals = totalScores(room);
   const winner = leader(room);
   const high = Math.max(totals.A, totals.B);
   const low = Math.min(totals.A, totals.B);
   return (
     <main>
-      <TopBar title="Game over" help="results" />
+      <TopBar title="Game over" help="results" team={team} />
       <div className="headline results">
         <h1>{winner === "tie" ? "It's a tie" : `Team ${winner} wins`}</h1>
         <p>{high} to {low}</p>
