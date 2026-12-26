@@ -131,7 +131,7 @@ main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
 .turn .buttons .got-it { width: 100px; min-height: 100px; }
 .icon { display: block; width: 32px; height: 32px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .got-it .icon { width: 52px; height: 52px; }
-.turn .got-it:enabled { border-color: var(--got-it); color: var(--on-got-it); background: var(--got-it); }
+.turn .got-it:enabled { border-color: var(--team-b); color: var(--on-team-b); background: var(--team-b); }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
