@@ -336,3 +336,12 @@ it("shares a link to the room, or copies it where there's no share sheet", async
   expect(screen.getByText(url)).toBeTruthy();
   Reflect.deleteProperty(navigator, "clipboard");
 });
+
+it("shows a QR code for the room", async () => {
+  await submitCards();
+  tap("QR code");
+  expect(screen.getByText("Scan to join FROG")).toBeTruthy();
+  expect(screen.getByTitle(`QR code for ${location.origin}/#FROG`)).toBeTruthy();
+  tap("Close");
+  expect(screen.queryByText("Scan to join FROG")).toBeNull();
+});

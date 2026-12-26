@@ -4,7 +4,7 @@ import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
-import { ShareButton } from "./ShareButton";
+import { ShareButtons } from "./ShareButtons";
 import { settingsText } from "./settingsText";
 
 interface Props {
@@ -36,7 +36,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
         <h1 className="room-code">{room.code}</h1>
         <HelpButton screen="lobby" />
       </div>
-      <div className="share"><ShareButton code={room.code} /></div>
+      <ShareButtons code={room.code} />
       <section className="card row">
         <div>
           <h2>Settings</h2>
