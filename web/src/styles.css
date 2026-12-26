@@ -124,10 +124,32 @@ input, textarea {
   background: var(--surface);
   font: inherit;
 }
-textarea { height: 76px; padding: 10px 14px; border: 1.5px solid var(--line); resize: none; }
 ::placeholder { color: var(--muted); opacity: 1; }
-input[aria-invalid="true"] { border-color: var(--error); }
-.code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
+
+/* The textarea and an invisible copy of its text share one cell, so both are as tall as the text. */
+.text-input { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.text-input > textarea, .text-input::after {
+  grid-area: 1 / 1;
+  height: auto;
+  min-height: 52px;
+  padding: 13px 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.text-input > textarea { overflow: hidden; resize: none; }
+/* The space makes room for a new empty line. The copy is a bit narrower, in case a phone wraps sooner. */
+.text-input::after { content: attr(data-text) " "; box-sizing: border-box; padding-right: 20px; border: 2px solid transparent; visibility: hidden; }
+.text-input[data-multiline="true"]::after { min-height: 76px; }
+.text-input[data-multiline="true"] textarea { border: 1.5px solid var(--line); }
+/* Room for the counter, so text never runs under it. */
+.text-input[data-counted="true"] textarea { padding-right: 76px; }
+.text-input[data-counted="true"]::after { padding-right: 82px; }
+.count { position: absolute; right: 14px; bottom: 16px; color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; }
+[data-full="true"] .count { color: var(--error); font-weight: 600; }
+.text-input[data-full="true"] textarea, .text-input textarea[aria-invalid="true"] { border-color: var(--error); }
+/* The browser's own focus ring would cover the red. */
+.text-input[data-full="true"] :focus, .text-input [aria-invalid="true"]:focus { outline: 2px solid var(--error); outline-offset: -1px; }
+.text-input > .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
 .error { color: var(--error); }
 
 button {

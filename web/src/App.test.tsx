@@ -115,7 +115,8 @@ it("keeps what you typed when saving fails, so you can try again", async () => {
   type("Card 1", "Hot yoga");
   await save("Create card");
   expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
-  expect(screen.queryByText("Hot yoga")).toBeNull();
+  expect(screen.queryAllByRole("listitem")).toEqual([]);
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Card 1").value).toBe("Hot yoga");
   service.saveCard = saveCard;
   await save("Create card");
   expect(screen.getByText("Hot yoga")).toBeTruthy();
@@ -533,6 +534,42 @@ it("doesn't wait for descriptions, and keeps the card when AI fails", async () =
   await act(async () => finish("Late"));
   expect(screen.getByText("Late")).toBeTruthy();
   expect(screen.getByText("my card 2")).toBeTruthy();
+});
+
+it("counts past half of the limit, and turns red at the limit", async () => {
+  await openNameScreen();
+  const name = screen.getByLabelText<HTMLInputElement>("Your name");
+  const box = () => {
+    const { counted, full } = name.parentElement!.dataset;
+    return { counted, full };
+  };
+  expect(name.maxLength).toBe(20);
+  type("Your name", "a".repeat(10));
+  expect(screen.queryByText("10/20")).toBeNull();
+  type("Your name", "a".repeat(11));
+  expect(screen.getByText("11/20")).toBeTruthy();
+  expect(box()).toEqual({ counted: "true", full: "false" });
+  type("Your name", "a".repeat(20));
+  expect(screen.getByText("20/20")).toBeTruthy();
+  expect(box()).toEqual({ counted: "true", full: "true" });
+  expect(name.getAttribute("aria-invalid")).toBe("false"); // 20 is still fine
+
+  tap("Continue");
+  const description = await screen.findByLabelText<HTMLTextAreaElement>("Description (optional)");
+  expect([description.tagName, description.maxLength]).toEqual(["TEXTAREA", 200]);
+  type("Description (optional)", "a".repeat(101));
+  expect(screen.getByText("101/200")).toBeTruthy();
+});
+
+it("submits a card title with Enter, but starts a new line in a description", async () => {
+  await openCardsScreen();
+  type("Card 1", "Hot\nyoga"); // pasted
+  type("Description (optional)", "Sweaty\nand slow");
+  const enter = (label: string) => act(async () => fireEvent.keyDown(screen.getByLabelText(label), { key: "Enter" }));
+  expect(await enter("Description (optional)")).toBe(true); // not stopped
+  expect(await service.myCards("FROG")).toEqual([]);
+  await enter("Card 1");
+  expect(await service.myCards("FROG")).toEqual([{ title: "Hot yoga", description: "Sweaty\nand slow" }]);
 });
 
 it("doesn't let you add the same card twice", async () => {

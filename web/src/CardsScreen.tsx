@@ -6,7 +6,7 @@ import {
   type CardsError,
   type GameSettings,
 } from "@misnomers/shared";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { loadDraft, saveDraft } from "./draft";
@@ -50,8 +50,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
   const [busy, setBusy] = useState(false);
   const [describing, setDescribing] = useState<string[]>([]); // titles AI is writing a description for
   const aiDescriptions = useRef(new Set<string>());
-  const titleInput = useRef<HTMLInputElement>(null);
-  const descriptionId = useId();
+  const titleInput = useRef<HTMLTextAreaElement>(null);
 
   // Saved on every change, so going back or a refresh never costs anyone a half-written card.
   useEffect(() => saveDraft(code, { title, description, oldTitle }), [code, title, description, oldTitle]);
@@ -201,16 +200,14 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
             }}
             autoFocus
           />
-          <div className="field">
-            <label htmlFor={descriptionId}>Description (optional)</label>
-            <textarea
-              id={descriptionId}
-              placeholder={hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </div>
+          <TextField
+            multiline
+            label="Description (optional)"
+            placeholder={hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            value={description}
+            onChange={setDescription}
+          />
           {saveError && <p role="alert" className="error">{saveError}</p>}
           <button className="primary" disabled={busy || shownError !== undefined}>
             {busy ? "Saving…" : isEditing ? "Save card" : "Create card"}
