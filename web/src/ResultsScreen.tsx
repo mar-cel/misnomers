@@ -1,8 +1,9 @@
-import { type GameRoom, isVoting, leader, otherTeam, teamName } from "@misnomers/shared";
+import { type GameRoom, hasVoted, isVoting, leader, otherTeam, type Team, teamName } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { TeamIcon, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { scrollToMiddle } from "./motion";
 import { ROUND_TEXT } from "./roundText";
 import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
@@ -19,12 +20,12 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
   const [confirming, setConfirming] = useState<"play_again" | "leave">();
   const close = () => setConfirming(undefined);
   const { team } = room.players[service.playerId]!;
-  const winner = leader(room);
+  const voting = isVoting(room);
   const teams = [team, otherTeam(team)]; // yours first, as in the cards
   return (
     <main>
       <TopBar title="Game over" help="results" />
-      <h1 className="outcome">{winner === "tie" ? "It's a tie" : winner === team ? "You won" : "You lost"}</h1>
+      <h1 className="outcome">{outcome(leader(room), team, voting)}</h1>
       <h2 className="section-title">Standings</h2>
       <TeamCards service={service} room={room} />
       <TurnRecap service={service} room={room} />
@@ -46,10 +47,10 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
       </table>
       <div className="bottom sticky">
         <UndoLastCard service={service} room={room} />
-        {isVoting(room)
-          ? <VoteStatus room={room} />
+        {voting
+          ? <VoteOrWait room={room} playerId={service.playerId} />
           : <button type="button" className="primary" onClick={() => setConfirming("play_again")}>Play again</button>}
-        <button type="button" disabled={isVoting(room)} onClick={() => setConfirming("leave")}>Leave room</button>
+        {!voting && <button type="button" onClick={() => setConfirming("leave")}>Leave room</button>}
       </div>
       {confirming === "play_again" && (
         <ConfirmDialog
@@ -73,4 +74,22 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
       )}
     </main>
   );
+}
+
+/** A vote can still take the last point back, so nobody has won yet. */
+function outcome(winner: Team | "tie", team: Team, voting: boolean): string {
+  if (winner === "tie") return voting ? "Tie pending..." : "It's a tie";
+  if (winner === team) return voting ? "Win pending..." : "You won!";
+  return voting ? "Loss pending..." : "You lost";
+}
+
+/** Vote brings the card into view, until you've voted on every one. */
+function VoteOrWait({ room, playerId }: { room: GameRoom; playerId: string }) {
+  if (hasVoted(room, playerId)) return <VoteStatus room={room} />;
+  return <button type="button" className="primary" onClick={showOpenVote}>Vote</button>;
+}
+
+function showOpenVote() {
+  const card = document.querySelector('.recap li:has(.vote):not(:has([aria-pressed="true"]))');
+  if (card) scrollToMiddle(card);
 }

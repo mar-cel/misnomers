@@ -70,6 +70,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
+    "Tap the names to see how many cards each person's team guessed while they gave the clues. The crown marks the most in each team.",
     "The ✓ line shows the cards a team guessed in the last round. Tap it to see them all.",
     "Play again keeps this group and the code. Everyone writes new cards. The teams stay the same, and you can shuffle them before the first turn. New people can join with the code, on the smaller team.",
     "Leave room takes only you out. If the others play again, you can join them with the code.",
