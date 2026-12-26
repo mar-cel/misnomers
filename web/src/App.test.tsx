@@ -506,7 +506,7 @@ it("shows AI help as off and locked while AI is off for the whole app", async ()
   const toggle = screen.getByLabelText<HTMLInputElement>("AI help");
   expect(toggle.checked).toBe(false);
   expect(toggle.disabled).toBe(true);
-  expect(screen.getByText("AI is turned off for all games right now.").className).toBe("error");
+  expect(screen.getByText("AI is currently off for all games.").className).toBe("error");
 });
 
 it.each(["the whole app", "this game"])("doesn't mention or ask AI while it's off for %s", async (scope) => {

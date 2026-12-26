@@ -83,7 +83,7 @@ export function AdvancedSection({ settings, hasAi, disabled, onChange }: Props) 
       <SwitchRow
         title="AI help"
         hint="Writes missing descriptions and spots cards that mean the same."
-        problem={hasAi ? undefined : "AI is turned off for all games right now."}
+        problem={hasAi ? undefined : "AI is currently off for all games."}
         checked={hasAi && aiHelp}
         disabled={disabled || !hasAi}
         onChange={(on) => onChange({ aiHelp: on })}
