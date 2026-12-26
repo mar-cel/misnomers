@@ -59,7 +59,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
     "The list shows the cards from the last turn. Until the timer runs out, anyone can veto a scored card with the thumbs down, and that clue giver can ask for the point of a skipped one with the thumbs up. Nobody else sees the skipped cards until then. Each new card starts the timer again. Tap your thumb again to cancel it, as long as nobody else has voted on that card.",
-    "Then everyone votes on that card with the thumbs. A tie changes nothing. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
+    "Then everyone votes on that card with the thumbs. A tie, or a vote from only one person, changes nothing. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
   between_rounds: [
@@ -107,7 +107,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     text: [
       "Each guessed card is 1 point for the clue giver's team. The most points after the last round wins.",
       "If someone breaks the clue rule, anyone can veto the card, though the clue giver has to wait until the turn is over. Then everyone votes on it.",
-      "If more people vote against the card than for it, the team loses the point and the card goes back in the deck. A tie keeps the point.",
+      "If more people vote against the card than for it, the team loses the point and the card goes back in the deck. A tie keeps the point, and so does a veto that nobody else votes on.",
     ],
   },
   {

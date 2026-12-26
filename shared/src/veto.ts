@@ -135,15 +135,18 @@ export function votedCount(room: GameRoom): number {
   return Object.keys(room.players).filter((id) => vetoes.every(({ votes }) => votes[id])).length;
 }
 
+/** Nobody can change a card alone, so the person who asked for the vote needs at least one more. */
+const MIN_VOTES = 2;
+
 /** A card loses its point with more votes against it, and a skipped one gets it with more votes for it. A tie changes nothing. */
 function countVotes(game: Game, random: Random): Game {
   const { players, vetoes } = game.room;
   const results = Object.entries(vetoes!).map(([id, { votes }]) => {
     // Skips anyone who was removed in the meantime.
     const count = (choice: Vote) => Object.keys(players).filter((playerId) => votes[playerId] === choice).length;
-    const difference = count("keep") - count("veto");
-    const isWanted = isSkipped(game.room, id) ? difference > 0 : difference >= 0;
-    return { id, vote: isWanted ? ("keep" as const) : ("veto" as const) };
+    const wins = (choice: Vote, other: Vote) => count(choice) >= MIN_VOTES && count(choice) > count(other);
+    const hasPoint = isSkipped(game.room, id) ? wins("keep", "veto") : !wins("veto", "keep");
+    return { id, vote: hasPoint ? ("keep" as const) : ("veto" as const) };
   });
 
   let counted = withVetoes(game, null);

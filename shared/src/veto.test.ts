@@ -151,12 +151,22 @@ describe("the vote", () => {
   });
 
   it("counts only the votes that are in when time runs out", () => {
-    const game = voting();
+    const game = vote(voting(), { p2: "veto" });
     expect(endVote(game, "p2", OVER + 19_999)).toEqual({ ok: false, error: "time_left" });
     const done = load(endVote(game, "p2", OVER + 20_000));
     expect(done.room.scores[0]!.B).toBe(1);
     expect(endVote(done, "p1", OVER + 20_001)).toEqual({ ok: false, error: "wrong_screen" });
     expect(castVote(game, "p2", "c1", "keep", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
+  });
+
+  it.each<[string, Record<string, Vote>, number]>([
+    ["nobody else votes", {}, 2],
+    ["the only other person is against it", { p2: "keep" }, 2],
+    ["one other person agrees", { p2: "veto" }, 1],
+    ["two agree and one doesn't", { p2: "veto", p4: "keep" }, 1],
+  ])("when %s, leaves the team with the right points", (_name, votes, points) => {
+    const done = load(endVote(vote(voting(), votes), "p1", OVER + 20_000));
+    expect(done.room.scores[0]!.B).toBe(points);
   });
 
   it("holds the game until it's over", () => {
@@ -196,6 +206,7 @@ describe("around the end of a round", () => {
 
   it("reopens it once when two cards lose their point", () => {
     let game = load(veto(load(veto(got(got(playing(2))), "c1")), "c2"));
+    game = vote(vote(game, { p2: "veto" }, "c1"), { p2: "veto" }, "c2");
     game = load(endVote(game, "p1", OVER + 20_000));
     expect(game.room).toMatchObject({ screen: "between_turns", round: 1, scores: [{ A: 0, B: 0 }, {}, {}] });
     expect(game.deck.order).toEqual(["c1", "c2"]);
@@ -253,16 +264,19 @@ describe("a skipped card", () => {
     expect(veto(game, "c1").ok).toBe(false);
   });
 
-  it("scores for the clue giver alone when nobody else votes", () => {
-    expect(load(endVote(load(claim(over(), "c1")), "p1", OVER + 20_000)).room.scores[0]!.B).toBe(2);
+  it("needs one more person than the clue giver", () => {
+    const alone = load(claim(over(), "c1"));
+    expect(load(endVote(alone, "p1", OVER + 20_000)).room.scores[0]!.B).toBe(1);
+    expect(load(endVote(vote(alone, { p4: "keep" }), "p1", OVER + 20_000)).room.scores[0]!.B).toBe(2);
   });
 
   it.each([[1, "between_rounds"], [3, "results"]])("can end round %i, but not if another card lost its point", (round, screen) => {
     const left = timeUp(got(playing(2, round))); // c2 is the last one in the deck
-    const won = load(endVote(load(claim(left, "c2")), "p1", OVER + 20_000));
+    const claimed = vote(load(claim(left, "c2")), { p4: "keep" }, "c2");
+    const won = load(endVote(claimed, "p1", OVER + 20_000));
     expect(won.room).toMatchObject({ screen, lastTurn: { points: 2 } });
     expect(won.room.scores[round - 1]).toEqual({ A: 0, B: 2 });
-    const both = load(endVote(load(veto(load(claim(left, "c2")), "c1")), "p1", OVER + 20_000));
+    const both = load(endVote(vote(load(veto(claimed, "c1")), { p2: "veto" }), "p1", OVER + 20_000));
     expect(both.room).toMatchObject({ screen: "between_turns", round, turn: { cardsLeft: 1 }, lastTurn: { points: 1 } });
     expect(both.deck.order).toEqual(["c1"]);
   });
