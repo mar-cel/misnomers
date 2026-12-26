@@ -125,7 +125,7 @@ main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
 .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }
 .waiting strong { min-width: 0; overflow-wrap: anywhere; }
 .waiting .link { padding: 0; }
-.vote-status { flex-direction: column; min-height: 48px; }
+.vote-status { min-height: 48px; }
 /* Stays in view while a long list of cards scrolls behind it. */
 .sticky {
   position: sticky;
