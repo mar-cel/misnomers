@@ -3,6 +3,7 @@ import {
 } from "@misnomers/shared";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TeamIcon } from "./GameParts";
 import type { GameService } from "./gameService";
 import { TextField } from "./TextField";
 import { useTap } from "./useTap";
@@ -18,7 +19,7 @@ interface Props {
   room: GameRoom;
 }
 
-/** Your team's label. Tap it to name the team, unless a teammate is already typing. */
+/** Your team's label: an icon and the name, or a sentence if there's a prefix. Tap it to name the team, unless a teammate is already typing. */
 export function NameTeam({ service, room, prefix }: Props & { prefix?: string }) {
   const { team } = room.players[service.playerId]!;
   const namer = useNamer(service, room, team);
@@ -26,7 +27,7 @@ export function NameTeam({ service, room, prefix }: Props & { prefix?: string })
   const naming = room.naming?.[team];
   const isMine = naming?.playerId === service.playerId; // also once time is up, until someone takes over
   const takenBy = namer && namer !== service.playerId ? room.players[namer]!.name : undefined;
-  const label = `${prefix ?? "You're"} ${teamName(room, team)}`;
+  const name = teamName(room, team);
 
   return (
     <>
@@ -37,7 +38,8 @@ export function NameTeam({ service, room, prefix }: Props & { prefix?: string })
         disabled={busy || takenBy !== undefined}
         onClick={() => void send(() => service.editTeamName(true))}
       >
-        <span>{takenBy && !prefix ? `${takenBy} is typing` : label}</span>
+        {!prefix && !takenBy && <TeamIcon />}
+        <span>{prefix ? `${prefix} ${name}` : takenBy ? `${takenBy} is typing` : name}</span>
         {!takenBy && <span aria-hidden="true"> ✎</span>}
       </button>
       {/* The room says who is typing, so a refresh opens this again. The key restarts it on a new tap. */}

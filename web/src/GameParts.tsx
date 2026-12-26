@@ -32,7 +32,23 @@ export function TopBar({ title, detail, help, team, room }: TopBarProps) {
 /** This phone's own team, for the top bar. NameTeam is the same label, but you can tap it. */
 export function MyTeam({ room, playerId }: { room: GameRoom; playerId: PlayerId }) {
   const { team } = room.players[playerId]!;
-  return <span className="my-team" data-team={team}>You're {teamName(room, team)}</span>;
+  return (
+    <span className="my-team" data-team={team}>
+      <TeamIcon />
+      <span>{teamName(room, team)}</span>
+    </span>
+  );
+}
+
+/** Two people. The label is what screen readers say, like a contentDescription. */
+export function TeamIcon() {
+  return (
+    <svg className="team-icon" viewBox="0 0 24 24" role="img" aria-label="Your team">
+      <circle cx="9" cy="8" r="4" />
+      <path d="M1.5 20.5a7.5 7 0 0 1 15 0z" />
+      <path d="M15.5 4.3a4 4 0 0 1 0 7.4M18.5 14.3a7 7 0 0 1 4 6.2h-3.6" />
+    </svg>
+  );
 }
 
 export function cardsLeft(room: GameRoom): string {

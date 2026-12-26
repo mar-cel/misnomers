@@ -36,7 +36,8 @@ async function tap(name: string) {
 }
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const isDisabled = (name: string) =>
+const topBarTeam = () => screen.getByRole("img", { name: "Your team" }).parentElement!.textContent;
+const isDisabled = (name: string | RegExp) =>
   screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
 
 it("shows the card only to the clue giver", async () => {
@@ -201,18 +202,18 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   open("p1");
   expect(screen.getByText("You're on Team A")).toBeTruthy();
   await act(() => game.phone("p3").startTurn());
-  expect(screen.getByText("You're Team A")).toBeTruthy();
+  expect(topBarTeam()).toBe("Team A");
   expect(screen.getByText("Other team is guessing")).toBeTruthy();
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("Player 4");
   cleanup();
 
   render(<GameScreen service={game.phone("p4")} onNewGame={() => {}} />);
-  expect(screen.getByText("You're Team B")).toBeTruthy();
+  expect(topBarTeam()).toBe("Team B");
   expect(screen.getByText("Your team is guessing")).toBeTruthy();
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("you");
   await wait(60_000);
   expect(screen.getByText("Guessing for Team A:").parentElement!.textContent).toContain("Player 2");
-  expect(screen.getByText("You're Team B")).toBeTruthy();
+  expect(topBarTeam()).toBe("Team B ✎"); // you can tap it now
   expect(screen.getByText(/Team B \(you\)/)).toBeTruthy();
 });
 
@@ -259,14 +260,14 @@ it("lets one teammate at a time name the team, and shows the name everywhere", a
   expect(screen.getByText("Tap to change the name")).toBeTruthy();
 
   await act(() => game.phone("p3").startTurn());
-  expect(screen.getByText("You're Frogs")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "You're Frogs" })).toBeNull();
+  expect(topBarTeam()).toBe("Frogs");
+  expect(screen.queryByRole("button", { name: /Frogs/ })).toBeNull();
   await wait(60_000);
   await act(() => game.phone("p1").endTurn());
   await act(() => game.phone("p2").editTeamName(true));
   expect(isDisabled("Player 2 is typing")).toBe(true);
   await act(() => game.phone("p2").nameTeam("Toads"));
-  expect(isDisabled("You're Toads")).toBe(false);
+  expect(isDisabled(/Toads/)).toBe(false);
 });
 
 it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn ends (%s)", async (id) => {
