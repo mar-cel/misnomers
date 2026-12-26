@@ -256,3 +256,24 @@ it("lets one person name the team, and shows the name everywhere", async () => {
   expect(screen.getByText("Guessing for Frogs:")).toBeTruthy();
   expect(screen.queryByLabelText("You name your team")).toBeNull();
 });
+
+it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn ends (%s)", async (id) => {
+  const vibrate = vi.fn();
+  navigator.vibrate = vibrate; // jsdom has none
+  open(id);
+  const giver = game.phone("p3");
+  await act(() => giver.startTurn());
+  await act(() => giver.gotIt(0));
+  expect(vibrate).not.toHaveBeenCalled();
+  await wait(60_000);
+  expect(screen.getByText("Round 1")).toBeTruthy();
+  expect(vibrate).toHaveBeenCalledTimes(1);
+
+  // The last card ends the turn too.
+  await act(() => game.phone(game.current().room.turn.clueGiver).startTurn());
+  while (game.current().room.screen === "turn") {
+    const { clueGiver, step } = game.current().room.turn;
+    await act(() => game.phone(clueGiver).gotIt(step));
+  }
+  expect(vibrate).toHaveBeenCalledTimes(2);
+});

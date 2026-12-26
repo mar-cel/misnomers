@@ -47,6 +47,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   guessing: [
     "Only the clue giver's team guesses. Shout out as many guesses as you like.",
     "The other team waits, and can listen out for the clue rule being broken.",
+    "Your phone beeps when the turn is over, and Android phones vibrate too. An iPhone in silent mode doesn't beep.",
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
