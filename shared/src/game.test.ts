@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { battingOrder, leader, shuffle, startGame, totalScores } from "./game";
+import { battingOrder, type GameRoom, leader, rankedPlayers, shuffle, startGame, totalScores } from "./game";
 import { DEFAULT_ROUNDS, defaultSettings } from "./settings";
 import { lobby, newGame, noShuffle, unwrap } from "./testGame";
 
@@ -71,4 +71,19 @@ it("shuffle keeps every item and leaves the original alone", () => {
   const items = [1, 2, 3, 4, 5];
   expect(shuffle(items, () => 0)).toEqual([2, 3, 4, 5, 1]);
   expect(items).toEqual([1, 2, 3, 4, 5]);
+});
+
+describe("rankedPlayers", () => {
+  const ranked = (points: GameRoom["points"]) =>
+    rankedPlayers(newGame(3, { points }).room, "A").map((player) => [player.id, player.points, player.isBest]);
+
+  it("puts the most points first, and everyone tied for them is the best", () => {
+    expect(ranked({ p1: 1, p2: 4 })).toEqual([["p2", 4, true], ["p1", 1, false]]);
+    expect(ranked({ p1: 2, p2: 2 })).toEqual([["p1", 2, true], ["p2", 2, true]]);
+  });
+
+  it("has no best player without points, or in a game from before we counted them", () => {
+    expect(ranked({ p1: 0, p2: 0 })).toEqual([["p1", 0, false], ["p2", 0, false]]);
+    expect(ranked(null)).toEqual([["p1", undefined, false], ["p2", undefined, false]]);
+  });
 });

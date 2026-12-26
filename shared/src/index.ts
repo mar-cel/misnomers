@@ -1,3 +1,4 @@
+export * from "./ai";
 export * from "./animals";
 export * from "./room";
 export * from "./settings";

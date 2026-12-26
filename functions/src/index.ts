@@ -53,7 +53,7 @@ import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/scheduler";
-import { AI_KEY, describeCard, findNearDuplicates } from "./ai";
+import { AI_SECRETS, describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
 import { newGameId, trySaveHistory } from "./history";
 import { closeOldRooms } from "./oldRooms";
@@ -128,7 +128,7 @@ export const takeSeatBack = onCall(async (request): Promise<void> => {
 });
 
 /** Adds or changes one of the caller's cards. */
-export const saveCard = onCall({ secrets: [AI_KEY] }, async (request): Promise<SaveCardResult> => {
+export const saveCard = onCall({ secrets: AI_SECRETS }, async (request): Promise<SaveCardResult> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const { card, oldTitle } = request.data;
@@ -158,12 +158,13 @@ export const saveCard = onCall({ secrets: [AI_KEY] }, async (request): Promise<S
 /** Whether AI says someone else already wrote this card in other words. Saved cards have been checked already. */
 async function isNearDuplicate(code: string, { room, myCards = {} }: Lobby, playerId: PlayerId, card: Card): Promise<boolean> {
   const { [playerId]: mine = [], ...others } = myCards;
-  if (!withPlayers(room).settings.duplicateCheck || mine.some((old) => isSameTitle(old.title, card.title))) return false;
+  const { duplicateCheck, aiHelp } = withPlayers(room).settings;
+  if (!duplicateCheck || !aiHelp || mine.some((old) => isSameTitle(old.title, card.title))) return false;
   return (await findNearDuplicates(code, [card], Object.values(others).flat())).length > 0;
 }
 
 /** Saves all of the caller's cards and marks them done, together or not at all. For debug mode. */
-export const submitCards = onCall({ secrets: [AI_KEY] }, async (request): Promise<{ ok: true } | CardsRejected> => {
+export const submitCards = onCall({ secrets: AI_SECRETS }, async (request): Promise<{ ok: true } | CardsRejected> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const { cards } = request.data;
@@ -190,7 +191,8 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
   if (!saved) return [];
   // If the rules already say no, there's nothing to ask.
   const room = withPlayers(saved.room);
-  if (!room.settings.duplicateCheck || !saveCards({ ...saved, room }, playerId, cards).ok) return [];
+  const { duplicateCheck, aiHelp } = room.settings;
+  if (!duplicateCheck || !aiHelp || !saveCards({ ...saved, room }, playerId, cards).ok) return [];
 
   const { [playerId]: myCards = [], ...others } = saved.myCards ?? {};
   // Cards that were submitted before have been checked already.
@@ -201,7 +203,7 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
 }
 
 /** Writes a description for a card and saves it on that card, or returns null if AI has none. */
-export const suggestDescription = onCall({ secrets: [AI_KEY] }, async (request): Promise<string | null> => {
+export const suggestDescription = onCall({ secrets: AI_SECRETS }, async (request): Promise<string | null> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const title: unknown = request.data.title;
@@ -210,7 +212,7 @@ export const suggestDescription = onCall({ secrets: [AI_KEY] }, async (request):
   }
   // Only for people writing cards, so nobody else can spend the budget.
   const room: Room | null = (await roomRef(code).get()).val();
-  if (room?.screen !== "lobby" || !room.players?.[playerId]) return null;
+  if (room?.screen !== "lobby" || !room.players?.[playerId] || !withPlayers(room).settings.aiHelp) return null;
   const description = await describeCard(code, title.trim());
   if (!description) return null;
   // Saved here, so the card gets it even if the phone has moved on.

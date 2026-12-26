@@ -17,16 +17,16 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   name: ["Use a name your friends will recognise. Two people can't have the same one."],
   cards: [
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
-    "The description helps a clue giver who doesn't know what your card means. If you leave it blank, AI writes one when it can, and you can edit it.",
+    "The description helps a clue giver who doesn't know what your card means.",
     "Only you can see your cards until the game starts.",
     "Everyone's cards go into one deck, and the whole group plays with it.",
     "Each card is saved right away. You can edit or delete it until the game starts. Extra cards aren't played.",
-    "If someone else already wrote the same card, even in other words, you'll be asked to change yours.",
+    "If someone else already wrote the same card, you'll be asked to change yours.",
     "Not enough cards, or too many? Anyone can tap the gray line in the lobby to pick another number.",
   ],
   lobby: [
     "People can join with the code until the game starts.",
-    "A check means that person is done, and a dot means they're still writing. Tap the pencil to edit your own cards.",
+    "A check means that person is done, and a clock means they're still writing. Tap the pencil to edit your own cards.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
     `Someone never finishes? Once ${MIN_PLAYERS} people are done, any of them can start without the others.`,
     "The gray line shows the cards each person writes, the turn length and the number of rounds. Anyone can tap it to change the settings.",
@@ -70,11 +70,16 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
+    "Tap the names to see how many cards each person's team guessed while they gave the clues. The crown marks the most in each team.",
     "The ✓ line shows the cards a team guessed in the last round. Tap it to see them all.",
     "Play again keeps this group and the code. Everyone writes new cards. The teams stay the same, and you can shuffle them before the first turn. New people can join with the code, on the smaller team.",
     "Leave room takes only you out. If the others play again, you can join them with the code.",
   ],
 };
+
+/** Added on the card screen when this game uses AI. */
+export const AI_CARDS_HELP =
+  "If you leave a description blank, AI writes one when it can, and you can edit it. It also notices when two people wrote the same card in other words.";
 
 export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {
@@ -87,7 +92,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {
     title: "The rounds",
     text: [
-      "Say anything: use any clue except the word(s) in bold. Reading the description out loud is fine.",
+      "Say anything: use any clue except the title. Reading the description out loud is fine.",
       "One word: say a single word. You can repeat it.",
       "Charades: act it out. Sound effects are fine, but no speaking.",
       "A round ends when every card has been guessed. Your group may have changed the rounds in Settings.",

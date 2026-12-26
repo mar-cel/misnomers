@@ -21,7 +21,7 @@ async function signIn(connect: Connect, appName: string): Promise<RoomService> {
   return phone;
 }
 
-/** Everyone joins and submits sample cards. Without a code, it creates the room first. */
+/** Everyone joins and submits sample cards, without AI. Without a code, it creates the room first. */
 export async function fillRoom(phones: RoomService[], existingCode?: string): Promise<string> {
   const code = existingCode ?? (await phones[0]!.createRoom(DEFAULT_GROUP_SIZE));
   const room = (await phones[0]!.findRoom(code)) as Room | null;
@@ -30,6 +30,11 @@ export async function fillRoom(phones: RoomService[], existingCode?: string): Pr
     phones.map(async (phone, i) => {
       const joined = await phone.joinRoom(code, FAKE_NAMES[i]!);
       if (!joined.ok) throw new Error(`${FAKE_NAMES[i]} can't join: ${joined.error}`);
+    }),
+  );
+  await phones[0]!.changeSettings(code, { aiHelp: false }); // Before any cards, so test games cost nothing.
+  await Promise.all(
+    phones.map(async (phone, i) => {
       const submitted = await phone.submitCards(code, sampleCards(i, room.settings.cardsPerPlayer));
       if (!submitted.ok) throw new Error(`${FAKE_NAMES[i]} can't submit: ${submitted.error}`);
     }),

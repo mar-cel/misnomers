@@ -4,7 +4,7 @@ import { type GameRoom, votedCount } from "@misnomers/shared";
 export function VoteStatus({ room }: { room: GameRoom }) {
   return (
     <div className="waiting vote-status" role="status">
-      <strong>Waiting for votes.</strong>
+      <strong>Waiting for votes</strong>
       <span>{votedCount(room)} of {Object.keys(room.players).length}</span>
     </div>
   );

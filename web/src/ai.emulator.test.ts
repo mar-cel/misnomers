@@ -117,6 +117,16 @@ it("rejects a card that means the same as someone else's, and doesn't ask twice 
   expect(questions).toEqual([]);
 });
 
+it("never asks AI when the game's setting is off", async () => {
+  const code = await openRoom();
+  await ana.changeSettings(code, { aiHelp: false });
+  answer = { matches: [{ newCard: 1, existingCard: 0 }], description: "Red planet" };
+  expect(await ana.suggestDescription(code, "Mars")).toBeNull();
+  await ana.submitCards(code, cards("New York City", "Van"));
+  expect(await ben.submitCards(code, cards("Moon", "NYC"))).toEqual({ ok: true });
+  expect(questions).toEqual([]);
+});
+
 it("lets cards through when AI fails", async () => {
   const code = await openRoom();
   await ana.submitCards(code, cards("New York City", "Van"));

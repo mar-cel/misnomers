@@ -1,4 +1,4 @@
-import type { Game, GameRoom, Random, Team } from "./game";
+import { changeScore, type Game, type GameRoom, type Random, type Team } from "./game";
 import type { PlayerId } from "./room";
 import { closeRound, upNextAfter } from "./turn";
 import { withoutUndo } from "./undo";
@@ -104,13 +104,10 @@ function lastTeam(room: GameRoom): Team {
 
 /** For a round that's still open, or was just reopened. */
 function changePoints(room: GameRoom, change: 1 | -1): GameRoom {
-  const team = lastTeam(room);
   const lastTurn = room.lastTurn!;
   return {
     ...room,
-    scores: room.scores.map((score, i) =>
-      i === room.round - 1 ? { ...score, [team]: score[team] + change } : score,
-    ),
+    ...changeScore(room, lastTurn.clueGiver, change),
     lastTurn: { ...lastTurn, points: lastTurn.points + change },
   };
 }

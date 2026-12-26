@@ -1,4 +1,4 @@
-import type { Game, GameResult, GameRoom } from "./game";
+import { changeScore, type Game, type GameResult, type GameRoom } from "./game";
 import type { PlayerId } from "./room";
 import { checkTap } from "./turn";
 import { withoutCard } from "./veto";
@@ -14,7 +14,7 @@ export interface Undo {
   };
 }
 
-const ROUND_END_FIELDS = ["round", "roundStarter", "nextUp", "turn", "lastTurn", "scores", "lastRoundCards"] as const;
+const ROUND_END_FIELDS = ["round", "roundStarter", "nextUp", "turn", "lastTurn", "scores", "points", "lastRoundCards"] as const;
 type RoundEndRoom = Pick<GameRoom, (typeof ROUND_END_FIELDS)[number]>;
 
 /** The database drops empty fields, so they're filled in with null, both when saving and restoring. */
@@ -69,7 +69,7 @@ function takeBack(game: Game, { cardId }: Undo): Game {
     deck: { ...deck, order, guessed: { ...deck.guessed, [team]: deck.guessed![team]!.slice(0, -1) } },
     room: {
       ...room,
-      scores: room.scores.map((score, i) => (i === room.round - 1 ? { ...score, [team]: score[team] - 1 } : score)),
+      ...changeScore(room, room.turn.clueGiver, -1),
       turn: { ...turn, points: turn.points - 1 },
       vetoes: withoutCard(room.vetoes, cardId),
     },

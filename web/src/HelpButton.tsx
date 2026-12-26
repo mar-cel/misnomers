@@ -1,29 +1,34 @@
 import { type TouchEvent, useEffect, useRef, useState } from "react";
 import { Details } from "./Details";
-import { HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
+import { AI_CARDS_HELP, HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
 import { LookPicker } from "./LookPicker";
 import { slideOut } from "./motion";
 
+interface HelpProps {
+  screen: HelpScreen;
+  clueRule?: string;
+  /** Adds what AI does with your cards. */
+  hasAi?: boolean;
+}
+
 /** The ? on every screen. Opens a bottom sheet over the game, which keeps running behind it. */
-export function HelpButton({ screen, clueRule }: { screen: HelpScreen; clueRule?: string }) {
+export function HelpButton(props: HelpProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="round" aria-label="Help" onClick={() => setOpen(true)}>?</button>
-      {open && <HelpSheet screen={screen} clueRule={clueRule} onClose={() => setOpen(false)} />}
+      {open && <HelpSheet {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 const SWIPE_PX = 60;
 
-interface SheetProps {
-  screen: HelpScreen;
-  clueRule?: string;
+interface SheetProps extends HelpProps {
   onClose: () => void;
 }
 
-function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
+function HelpSheet({ screen, clueRule, hasAi, onClose }: SheetProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const swipeStart = useRef<number>(undefined);
 
@@ -64,6 +69,7 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
         </div>
         {clueRule && <p className="clue-rule"><strong>Clue rule:</strong> {clueRule}</p>}
         {SCREEN_HELP[screen].map((line) => <p key={line}>{line}</p>)}
+        {hasAi && <p>{AI_CARDS_HELP}</p>}
         {HELP_TOPICS.map(({ title, text }) => (
           <Details key={title} title={title}>
             {text.map((line) => <p key={line}>{line}</p>)}

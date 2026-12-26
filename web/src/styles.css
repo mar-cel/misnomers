@@ -90,8 +90,9 @@ h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
 .logo { display: block; align-self: start; height: 24px; fill: currentColor; }
 .row .logo { align-self: center; }
-.room-top .logo { height: 36px; }
+.room-top .logo { height: 47.65px; } /* the name is as big as in a 36px logo without the slogan */
 /* The same in both looks, like the home screen icon. */
+.logo .slogan { fill: var(--muted); }
 .logo .tile { fill: #6fdcb5; }
 .logo .wrong-letter { fill: #1b2549; }
 p { color: var(--muted); }
@@ -124,10 +125,33 @@ input, textarea {
   background: var(--surface);
   font: inherit;
 }
-textarea { height: 76px; padding: 10px 14px; border: 1.5px solid var(--line); resize: none; }
 ::placeholder { color: var(--muted); opacity: 1; }
-input[aria-invalid="true"] { border-color: var(--error); }
-.code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
+
+/* The textarea and an invisible copy of its text share one cell, so both are as tall as the text. */
+.text-input { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.text-input > textarea, .text-input::after {
+  grid-area: 1 / 1;
+  height: auto;
+  min-height: 52px;
+  padding: 13px 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* Thin and gray, and thick in the primary color while you type. The shadow makes it thicker without moving the text. */
+.text-input > textarea { overflow: hidden; resize: none; border: 1px solid var(--line); }
+.text-input > textarea:focus { border-color: var(--brand); outline: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--brand); }
+/* The space makes room for a new empty line. The copy is a bit narrower, in case a phone wraps sooner. */
+.text-input::after { content: attr(data-text) " "; box-sizing: border-box; padding-right: 20px; border: 1px solid transparent; visibility: hidden; }
+.text-input[data-multiline="true"]::after { min-height: 76px; }
+/* Room for the counter, so text never runs under it. */
+.text-input[data-counted="true"] textarea { padding-right: 76px; }
+.text-input[data-counted="true"]::after { padding-right: 82px; }
+.count { position: absolute; right: 14px; bottom: 16px; color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; }
+[data-full="true"] .count { color: var(--error); font-weight: 600; }
+.text-input[data-full="true"] textarea, .text-input textarea[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+.text-input > .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; line-height: 44px; }
+/* Only the code is big, not the hint. */
+.text-input > .code-input:placeholder-shown { font-size: 17px; font-weight: 400; }
 .error { color: var(--error); }
 
 button {
@@ -203,26 +227,25 @@ select {
 
 /* The room sits right on top of its settings. */
 .room-top { display: flex; flex-direction: column; gap: 6px; }
-.room-top > .row { margin-bottom: 8px; }
+.room-top > .row { align-items: start; margin-bottom: 4px; }
 .room .row { gap: 8px; }
 .room .row p { margin-right: auto; white-space: nowrap; }
 .room-code { color: var(--brand); font-size: 20px; letter-spacing: 2px; }
 .share-message { min-width: 0; overflow-wrap: anywhere; }
 .settings-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; color: var(--text); background: var(--brand-soft); font-size: 16px; font-weight: 400; }
-.settings-line span { display: flex; align-items: center; gap: 8px; }
+.settings-line span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .settings-line .icon { width: 20px; height: 20px; margin: 0; }
+@media (max-width: 360px) { .settings-line { padding: 0 12px; font-size: 15px; } .settings-line span { gap: 5px; } }
 
 /* Players or your cards: a card with a row each. */
 .list { margin: 0; padding: 4px 16px; list-style: none; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
 .list li { display: flex; align-items: center; gap: 4px; min-height: 48px; }
 .list li + li { border-top: 1px solid var(--line); }
 .list li > :is(span, strong) { flex: 1; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
-.list .state { flex: none; width: 28px; }
-.list .state .icon { width: 20px; height: 20px; margin: 0; }
-.list .dot { display: block; margin: 0 6px; }
+.list .state { display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-tertiary); background: var(--tertiary); }
+.list .state .icon { width: 18px; height: 18px; margin: 0; }
 /* The list fills with mint as people finish. */
-.list .state { margin-right: 4px; }
-.list .done { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-team-b); background: var(--team-b); }
+.list .done { color: var(--on-team-b); background: var(--team-b); }
 .list .done .icon { width: 16px; height: 16px; stroke-width: 3; }
 .list :is(small, .error) { display: block; }
 .list small { color: var(--muted); }
@@ -231,11 +254,19 @@ button.plain { flex: none; width: 36px; min-height: 44px; padding: 0; border: 0;
 .list .plain:last-child { margin-right: -8px; }
 .list .plain + .plain { margin-left: -4px; } /* lines the icon up with the row's end */
 .extra { display: flex; flex-direction: column; gap: 8px; }
-.extra .list { color: var(--on-disabled); background: var(--disabled); }
+.extra li.one-card { border-color: var(--line); color: var(--on-disabled); background: var(--disabled); }
 
 /* The placeholders say it too, so only screen readers need these labels. */
-.new-card { gap: 10px; border-radius: 16px; }
-.new-card label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Your cards, each in its own box. */
+.one-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.one-card { padding: 16px; border: 1px solid var(--brand); border-radius: 16px; background: var(--surface); }
+li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-block: 6px; }
+.one-card strong { flex: 1; min-width: 0; padding: 9px 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.one-card small { flex-basis: 100%; padding-bottom: 8px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+.one-card .plain + .plain { margin: 0 -8px 0 -4px; } /* lines the icon up with the text's end */
+.add-card { align-self: center; }
+.form-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.new-card { gap: 10px; }
 
 .buttons { display: flex; gap: 12px; }
 .buttons button { flex: 1; }
