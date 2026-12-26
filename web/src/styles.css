@@ -136,19 +136,18 @@ input, textarea {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.text-input > textarea { overflow: hidden; resize: none; }
+/* Thin and gray, and thick in the primary color while you type. The shadow makes it thicker without moving the text. */
+.text-input > textarea { overflow: hidden; resize: none; border: 1px solid var(--line); }
+.text-input > textarea:focus { border-color: var(--brand); outline: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--brand); }
 /* The space makes room for a new empty line. The copy is a bit narrower, in case a phone wraps sooner. */
-.text-input::after { content: attr(data-text) " "; box-sizing: border-box; padding-right: 20px; border: 2px solid transparent; visibility: hidden; }
+.text-input::after { content: attr(data-text) " "; box-sizing: border-box; padding-right: 20px; border: 1px solid transparent; visibility: hidden; }
 .text-input[data-multiline="true"]::after { min-height: 76px; }
-.text-input[data-multiline="true"] textarea { border: 1.5px solid var(--line); }
 /* Room for the counter, so text never runs under it. */
 .text-input[data-counted="true"] textarea { padding-right: 76px; }
 .text-input[data-counted="true"]::after { padding-right: 82px; }
 .count { position: absolute; right: 14px; bottom: 16px; color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; }
 [data-full="true"] .count { color: var(--error); font-weight: 600; }
-.text-input[data-full="true"] textarea, .text-input textarea[aria-invalid="true"] { border-color: var(--error); }
-/* The browser's own focus ring would cover the red. */
-.text-input[data-full="true"] :focus, .text-input [aria-invalid="true"]:focus { outline: 2px solid var(--error); outline-offset: -1px; }
+.text-input[data-full="true"] textarea, .text-input textarea[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 .text-input > .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
 .error { color: var(--error); }
 
@@ -258,7 +257,7 @@ button.plain { flex: none; width: 36px; min-height: 44px; padding: 0; border: 0;
 /* The placeholders say it too, so only screen readers need these labels. */
 /* Your cards, each in its own box. */
 .one-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.one-card { padding: 16px; border: 2px solid var(--brand); border-radius: 16px; background: var(--surface); }
+.one-card { padding: 16px; border: 1px solid var(--brand); border-radius: 16px; background: var(--surface); }
 li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-block: 6px; }
 .one-card strong { flex: 1; min-width: 0; padding: 9px 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
 .one-card small { flex-basis: 100%; padding-bottom: 8px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
