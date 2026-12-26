@@ -22,10 +22,10 @@ export function lobby(playerCount: number) {
 }
 
 /** Four players: A is p1, p2 and B is p3, p4. B starts, so p3 is up first. */
-export function newGame(wordCount = 3, changes: Partial<GameRoom> = {}): Game {
-  const words = Array.from({ length: wordCount }, (_, i) => ({ word: `word ${i + 1}` }));
+export function newGame(cardCount = 3, changes: Partial<GameRoom> = {}): Game {
+  const cards = Array.from({ length: cardCount }, (_, i) => ({ title: `card ${i + 1}` }));
   const settings = { turnSeconds: 60, rounds: DEFAULT_ROUNDS };
-  const game = unwrap(startGame(lobby(4), words, settings, noShuffle));
+  const game = unwrap(startGame(lobby(4), cards, settings, noShuffle));
   return { ...game, room: { ...game.room, ...changes } };
 }
 

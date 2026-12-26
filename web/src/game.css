@@ -32,7 +32,7 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.word-card, .next-round {
+.current-card, .next-round {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -40,9 +40,9 @@
   border: 2px solid #333;
   border-radius: 16px;
 }
-.word-card { flex: 1; justify-content: center; text-align: center; }
-.word-card h1 { font-size: 40px; overflow-wrap: anywhere; }
-.word-card p { font-size: 18px; overflow-wrap: anywhere; }
+.current-card { flex: 1; justify-content: center; text-align: center; }
+.current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
+.current-card p { font-size: 18px; overflow-wrap: anywhere; }
 .next-round h1 { font-size: 36px; }
 .next-round h1 + p { color: #222; font-size: 18px; }
 
@@ -91,9 +91,9 @@ tfoot td { font-weight: 700; }
 @media (max-height: 700px) {
   .turn { gap: 10px; padding-block: 10px 16px; }
   .turn .clock { font-size: 52px; }
-  .turn .word-card { padding: 12px; }
-  .turn .word-card h1 { font-size: 30px; }
-  .turn .word-card p { font-size: 16px; }
+  .turn .current-card { padding: 12px; }
+  .turn .current-card h1 { font-size: 30px; }
+  .turn .current-card p { font-size: 16px; }
   .turn .clue-rule { padding: 10px 12px; font-size: 14px; }
   .turn .buttons button { min-height: 80px; }
   .headline { padding: 14px 0; }

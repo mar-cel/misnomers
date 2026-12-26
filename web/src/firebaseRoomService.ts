@@ -1,4 +1,4 @@
-import { type JoinResult, type Room, type WordEntry, withPlayers } from "@misnomers/shared";
+import { type JoinResult, type Room, type Card, withPlayers } from "@misnomers/shared";
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -25,7 +25,7 @@ export async function connectToFirebase(host: string, appName?: string): Promise
   const { user } = await signInAnonymously(auth);
   const callCreateRoom = httpsCallable<void, string>(functions, "createRoom");
   const callJoinRoom = httpsCallable<{ code: string; name: string }, JoinResult>(functions, "joinRoom");
-  const callSubmitWords = httpsCallable<{ code: string; words: WordEntry[] }, SubmitResult>(functions, "submitWords");
+  const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
 
   return {
@@ -33,8 +33,8 @@ export async function connectToFirebase(host: string, appName?: string): Promise
     createRoom: async () => (await callCreateRoom()).data,
     roomExists: async (code) => (await get(roomRef(code))).exists(),
     joinRoom: async (code, name) => (await callJoinRoom({ code, name })).data,
-    submitWords: async (code, words) => (await callSubmitWords({ code, words })).data,
-    myWords: async (code) => (await get(ref(database, `games/${code}/myWords/${user.uid}`))).val() ?? [],
+    submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
+    myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom: (code, onChange) =>
       onValue(roomRef(code), (snapshot) => {
         const room: Room | null = snapshot.val();

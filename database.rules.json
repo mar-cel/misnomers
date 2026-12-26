@@ -5,7 +5,7 @@
         "room": {
           ".read": "auth != null"
         },
-        "myWords": {
+        "myCards": {
           "$playerId": {
             ".read": "auth.uid === $playerId"
           }

@@ -3,7 +3,7 @@ import { battingOrder, DEFAULT_ROUNDS, leader, shuffle, startGame, totalScores }
 import { lobby, newGame, noShuffle, unwrap } from "./testGame";
 
 const settings = { turnSeconds: 60, rounds: DEFAULT_ROUNDS };
-const words = [{ word: "frog" }];
+const cards = [{ title: "frog" }];
 
 describe("startGame", () => {
   it.each([
@@ -11,7 +11,7 @@ describe("startGame", () => {
     [9, 5, 4],
     [20, 10, 10],
   ])("splits %i players into teams of %i and %i", (count, a, b) => {
-    const { players } = unwrap(startGame(lobby(count), words, settings, Math.random)).room;
+    const { players } = unwrap(startGame(lobby(count), cards, settings, Math.random)).room;
     const teamA = battingOrder(players, "A");
     const teamB = battingOrder(players, "B");
     expect([teamA.length, teamB.length]).toEqual([a, b]);
@@ -19,7 +19,7 @@ describe("startGame", () => {
   });
 
   it("lets the smaller team start", () => {
-    const { room } = unwrap(startGame(lobby(5), words, settings, () => 0));
+    const { room } = unwrap(startGame(lobby(5), cards, settings, () => 0));
     expect(room.players[room.turn.clueGiver]?.team).toBe("B");
   });
 
@@ -27,30 +27,30 @@ describe("startGame", () => {
     [0, "A"],
     [0.999, "B"],
   ])("tosses a coin when the teams are the same size", (random, team) => {
-    const { room } = unwrap(startGame(lobby(4), words, settings, () => random));
+    const { room } = unwrap(startGame(lobby(4), cards, settings, () => random));
     expect(room.roundStarter).toBe(team);
     expect(room.players[room.turn.clueGiver]).toMatchObject({ team, order: 0 });
   });
 
-  it("puts every word in the deck and shows nobody a word yet", () => {
+  it("puts every card in the deck and shows nobody a card yet", () => {
     const game = newGame(3);
-    expect(game.deck.order).toEqual(["w1", "w2", "w3"]);
-    expect(game.deck.words.w2).toEqual({ word: "word 2" });
-    expect(game.currentWord).toBeNull();
-    expect(game.room).toMatchObject({ screen: "teams", round: 1, turn: { wordsLeft: 3 } });
+    expect(game.deck.order).toEqual(["c1", "c2", "c3"]);
+    expect(game.deck.cards.c2).toEqual({ title: "card 2" });
+    expect(game.currentCard).toBeNull();
+    expect(game.room).toMatchObject({ screen: "teams", round: 1, turn: { cardsLeft: 3 } });
   });
 
   it("refuses a game that can't be played", () => {
-    const start = (count: number, entries = words, rounds = DEFAULT_ROUNDS) =>
+    const start = (count: number, entries = cards, rounds = DEFAULT_ROUNDS) =>
       startGame(lobby(count), entries, { turnSeconds: 60, rounds }, noShuffle);
     expect(start(3)).toEqual({ ok: false, error: "too_few_players" });
-    expect(start(4, [])).toEqual({ ok: false, error: "no_words" });
-    expect(start(4, words, [])).toEqual({ ok: false, error: "no_rounds" });
+    expect(start(4, [])).toEqual({ ok: false, error: "no_cards" });
+    expect(start(4, cards, [])).toEqual({ ok: false, error: "no_rounds" });
   });
 
   it("starts only once", () => {
     const room = { ...lobby(4), screen: "teams" as const };
-    expect(startGame(room, words, settings, noShuffle)).toEqual({ ok: false, error: "game_started" });
+    expect(startGame(room, cards, settings, noShuffle)).toEqual({ ok: false, error: "game_started" });
   });
 });
 

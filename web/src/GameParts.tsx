@@ -12,9 +12,9 @@ export function TopBar({ title, detail }: { title: string; detail?: string }) {
   );
 }
 
-export function wordsLeft(room: GameRoom): string {
-  const count = room.turn.wordsLeft;
-  return `${count} ${count === 1 ? "word" : "words"} left`;
+export function cardsLeft(room: GameRoom): string {
+  const count = room.turn.cardsLeft;
+  return `${count} ${count === 1 ? "card" : "cards"} left`;
 }
 
 export function ScoreBoard({ room }: { room: GameRoom }) {

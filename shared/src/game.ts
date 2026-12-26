@@ -12,8 +12,8 @@ export interface GameSettings {
 
 export const DEFAULT_ROUNDS: RoundType[] = ["say_anything", "one_word", "charades"];
 
-export interface WordEntry {
-  word: string;
+export interface Card {
+  title: string;
   description?: string;
 }
 
@@ -27,7 +27,7 @@ export interface Turn {
   startedAt: number | null; // server time in ms, null until the clue giver taps Start
   step: number; // goes up with every Got it and Skip, for the whole game
   points: number;
-  wordsLeft: number; // includes the word being played
+  cardsLeft: number; // includes the card being played
 }
 
 /** What everyone in the room can read. */
@@ -47,17 +47,17 @@ export interface GameRoom {
 /** The whole game, split by who can read it. Only our function sees all of it. */
 export interface Game {
   room: GameRoom;
-  currentWord: (WordEntry & { id: string }) | null; // only the clue giver can read
+  currentCard: (Card & { id: string }) | null; // only the clue giver can read
   deck: {
-    words: Record<string, WordEntry>;
-    order: string[]; // words still to play this round, without the current one
+    cards: Record<string, Card>;
+    order: string[]; // cards still to play this round, without the current one
   };
 }
 
 export type GameError =
   | "game_started"
   | "too_few_players"
-  | "no_words"
+  | "no_cards"
   | "no_rounds"
   | "wrong_screen"
   | "not_in_game"
@@ -74,7 +74,7 @@ export type Random = () => number;
 /** Locks the lobby: splits the teams, shuffles the deck and picks who goes first. */
 export function startGame(
   room: Room,
-  words: WordEntry[],
+  cards: Card[],
   settings: GameSettings,
   random: Random,
 ): GameResult {
@@ -82,7 +82,7 @@ export function startGame(
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
   if (ids.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
-  if (words.length === 0) return { ok: false, error: "no_words" };
+  if (cards.length === 0) return { ok: false, error: "no_cards" };
   if (settings.rounds.length === 0) return { ok: false, error: "no_rounds" };
 
   // The IDs are shuffled, so the first half is a random team in a random order.
@@ -95,7 +95,7 @@ export function startGame(
 
   // With an odd number, B is the smaller team and starts.
   const starter: Team = ids.length % 2 === 1 ? "B" : random() < 0.5 ? "A" : "B";
-  const deckWords = Object.fromEntries(words.map((word, i) => [`w${i + 1}`, word]));
+  const deckCards = Object.fromEntries(cards.map((card, i) => [`c${i + 1}`, card]));
 
   return {
     ok: true,
@@ -113,13 +113,13 @@ export function startGame(
           startedAt: null,
           step: 0,
           points: 0,
-          wordsLeft: words.length,
+          cardsLeft: cards.length,
         },
         lastTurn: null,
         scores: settings.rounds.map(() => ({ A: 0, B: 0 })),
       },
-      currentWord: null,
-      deck: { words: deckWords, order: shuffle(Object.keys(deckWords), random) },
+      currentCard: null,
+      deck: { cards: deckCards, order: shuffle(Object.keys(deckCards), random) },
     },
   };
 }

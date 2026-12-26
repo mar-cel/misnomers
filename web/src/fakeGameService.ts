@@ -5,7 +5,7 @@ import {
   gotIt,
   type PlayerId,
   skipPlayer,
-  skipWord,
+  skipCard,
   startTurn,
 } from "@misnomers/shared";
 import type { GameService } from "./gameService";
@@ -39,12 +39,12 @@ export function createFakeGame(game: Game): FakeGame {
       serverNow: () => Date.now(),
 
       watchGame: (onChange) => watch(() => onChange(game.room)),
-      watchCurrentWord: (onChange) =>
-        watch(() => onChange(playerId === game.room.turn.clueGiver ? game.currentWord : null)),
+      watchCurrentCard: (onChange) =>
+        watch(() => onChange(playerId === game.room.turn.clueGiver ? game.currentCard : null)),
 
       startTurn: () => save(startTurn(game, playerId, Date.now())),
       gotIt: (step) => save(gotIt(game, playerId, step, Date.now(), Math.random)),
-      skipWord: (step) => save(skipWord(game, playerId, step, Date.now())),
+      skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
     }),

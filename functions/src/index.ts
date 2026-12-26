@@ -4,9 +4,9 @@ import {
   type JoinResult,
   type Lobby,
   type Room,
-  submitWords as saveWords,
-  type WordEntry,
-  type WordsError,
+  submitCards as saveCards,
+  type Card,
+  type CardsError,
   withPlayers,
 } from "@misnomers/shared";
 import { initializeApp } from "firebase-admin/app";
@@ -55,30 +55,30 @@ export const joinRoom = onCall(async (request): Promise<JoinResult> => {
   return result;
 });
 
-/** Saves the caller's words and marks them done, together or not at all. */
-export const submitWords = onCall(async (request): Promise<{ ok: true } | { ok: false; error: WordsError }> => {
+/** Saves the caller's cards and marks them done, together or not at all. */
+export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: false; error: CardsError }> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
-  const { words } = request.data;
-  if (!isWordList(words)) throw new HttpsError("invalid-argument", "Expected a list of words.");
+  const { cards } = request.data;
+  if (!isCardList(cards)) throw new HttpsError("invalid-argument", "Expected a list of cards.");
 
-  let result: ReturnType<typeof saveWords> | undefined;
+  let result: ReturnType<typeof saveCards> | undefined;
   await gameRef(code).transaction((saved: Lobby | null) => {
     if (saved === null) return null;
-    result = saveWords({ ...saved, room: withPlayers(saved.room) }, playerId, words);
+    result = saveCards({ ...saved, room: withPlayers(saved.room) }, playerId, cards);
     return result.ok ? result.lobby : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
-  // The lobby holds everyone's words, so never send it back.
+  // The lobby holds everyone's cards, so never send it back.
   return result.ok ? { ok: true } : result;
 });
 
-function isWordList(value: unknown): value is WordEntry[] {
+function isCardList(value: unknown): value is Card[] {
   return (
     Array.isArray(value) &&
     value.every(
       (entry) =>
-        typeof entry?.word === "string" &&
+        typeof entry?.title === "string" &&
         (entry.description === undefined || typeof entry.description === "string"),
     )
   );

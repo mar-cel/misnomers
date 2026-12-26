@@ -1,4 +1,4 @@
-import type { GameRoom, PlayerId, WordEntry } from "@misnomers/shared";
+import type { GameRoom, PlayerId, Card } from "@misnomers/shared";
 
 /**
  * What the turn screens need from the backend, like a repository interface.
@@ -16,11 +16,11 @@ export interface GameService {
   /** Calls onChange now and after every change. Returns a function that stops watching. */
   watchGame(onChange: (room: GameRoom) => void): () => void;
   /** Like watchGame, but only the clue giver may call it, and only during their turn. */
-  watchCurrentWord(onChange: (word: WordEntry | null) => void): () => void;
+  watchCurrentCard(onChange: (card: Card | null) => void): () => void;
 
   startTurn(): Promise<void>;
   gotIt(step: number): Promise<void>;
-  skipWord(step: number): Promise<void>;
+  skipCard(step: number): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
   /** Passes over a clue giver who isn't there. */

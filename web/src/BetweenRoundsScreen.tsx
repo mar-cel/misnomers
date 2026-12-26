@@ -24,7 +24,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
         <h1>{round.name}</h1>
         <p>{round.intro}</p>
       </section>
-      <p>Same words as before, reshuffled.</p>
+      <p>Same cards as before, reshuffled.</p>
       <strong className="up-next">
         {isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}
       </strong>

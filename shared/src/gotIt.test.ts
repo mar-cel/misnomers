@@ -6,16 +6,16 @@ import { endTurn, gotIt, startTurn } from "./turn";
 const START = 1_000_000;
 const TIME_UP = START + 60_000;
 
-const playing = (wordCount = 3, changes: Partial<GameRoom> = {}) =>
-  unwrap(startTurn(newGame(wordCount, changes), "p3", START));
+const playing = (cardCount = 3, changes: Partial<GameRoom> = {}) =>
+  unwrap(startTurn(newGame(cardCount, changes), "p3", START));
 
 describe("gotIt", () => {
-  it("scores the word and shows the next one", () => {
+  it("scores the card and shows the next one", () => {
     const game = unwrap(gotIt(playing(), "p3", 0, START, noShuffle));
     expect(game.room.scores[0]).toEqual({ A: 0, B: 1 });
-    expect(game.room.turn).toMatchObject({ points: 1, step: 1, wordsLeft: 2 });
-    expect(game.currentWord?.id).toBe("w2");
-    expect(game.deck.order).toEqual(["w3"]);
+    expect(game.room.turn).toMatchObject({ points: 1, step: 1, cardsLeft: 2 });
+    expect(game.currentCard?.id).toBe("c2");
+    expect(game.deck.order).toEqual(["c3"]);
   });
 
   it("adds the point to the round being played", () => {
@@ -34,7 +34,7 @@ describe("gotIt", () => {
     expect(tap("p3", TIME_UP)).toEqual({ ok: false, error: "time_up" });
   });
 
-  it("ends the round on the last word", () => {
+  it("ends the round on the last card", () => {
     // Saving drops the empty deck, which is what the function will really see.
     const game = unwrap(gotIt(saveAndLoad(playing(1)), "p3", 0, START, noShuffle));
     expect(game.room).toMatchObject({
@@ -52,7 +52,7 @@ describe("gotIt", () => {
     expect(game).toEqual(before);
   });
 
-  it("plays a whole game, two words a turn", () => {
+  it("plays a whole game, two cards a turn", () => {
     let game = newGame(5);
     let turns = 0;
     while (game.room.screen !== "results") {
@@ -67,7 +67,7 @@ describe("gotIt", () => {
       }
     }
     const { A, B } = totalScores(game.room);
-    expect(A + B).toBe(15); // 5 words, 3 rounds
+    expect(A + B).toBe(15); // 5 cards, 3 rounds
     expect(turns).toBe(9);
   });
 });

@@ -1,4 +1,4 @@
-import { createRoom, joinRoom, submitWords, type Lobby, type Room } from "@misnomers/shared";
+import { createRoom, joinRoom, submitCards, type Lobby, type Room } from "@misnomers/shared";
 import type { RoomService } from "./roomService";
 
 const PLAYER_ID = "me";
@@ -45,15 +45,15 @@ export function createFakeRoomService(): RoomService {
       return result;
     },
 
-    async submitWords(code, words) {
-      const result = submitWords(find(code), PLAYER_ID, words);
+    async submitCards(code, cards) {
+      const result = submitCards(find(code), PLAYER_ID, cards);
       if (!result.ok) return result;
       save(result.lobby);
       return { ok: true };
     },
 
-    async myWords(code) {
-      return find(code).myWords?.[PLAYER_ID] ?? [];
+    async myCards(code) {
+      return find(code).myCards?.[PLAYER_ID] ?? [];
     },
 
     watchRoom(code, onChange) {
