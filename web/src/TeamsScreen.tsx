@@ -7,7 +7,6 @@ import { TeamCards } from "./TeamCards";
 import { useTap } from "./useTap";
 
 export function TeamsScreen({ service, room }: { service: GameService; room: GameRoom }) {
-  const { clueGiver } = room.turn;
   const { busy, error, send } = useTap();
   const shuffle = (
     <button type="button" className="round" aria-label="Shuffle teams" disabled={busy} onClick={() => void send(() => service.shuffleTeams())}>
@@ -19,8 +18,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
       <TopBar title="Teams" help="teams" extra={shuffle} />
       <TeamCards service={service} room={room} />
       {error && <p role="alert" className="error">{error}</p>}
-      {clueGiver !== service.playerId && <strong className="up-next">Waiting for {room.players[clueGiver]!.name}</strong>}
-      <StartOrWait service={service} room={room} startLabel="Start my turn" />
+      <StartOrWait service={service} room={room} startLabel="Start my turn" showWaiting />
     </main>
   );
 }

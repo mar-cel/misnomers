@@ -129,6 +129,9 @@ main p, .teams h3, thead th { overflow-wrap: anywhere; }
 .next-round h1 + p { color: var(--text); font-size: 18px; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }
+.waiting strong { min-width: 0; overflow-wrap: anywhere; }
+.waiting .link { padding: 0; }
 .up-next { margin-top: auto; text-align: center; }
 .up-next + .bottom { margin-top: 0; }
 /* Stays in view while a long list of cards scrolls behind it. */

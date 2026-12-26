@@ -55,7 +55,7 @@ it("shows the card only to the clue giver", async () => {
 
 it("lets only the next clue giver start", () => {
   open("p1");
-  expect(screen.getByText("Waiting for Player 3")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 3.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Start my turn" })).toBeNull();
 });
 
@@ -149,7 +149,7 @@ it("asks before skipping a missing player", async () => {
   await tap("Player 3 not here?");
   expect(screen.getByText(/Player 4 goes next for Team B/)).toBeTruthy();
   await tap("Skip");
-  expect(screen.getByText("Waiting for Player 4")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 4.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -236,7 +236,7 @@ it("removes a missing clue giver, and the next one is up", async () => {
   expect(screen.getByText("Remove Player 4?")).toBeTruthy();
   await tap("Remove");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Waiting for Player 5")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 5.")).toBeTruthy();
   expect(screen.queryByText("Player 4")).toBeNull();
 });
 
