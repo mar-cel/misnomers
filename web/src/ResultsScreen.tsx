@@ -9,7 +9,7 @@ export function ResultsScreen({ room }: { room: GameRoom }) {
   const low = Math.min(totals.A, totals.B);
   return (
     <main>
-      <TopBar title="Game over" />
+      <TopBar title="Game over" help="results" />
       <div className="headline results">
         <h1>{winner === "tie" ? "It's a tie" : `Team ${winner} wins`}</h1>
         <p>{high} to {low}</p>

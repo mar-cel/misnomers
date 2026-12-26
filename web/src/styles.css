@@ -23,7 +23,7 @@ h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
 p { color: #555; }
 
-.intro { display: flex; flex-direction: column; gap: 8px; padding: 84px 0 20px; }
+.intro { display: flex; flex-direction: column; gap: 8px; padding: 26px 0 20px; }
 .intro h1 { font-size: 40px; }
 
 form, .field { display: flex; flex-direction: column; gap: 14px; }
@@ -129,3 +129,28 @@ dialog[open] { display: flex; flex-direction: column; gap: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
 dialog p { color: #222; }
+
+.clue-rule { padding: 14px; border-radius: 12px; color: #222; background: #eee; }
+
+.row.end { justify-content: flex-end; }
+.count { margin-left: auto; }
+button.help { flex: none; width: 44px; min-height: 44px; border-radius: 50%; font-size: 18px; }
+
+/* The help panel slides up from the bottom. */
+dialog.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border-radius: 20px 20px 0 0;
+  overscroll-behavior: contain;
+  animation: slide-up 0.2s ease-out;
+}
+.sheet-content { display: flex; flex-direction: column; gap: 12px; padding: 10px 24px 32px; }
+.handle { width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: #bbb; }
+details { border-top: 1px solid #ccc; }
+summary { padding: 14px 0; font-weight: 600; }
+details p { padding-bottom: 10px; }
+@keyframes slide-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } }

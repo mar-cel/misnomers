@@ -1,0 +1,93 @@
+import { MIN_PLAYERS } from "@misnomers/shared";
+
+export type HelpScreen =
+  | "start" | "create" | "name" | "cards" | "lobby" | "settings"
+  | "teams" | "clue_giver" | "guessing" | "between_turns" | "between_rounds" | "results";
+
+/** The first lines of the panel, about the screen behind it. */
+export const SCREEN_HELP: Record<HelpScreen, string[]> = {
+  start: [
+    "One person creates a game and tells everyone the 4-letter code.",
+    "Everyone else types that code on their own phone and taps Join game.",
+  ],
+  create: [
+    "Your guess sets how many cards each person writes and how long turns are.",
+    "Any number of people can still join, and anyone can change the settings later.",
+  ],
+  name: ["Use a name your friends will recognise. Two people can't have the same one."],
+  cards: [
+    "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
+    "The description is optional. It helps a clue giver who doesn't know what your card means.",
+    "Everyone's cards go into one deck, and the whole group plays with it.",
+  ],
+  lobby: [
+    "People can join with the code until the game starts.",
+    `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
+    "Settings are open to everyone. Tap Change to see them.",
+  ],
+  settings: [
+    "Cards per person: more cards make a longer game.",
+    "Turn length: how long each clue giver gets.",
+    "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them.",
+  ],
+  teams: [
+    "Teams are picked at random. The numbers show who gives clues first, second and so on.",
+    "Teams take turns, and the order stays the same all game.",
+  ],
+  clue_giver: [
+    "Get your team to guess the card, following the clue rule.",
+    "Tap Got it when they guess it. Tap Skip to put it at the bottom of the deck.",
+  ],
+  guessing: [
+    "Only the clue giver's team guesses. Shout out as many guesses as you like.",
+    "The other team waits, and can listen out for the clue rule being broken.",
+  ],
+  between_turns: [
+    "The next clue giver taps Start when their team is ready.",
+    "If they've left, anyone else can skip them for this turn.",
+  ],
+  between_rounds: [
+    "All the cards go back in the deck, and the clue rule changes.",
+    "The team with fewer points starts. If it's tied, it's the team that didn't start the last round.",
+  ],
+  results: ["Each guessed card was worth 1 point. The points from every round are added up."],
+};
+
+export const HELP_TOPICS: { title: string; text: string[] }[] = [
+  {
+    title: "How the game works",
+    text: [
+      "Everyone writes a few cards. Two teams then take turns: one person gives clues, and their team guesses as many cards as they can before time runs out.",
+      "Every round uses the same cards, so remember what you hear.",
+    ],
+  },
+  {
+    title: "The rounds",
+    text: [
+      "Say anything: use any clue except the word(s) on the card.",
+      "One word: say a single word. You can repeat it.",
+      "Charades: act it out. Sound effects are fine, but no speaking.",
+      "A round ends when every card has been guessed. Your group may have changed the rounds in Settings.",
+    ],
+  },
+  {
+    title: "Turns and skips",
+    text: [
+      "A turn ends when time runs out or the last card is guessed.",
+      "Skipping is free. The card goes to the bottom of the deck, so it comes back later.",
+      "If time runs out, the card you were on goes back too.",
+    ],
+  },
+  {
+    title: "Scoring",
+    text: ["Each guessed card is 1 point for the clue giver's team. The most points after the last round wins."],
+  },
+  {
+    title: "Writing good cards",
+    text: [
+      "Pick things most of the group can guess, such as famous people, places, films or shared memories.",
+      "Think about acting it out: it has to work in Charades too.",
+      "Add a description if someone might not know it.",
+    ],
+  },
+];

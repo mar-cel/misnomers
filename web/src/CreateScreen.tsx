@@ -1,5 +1,6 @@
 import { DEFAULT_GROUP_SIZE, defaultSettings, MIN_PLAYERS } from "@misnomers/shared";
 import { useState } from "react";
+import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { Stepper } from "./Stepper";
 import { useTap } from "./useTap";
@@ -18,7 +19,10 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
   const { cardsPerPlayer, turnSeconds } = defaultSettings(groupSize);
   return (
     <main>
-      <button type="button" className="back" onClick={onBack}>← Back</button>
+      <div className="row">
+        <button type="button" className="back" onClick={onBack}>← Back</button>
+        <HelpButton screen="create" />
+      </div>
       <h1>New game</h1>
       <h2>About how many people are playing?</h2>
       <Stepper

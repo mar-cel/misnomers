@@ -12,7 +12,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
   const starter = room.roundStarter;
   return (
     <main>
-      <TopBar title={`Round ${room.round - 1} done`} />
+      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" />
       <ScoreBoard room={room} />
       <p>
         {leader(room) === "tie"

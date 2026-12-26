@@ -43,7 +43,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const disabled = locked || !card || secondsLeft === 0;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} />
+      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -65,7 +65,7 @@ function EveryoneElseView({ room, secondsLeft }: { room: GameRoom; secondsLeft: 
   const giver = room.players[room.turn.clueGiver]!;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} />
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className="headline">
         <h1>Team {giver.team} is guessing</h1>
