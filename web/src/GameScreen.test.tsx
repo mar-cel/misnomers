@@ -99,6 +99,17 @@ it("keeps reporting that time is up until a report gets through", async () => {
   expect(screen.getByText("Player 1, you're up")).toBeTruthy();
 });
 
+it("says it's the last card instead of skipping it", async () => {
+  open("p3", newGame(1));
+  await tap("Start my turn");
+  await tap("Skip");
+  expect(screen.getByRole("status").textContent).toBe("This is the last card");
+  expect(game.current().room.turn.step).toBe(0);
+  expect(isDisabled("Got it")).toBe(false);
+  await wait(2500);
+  expect(screen.getByRole("status").textContent).toBe("");
+});
+
 it("asks before skipping a missing player", async () => {
   open("p1");
   await tap("Player 3 not here?");

@@ -81,7 +81,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     title: "Turns and skips",
     text: [
       "A turn ends when time runs out or the last card is guessed.",
-      "Skipping is free. The card goes to the bottom of the deck, so it comes back later.",
+      "Skipping is free. The card goes to the bottom of the deck, so it comes back later. You can't skip the last card.",
       "If time runs out, the card you were on goes back too.",
     ],
   },
