@@ -34,7 +34,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
         {players.map(({ id, name, isYou, doneWriting }) => (
           <li key={id}>
             {doneWriting
-              ? <i className="state" role="img" aria-label="Done"><CheckIcon /></i>
+              ? <i className="state done" role="img" aria-label="Done"><CheckIcon /></i>
               : <i className="state" role="img" aria-label="Still writing"><i className="dot" /></i>}
             {isYou ? <strong>{name}</strong> : <span>{name}</span>}
             {isYou && (

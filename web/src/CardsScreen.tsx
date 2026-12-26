@@ -9,7 +9,7 @@ import {
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
-import { CrossIcon, PencilIcon } from "./Icons";
+import { CautionIcon, CrossIcon, PencilIcon } from "./Icons";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { RoomTop } from "./RoomTop";
 import { TextField } from "./TextField";
@@ -196,6 +196,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     <main>
       <RoomTop code={code} settings={settings} help="cards" onOpenSettings={onOpenSettings} />
       <h2 className="section-title">Your cards <span>{Math.min(cards.length, cardCount)} of {cardCount}</span></h2>
+      <p className="warning"><CautionIcon />Don't share with other players</p>
       {countChanged && (
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}
@@ -234,7 +235,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          <button className="primary">{editing === undefined ? "Add card" : "Save card"}</button>
+          <button className="primary">{editing === undefined ? "Create card" : "Save card"}</button>
         </form>
       )}
 

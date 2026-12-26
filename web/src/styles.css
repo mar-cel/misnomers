@@ -212,12 +212,17 @@ select {
 .list li > :is(span, strong) { flex: 1; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
 .list .state { flex: none; width: 28px; }
 .list .state .icon { width: 20px; height: 20px; margin: 0; }
-.list .dot { display: block; margin: 0 4px; }
+.list .dot { display: block; margin: 0 6px; }
+/* The list fills with mint as people finish. */
+.list .state { margin-right: 4px; }
+.list .done { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-team-b); background: var(--team-b); }
+.list .done .icon { width: 16px; height: 16px; stroke-width: 3; }
 .list :is(small, .error) { display: block; }
 .list small { color: var(--muted); }
-button.plain { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; }
+button.plain { flex: none; width: 36px; min-height: 44px; padding: 0; border: 0; color: var(--muted); background: none; }
 .plain .icon { width: 20px; height: 20px; }
-.list .plain:last-child { margin-right: -12px; } /* lines the icon up with the row's end */
+.list .plain:last-child { margin-right: -8px; }
+.list .plain + .plain { margin-left: -4px; } /* lines the icon up with the row's end */
 .extra { display: flex; flex-direction: column; gap: 8px; }
 .extra .list { color: var(--on-disabled); background: var(--disabled); }
 
