@@ -55,13 +55,19 @@ main p { overflow-wrap: anywhere; }
 .dot { flex: none; width: 12px; height: 12px; margin: 0 8px; border-radius: 50%; background: currentColor; animation: fade-dot 1.6s ease-in-out infinite alternate; }
 .team-card h2 .icon { width: 26px; height: 26px; }
 /* One line that opens. The tap area reaches into the card's own space. */
-.guessed { margin: -11px 0; }
-.guessed button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; color: inherit; background: none; font: inherit; text-align: left; }
+.opens { margin: -11px 0; }
+.opens button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; color: inherit; background: none; font: inherit; text-align: left; }
 .guessed button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guessed .icon:last-child { transition: transform 0.2s; }
-.guessed [aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+.opens button > .icon:last-child { transition: transform 0.2s; }
+.opens [aria-expanded="true"] > .icon:last-child { transform: rotate(180deg); }
 .guessed ul { display: grid; gap: 8px; margin: 0; padding: 0 0 14px 38px; list-style: none; }
 .guessed li { overflow-wrap: anywhere; }
+.players button { align-items: flex-start; padding: 11px 0; }
+.players button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.players .icon { height: 1.4em; }
+.players i .icon { display: inline-block; width: 18px; height: 18px; margin: 0 0 0 5px; vertical-align: -3px; color: var(--brand); }
+.players [aria-expanded="true"] > span { display: grid; gap: 8px; }
+.players strong { display: inline-block; min-width: 20px; margin-right: 6px; text-align: right; font-variant-numeric: tabular-nums; }
 @keyframes fade-dot { to { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 .clock {
@@ -117,7 +123,7 @@ main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
 .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }
 .waiting strong { min-width: 0; overflow-wrap: anywhere; }
 .waiting .link { padding: 0; }
-.vote-status { min-height: 48px; }
+.vote-status { flex-direction: column; min-height: 48px; }
 /* Stays in view while a long list of cards scrolls behind it. */
 .sticky {
   position: sticky;
@@ -232,6 +238,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .recap li .vote:not(:last-child) { animation: split 0.2s ease-out; }
 .recap li [role="img"].circle { animation: pop 0.2s ease-out; }
 @keyframes split { from { transform: translateX(50px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .circle, .recap li .circle, .guessed .icon:last-child { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .circle, .recap li .circle, .opens button > .icon:last-child { animation: none; transition: none; } }
 .recap li .vote[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
 .guessed-card .circle[aria-pressed="true"] { border-color: var(--on-got-it); color: var(--got-it); background: var(--on-got-it); }

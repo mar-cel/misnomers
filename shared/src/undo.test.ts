@@ -22,6 +22,7 @@ const state = ({ room, currentCard, deck }: Game) => ({
   screen: room.screen,
   round: room.round,
   scores: room.scores,
+  playerPoints: room.points,
   points: room.turn.points,
   cardsLeft: room.turn.cardsLeft,
   nextUp: room.nextUp,

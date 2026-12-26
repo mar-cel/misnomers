@@ -129,10 +129,14 @@ export function withoutCard(vetoes: GameRoom["vetoes"], cardId: string): Vetoes 
   return Object.keys(others).length > 0 ? others : null;
 }
 
+/** Whether this player has voted on every card. */
+export function hasVoted(room: GameRoom, playerId: PlayerId): boolean {
+  return Object.values(room.vetoes ?? {}).every(({ votes }) => votes[playerId]);
+}
+
 /** How many people have voted on every card. */
 export function votedCount(room: GameRoom): number {
-  const vetoes = Object.values(room.vetoes ?? {});
-  return Object.keys(room.players).filter((id) => vetoes.every(({ votes }) => votes[id])).length;
+  return Object.keys(room.players).filter((id) => hasVoted(room, id)).length;
 }
 
 /** Nobody can change a card alone, so the person who asked for the vote needs at least one more. */

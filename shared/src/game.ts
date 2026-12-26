@@ -61,6 +61,7 @@ export interface GameRoom {
   /** `cards` has every card that scored, even if it was voted out later, and skipped ones that were voted on. Gone once the next turn starts. */
   lastTurn: { clueGiver: PlayerId; points: number; cards?: PlayedCard[] | null; endedAt?: number } | null;
   scores: Record<Team, number>[]; // one entry per round
+  points?: Record<PlayerId, number> | null; // cards guessed from each clue giver, all rounds. Missing in older games.
   vetoes?: Vetoes | null; // for this turn or the last one
   lastRoundCards?: TeamCards | null; // titles, set when a round ends
 }
@@ -183,6 +184,7 @@ export function startGame(
         },
         lastTurn: null,
         scores: settings.rounds.map(() => ({ A: 0, B: 0 })),
+        points: Object.fromEntries(Object.keys(players).map((id) => [id, 0])),
       },
       currentCard: null,
       deck: { cards: deckCards, order: shuffle(Object.keys(deckCards), random) },
@@ -206,6 +208,39 @@ export function totalScores(room: GameRoom): Record<Team, number> {
     A: 0,
     B: 0,
   });
+}
+
+/** Changes this round's score, for the team and its clue giver. */
+export function changeScore(room: GameRoom, clueGiver: PlayerId, change: 1 | -1): Pick<GameRoom, "scores" | "points"> {
+  const { team } = room.players[clueGiver]!;
+  const { points } = room;
+  return {
+    scores: room.scores.map((score, i) => (i === room.round - 1 ? { ...score, [team]: score[team] + change } : score)),
+    ...(points && { points: { ...points, [clueGiver]: (points[clueGiver] ?? 0) + change } }),
+  };
+}
+
+export interface RankedPlayer {
+  id: PlayerId;
+  name: string;
+  points?: number; // missing in older games
+  isBest: boolean;
+}
+
+/** A team's players, most points first. Everyone tied for first is the best, unless nobody has a point. */
+export function rankedPlayers(room: GameRoom, team: Team): RankedPlayer[] {
+  const { points } = room;
+  const ids = battingOrder(room.players, team);
+  const pointsOf = (id: PlayerId) => points?.[id] ?? 0;
+  const most = Math.max(0, ...ids.map(pointsOf));
+  return ids
+    .sort((a, b) => pointsOf(b) - pointsOf(a))
+    .map((id) => ({
+      id,
+      name: room.players[id]!.name,
+      ...(points && { points: pointsOf(id) }),
+      isBest: most > 0 && pointsOf(id) === most,
+    }));
 }
 
 /** Who is ahead. On the results screen, that's the winner. */

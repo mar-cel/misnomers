@@ -10,7 +10,15 @@ export function slideOut(element: HTMLElement): Animation | undefined {
   return play(element, [{}, { transform: "translateY(100%)" }]);
 }
 
+export function scrollToMiddle(element: Element) {
+  element.scrollIntoView({ block: "center", behavior: wantsLessMotion() ? "auto" : "smooth" });
+}
+
+function wantsLessMotion(): boolean {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function play(element: HTMLElement, steps: Keyframe[]): Animation | undefined {
-  if (!element.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!element.animate || wantsLessMotion()) return;
   return element.animate(steps, { duration: 220, easing: "ease-out", fill: "forwards" });
 }

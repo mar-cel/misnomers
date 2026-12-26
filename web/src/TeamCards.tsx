@@ -1,8 +1,8 @@
-import { type GameRoom, leader, otherTeam, type Team, teamName, totalScores } from "@misnomers/shared";
-import { useLayoutEffect, useRef, useState } from "react";
-import { TeamIcon, Teammates } from "./GameParts";
+import { type GameRoom, isVoting, leader, otherTeam, type RankedPlayer, rankedPlayers, type Team, teamName, totalScores } from "@misnomers/shared";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { PeopleIcon, TeamIcon, Teammates } from "./GameParts";
 import type { GameService } from "./gameService";
-import { CautionIcon, CheckIcon, DownIcon, RightIcon, TrophyIcon } from "./Icons";
+import { CautionIcon, CheckIcon, CrownIcon, DownIcon, RightIcon, TrophyIcon } from "./Icons";
 import { animateHeight } from "./motion";
 import { NameTeam } from "./NameTeam";
 
@@ -25,22 +25,24 @@ export function TeamCards(props: Props) {
 function TeamCard({ service, room, team }: Props & { team: Team }) {
   const { screen } = room;
   const [listOpen, setListOpen] = useState(false);
+  const [playersOpen, setPlayersOpen] = useState(false);
   const isMine = room.players[service.playerId]!.team === team;
   const giver = room.players[room.turn.clueGiver]; // may have left after the game
   const isTurn = screen === "turn";
   const isRoundOver = screen === "between_rounds" || screen === "results";
   const hasGiver = giver?.team === team && screen !== "results";
   const cards = (isRoundOver && room.lastRoundCards?.[team]) || [];
+  const players = screen === "results" ? rankedPlayers(room, team) : [];
   return (
     <section ref={useSlidingHeight(team)} className="team-card" data-team={team} aria-label={teamName(room, team)}>
       <h2>
         {isMine && screen !== "results"
           ? <NameTeam service={service} room={room} />
           : <><TeamIcon room={room} team={team} /><span>{teamName(room, team)}</span></>}
-        {screen === "results" && leader(room) === team && <i role="img" aria-label="Won"><TrophyIcon /></i>}
+        {screen === "results" && !isVoting(room) && leader(room) === team && <i role="img" aria-label="Won"><TrophyIcon /></i>}
         {screen !== "teams" && <strong>{totalScores(room)[team]}</strong>}
       </h2>
-      {(hasGiver || screen === "teams" || cards.length > 0) && (
+      {(hasGiver || screen === "teams" || players.length > 0 || cards.length > 0) && (
         <div className="turn-info">
           {isTurn && !isMine && <p className="warning"><CautionIcon />Don't help your opponents</p>}
           {hasGiver && (
@@ -52,10 +54,44 @@ function TeamCard({ service, room, team }: Props & { team: Team }) {
             </p>
           )}
           {(hasGiver || screen === "teams") && <Teammates room={room} playerId={service.playerId} team={team} />}
+          {players.length > 0 && (
+            <Players players={players} myId={service.playerId} open={playersOpen} onToggle={() => setPlayersOpen(!playersOpen)} />
+          )}
           {cards.length > 0 && <GuessedCards cards={cards} open={listOpen} onToggle={() => setListOpen(!listOpen)} />}
         </div>
       )}
     </section>
+  );
+}
+
+interface PlayersProps {
+  players: RankedPlayer[];
+  myId: string;
+  open: boolean;
+  onToggle: () => void;
+}
+
+/** Everyone's name, best clue giver first. Opens to one name per line with their points. */
+function Players({ players, myId, open, onToggle }: PlayersProps) {
+  return (
+    <div className="opens players">
+      <button type="button" aria-expanded={open} onClick={onToggle}>
+        <PeopleIcon />
+        <span>
+          {players.map(({ id, name, points, isBest }, i) => (
+            <Fragment key={id}>
+              <span>
+                {open && points !== undefined && <strong>{points} </strong>}
+                {id === myId ? "You" : name}
+                {isBest && <i role="img" aria-label="Most points"><CrownIcon /></i>}
+                {!open && i < players.length - 1 && ","}
+              </span>{" "}
+            </Fragment>
+          ))}
+        </span>
+        <DownIcon />
+      </button>
+    </div>
   );
 }
 
@@ -68,7 +104,7 @@ interface GuessedCardsProps {
 /** One line that opens to one card per line, so the last turn's votes stay on screen. */
 function GuessedCards({ cards, open, onToggle }: GuessedCardsProps) {
   return (
-    <div className="guessed">
+    <div className="opens guessed">
       <button type="button" aria-expanded={open} aria-label={`${cards.length} guessed`} onClick={onToggle}>
         <CheckIcon /><strong>{cards.length}</strong><span>{!open && cards.join(", ")}</span><DownIcon />
       </button>

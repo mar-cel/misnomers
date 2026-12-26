@@ -41,7 +41,7 @@ export function TeamIcon({ room, team, label }: { room: GameRoom; team: Team; la
 }
 
 /** Two people. */
-function PeopleIcon(svg: SVGProps<SVGSVGElement>) {
+export function PeopleIcon(svg: SVGProps<SVGSVGElement>) {
   return (
     <svg className="team-icon" viewBox="0 0 24 24" {...svg}>
       <circle cx="9" cy="8" r="4" />

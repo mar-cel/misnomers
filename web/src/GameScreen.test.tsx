@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { defaultSettings, type Game, type GameSettings, type PlayerId, startGame } from "@misnomers/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lobby, newGame, noShuffle, unwrap } from "../../shared/src/testGame";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -184,8 +185,8 @@ it("plays every round through to the results", async () => {
     await act(() => giver.startTurn());
     await act(() => giver.gotIt(turn.step));
   }
-  expect(screen.getByRole("heading", { name: "You won" })).toBeTruthy();
-  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team A1", "Team B21card 1"]);
+  expect(screen.getByRole("heading", { name: "You won!" })).toBeTruthy();
+  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team A1Player 1, Player 2 ", "Team B2You, Player 4 1card 1"]);
   expect(screen.getByRole("img", { name: "Won" }).closest("section")!.dataset.team).toBe("B");
 });
 
@@ -201,6 +202,41 @@ it("opens a team's guessed cards, one per line", async () => {
   expect(cards()).toEqual(["card 1", "card 2"]);
   await tap("2 guessed");
   expect(cards()).toEqual([]);
+});
+
+it("lists each team's players on the results, most points first", async () => {
+  const start = newGame(1, { round: 3 });
+  open("p4", { ...start, room: { ...start.room, points: { p1: 0, p2: 0, p3: 1, p4: 2 } } });
+  await act(() => game.phone("p3").startTurn());
+  await act(() => game.phone("p3").gotIt(0));
+  const names = (team: string) => within(screen.getByRole("region", { name: team })).getByRole("button", { name: /Player|You/ });
+  const crowns = (team: string) => within(names(team)).queryAllByRole("img", { name: "Most points" }).length;
+  expect([names("Team A").textContent!.trim(), names("Team B").textContent!.trim()]).toEqual(["Player 1, Player 2", "Player 3, You"]);
+  expect([crowns("Team A"), crowns("Team B")]).toEqual([0, 2]); // Nobody has a point, and a tie.
+  await act(async () => names("Team B").click());
+  expect(names("Team B").textContent!.trim()).toBe("2 Player 3 2 You");
+});
+
+it("holds the result while a vote is open, and shows the card to vote on", async () => {
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  open("p1", newGame(1, { round: 3 }));
+  await act(() => game.phone("p3").startTurn());
+  await act(() => game.phone("p3").gotIt(0));
+  expect(screen.getByRole("heading", { name: "You lost" })).toBeTruthy();
+  await act(() => game.phone("p2").vetoCard("c1"));
+  expect(screen.getByRole("heading", { name: "Loss pending..." })).toBeTruthy();
+  expect(screen.queryByRole("img", { name: "Won" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Play again|Leave room/ })).toBeNull();
+  await tap("Vote");
+  expect(scrolled.mock.contexts[0]).toBe(screen.getByRole("list", { name: "Scored" }).querySelector("li"));
+  await tap("Thumbs up: card 1");
+  expect(screen.queryByRole("button", { name: "Vote" })).toBeNull();
+  expect(screen.getByText("Waiting for votes")).toBeTruthy();
+  await wait(20_000);
+  expect(screen.getByRole("heading", { name: "You lost" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Leave room" })).toBeTruthy();
 });
 
 it("still shows the results after a whole team has left", async () => {
@@ -404,7 +440,7 @@ it("lets the last clue giver ask for a vote on a skipped card, and hides the oth
   expect([titles("Scored"), titles("Skipped")]).toEqual([["card 1"], ["card 2", "card 3"]]);
   expect(screen.queryByRole("button", { name: "Got it: card 2" })).toBeNull();
   await tap("Thumbs up: card 2");
-  expect(screen.getByText("Waiting for votes.")).toBeTruthy();
+  expect(screen.getByText("Waiting for votes")).toBeTruthy();
   await tap("Thumbs up: card 2"); // cancels it
   expect(screen.getByText("Waiting for Player 1.")).toBeTruthy();
   await tap("Thumbs up: card 2");
@@ -437,7 +473,7 @@ it("vetoes a card during the turn, then everyone votes in the list before the ga
   await act(() => giver.gotIt(1));
   await wait(60_000);
   expect([isChosen("Thumbs down: card 1"), isChosen("Thumbs up: card 1")]).toEqual(["true", "false"]);
-  expect(screen.getByText("Waiting for votes.")).toBeTruthy();
+  expect(screen.getByText("Waiting for votes")).toBeTruthy();
   expect(screen.getByText("1 of 4")).toBeTruthy();
   expect(screen.getByRole("timer").textContent).toBe("0:20");
   expect(screen.queryByRole("button", { name: "Start my turn" })).toBeNull();
@@ -467,7 +503,7 @@ it("lets the clue giver veto their own card after the turn", async () => {
   expect(screen.queryByRole("button", { name: /Thumbs/ })).toBeNull();
   await wait(60_000);
   await tap("Thumbs down: card 1");
-  expect(screen.getByText("Waiting for votes.")).toBeTruthy();
+  expect(screen.getByText("Waiting for votes")).toBeTruthy();
   await tap("Thumbs down: card 1"); // cancels it
   expect(screen.getByText("Waiting for Player 1.")).toBeTruthy();
 });
@@ -491,7 +527,7 @@ it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list
   await act(() => giver.gotIt(0));
   await tap("Thumbs down: card 1");
   expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
-  expect(screen.getByText("Waiting for votes.")).toBeTruthy();
+  expect(screen.getByText("Waiting for votes")).toBeTruthy();
   await act(() => game.phone("p2").castVote("c1", "veto"));
   await wait(20_000);
   expect(screen.getByText(`Round ${round}`)).toBeTruthy();

@@ -1,5 +1,6 @@
 import {
   battingOrder,
+  changeScore,
   leader,
   otherTeam,
   shuffle,
@@ -50,9 +51,6 @@ export function gotIt(
   const { room, deck, currentCard } = game;
   const team = clueGiverTeam(room);
   const guessed = { ...deck.guessed, [team]: [...(deck.guessed?.[team] ?? []), currentCard!.id] };
-  const scores = room.scores.map((score, i) =>
-    i === room.round - 1 ? { ...score, [team]: score[team] + 1 } : score,
-  );
   const turn = {
     ...room.turn,
     step: room.turn.step + 1,
@@ -62,7 +60,7 @@ export function gotIt(
   };
   const isLastCard = deckOrder(game).length === 0;
   const undo = isLastCard ? undoRoundEnd(game, now) : { cardId: currentCard!.id };
-  const scored = { ...game, undo, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
+  const scored = { ...game, undo, deck: { ...deck, guessed }, room: { ...room, ...changeScore(room, playerId, 1), turn } };
 
   return { ok: true, game: isLastCard ? startVetoTimer(endRound(scored, random), now) : drawCard(scored) };
 }

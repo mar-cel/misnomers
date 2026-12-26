@@ -151,6 +151,7 @@ describe("the vote", () => {
     const game = vote(voting(), votes);
     expect(game.room.vetoes).toBeUndefined();
     expect(game.room.scores[0]).toEqual({ A: 0, B: isVetoed ? 1 : 2 });
+    expect(game.room.points).toEqual({ p1: 0, p2: 0, p3: isVetoed ? 1 : 2, p4: 0 });
     expect(lastCards(game)).toEqual([["c1", !isVetoed, isVetoed ? "veto" : "keep"], ["c2", true, undefined]]);
     expect((game.deck.order ?? []).includes("c1")).toBe(isVetoed);
     // Nobody can veto it again, and the clue giver can't overrule the group.
@@ -262,6 +263,7 @@ describe("a skipped card", () => {
     const game = vote(load(claim(over(), "c1")), votes);
     expect(isVoting(game.room)).toBe(false);
     expect(game.room.scores[0]!.B).toBe(isScored ? 2 : 1);
+    expect(game.room.points!.p3).toBe(isScored ? 2 : 1);
     expect(game.room.lastTurn!.points).toBe(isScored ? 2 : 1);
     expect(game.deck.order!.includes("c1")).toBe(!isScored);
     expect(game.room.lastTurn!.cards!.at(-1)).toEqual(
