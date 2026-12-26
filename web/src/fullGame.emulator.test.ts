@@ -63,6 +63,10 @@ it("plays a whole game, with every card guessed once in every round, then plays 
     stop();
   }
 
+  // Everyone can read which team guessed what in the last round.
+  const { A: cardsA = [], B: cardsB = [] } = room.lastRoundCards!;
+  expect([...cardsA, ...cardsB].sort()).toEqual(guessed.slice(2 * cardCount).sort());
+
   // Each player can still read back their own cards.
   expect((await phones[0]!.myCards(code)).map((card) => card.title)).toEqual(["Ana 1", "Ana 2", "Ana 3", "Ana 4"]);
 

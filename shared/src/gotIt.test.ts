@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { totalScores, type GameRoom } from "./game";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
-import { endTurn, gotIt, startTurn } from "./turn";
+import { endTurn, gotIt, skipCard, startTurn } from "./turn";
 
 const START = 1_000_000;
 const TIME_UP = START + 60_000;
@@ -45,6 +45,20 @@ describe("gotIt", () => {
     });
   });
 
+  it("shows which team guessed which cards only when the round ends", () => {
+    let game = saveAndLoad(unwrap(gotIt(playing(), "p3", 0, START, noShuffle)));
+    game = saveAndLoad(unwrap(skipCard(game, "p3", 1, START)));
+    game = saveAndLoad(unwrap(endTurn(game, "p1", TIME_UP)));
+    game = saveAndLoad(unwrap(startTurn(game, "p1", TIME_UP)));
+    expect(game.room.lastRoundCards).toBeUndefined();
+
+    game = saveAndLoad(unwrap(gotIt(game, "p1", 2, TIME_UP, noShuffle)));
+    expect(game.room.lastRoundCards).toBeUndefined();
+    game = unwrap(gotIt(game, "p1", 3, TIME_UP, noShuffle));
+    expect(game.room.lastRoundCards).toEqual({ A: ["card 2", "card 3"], B: ["card 1"] });
+    expect(game.deck.guessed).toBeUndefined();
+  });
+
   it("does not change the game passed in", () => {
     const game = playing();
     const before = structuredClone(game);
@@ -66,6 +80,12 @@ describe("gotIt", () => {
         game = saveAndLoad(unwrap(endTurn(game, "p1", TIME_UP)));
       }
     }
+    // The results show the last round's cards, matching its score.
+    const last = game.room.scores[2]!;
+    const { A: cardsA = [], B: cardsB = [] } = game.room.lastRoundCards!;
+    expect([cardsA.length, cardsB.length]).toEqual([last.A, last.B]);
+    expect(new Set([...cardsA, ...cardsB]).size).toBe(5);
+
     const { A, B } = totalScores(game.room);
     expect(A + B).toBe(15); // 5 cards, 3 rounds
     expect(turns).toBe(9);

@@ -7,6 +7,7 @@ import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
 const LOCK_MS = 1000;
+const TOAST_MS = 2500;
 
 interface Props {
   service: GameService;
@@ -23,6 +24,7 @@ export function TurnScreen({ service, room }: Props) {
 function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
   const [card, setCard] = useState<Card | null>(null);
   const [locked, setLocked] = useState(false);
+  const [lastCardTaps, setLastCardTaps] = useState(0); // above 0 while the toast shows
   const { error, send } = useTap();
 
   useEffect(() => service.watchCurrentCard(setCard), [service]);
@@ -33,6 +35,19 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
     const timer = setTimeout(() => setLocked(false), LOCK_MS);
     return () => clearTimeout(timer);
   }, [locked]);
+
+  // Another tap keeps the toast up longer.
+  useEffect(() => {
+    if (lastCardTaps === 0) return;
+    const timer = setTimeout(() => setLastCardTaps(0), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [lastCardTaps]);
+
+  function skip() {
+    // There's no other card to move to, so our function doesn't need to know.
+    if (room.turn.cardsLeft === 1) setLastCardTaps((taps) => taps + 1);
+    else tap("skipCard");
+  }
 
   function tap(action: "gotIt" | "skipCard") {
     unlockSound(); // Again, in case the page was reloaded during the turn.
@@ -52,7 +67,8 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       <ClueRule room={room} />
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
-        <button disabled={disabled} onClick={() => tap("skipCard")}>Skip</button>
+        <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
+        <button disabled={disabled} onClick={skip}>Skip</button>
         <button className="primary got-it" disabled={disabled} onClick={() => tap("gotIt")}>
           Got it
         </button>

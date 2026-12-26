@@ -30,6 +30,9 @@
 .teams h2 { font-size: 20px; }
 .teams ol { margin: 10px 0 0; padding-left: 22px; }
 .teams li { padding: 4px 0; overflow-wrap: anywhere; }
+.round-cards { margin-top: 8px; }
+.round-cards h3 { margin: 0; font-size: 16px; }
+.round-cards ul { margin: 6px 0 0; padding: 0; list-style: none; }
 
 
 .clock {
@@ -50,12 +53,38 @@
 .current-card { flex: 1; justify-content: center; text-align: center; }
 .current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
 .current-card p { font-size: 18px; overflow-wrap: anywhere; }
+/* Just above the buttons, so it never hides the card. */
+.turn .buttons { position: relative; }
+.toast {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 20px;
+  color: #fff;
+  background: #333;
+  white-space: nowrap;
+}
+.toast:empty { visibility: hidden; }
 .next-round h1 { font-size: 36px; }
 .next-round h1 + p { color: #222; font-size: 18px; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .up-next { margin-top: auto; text-align: center; }
 .up-next + .bottom { margin-top: 0; }
+/* Stays in view while a long list of cards scrolls behind it. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  margin-bottom: -24px; /* covers the page's own bottom space */
+  padding: 12px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fff;
+}
 
 .turn .buttons button { min-height: 96px; }
 .turn .buttons .got-it { flex: 2; font-size: 24px; }

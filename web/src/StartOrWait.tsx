@@ -82,7 +82,7 @@ function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
       key="skip"
       title={`Skip ${missing.name}'s turn?`}
       text={`${next.name} goes next for Team ${missing.team}. ${missing.name} stays in the order.`}
-      cancelLabel="Wait"
+      cancelLabel="Cancel"
       confirmLabel="Skip"
       onConfirm={() => service.skipPlayer(missingId)}
       onClose={onClose}

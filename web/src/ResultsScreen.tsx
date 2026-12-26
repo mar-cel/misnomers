@@ -1,7 +1,7 @@
 import { type GameRoom, leader, totalScores } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { TopBar } from "./GameParts";
+import { RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 
@@ -42,7 +42,8 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
           <tr><th scope="row">Total</th><td>{totals.A}</td><td>{totals.B}</td></tr>
         </tfoot>
       </table>
-      <div className="bottom">
+      <RoundCards room={room} round={room.round} />
+      <div className="bottom footer">
         <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>
         <button type="button" onClick={onNewGame}>New game</button>
       </div>

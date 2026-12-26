@@ -25,6 +25,9 @@ export interface Turn {
   cardsLeft: number; // includes the card being played
 }
 
+/** In the order they were guessed. The database drops empty lists, so a team can be missing. */
+export type TeamCards = Partial<Record<Team, string[]>>;
+
 /** What everyone in the room can read. */
 export interface GameRoom {
   code: string;
@@ -37,6 +40,7 @@ export interface GameRoom {
   turn: Turn;
   lastTurn: { clueGiver: PlayerId; points: number } | null;
   scores: Record<Team, number>[]; // one entry per round
+  lastRoundCards?: TeamCards; // titles, set when a round ends
 }
 
 /** The whole game, split by who can read it. Only our function sees all of it. */
@@ -46,6 +50,7 @@ export interface Game {
   deck: {
     cards: Record<string, Card>;
     order: string[]; // cards still to play this round, without the current one
+    guessed?: TeamCards; // card IDs, this round only
   };
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];
