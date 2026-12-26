@@ -25,9 +25,9 @@ export interface GameService {
   undoTap(step: number): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
-  /** Names this player's team, if they're the one picked for it. */
   /** New random teams, until the first turn starts. */
   shuffleTeams(): Promise<void>;
+  /** Names this player's team, if they're the one picked for it. */
   nameTeam(name: string): Promise<void>;
   /** Passes over a clue giver who isn't there. */
   skipPlayer(missingId: PlayerId): Promise<void>;

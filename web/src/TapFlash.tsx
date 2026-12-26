@@ -1,7 +1,7 @@
 import type { GameRoom } from "@misnomers/shared";
 import { useEffect, useRef, useState } from "react";
 
-const FLASH_MS = 2000; // long enough to read a title
+const FLASH_MS = 3000; // long enough to read a title
 
 const FLASHES = {
   got_it: { text: "Got it", className: "guessed" },

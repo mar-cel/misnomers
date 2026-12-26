@@ -133,7 +133,9 @@ it("flashes Got it or Skipped for everyone else, and names only a guessed card",
   await act(() => giver.skipCard(2));
   expect(status()).toBe("Skipped");
   await act(() => giver.gotIt(3));
-  await wait(2000);
+  await wait(2900);
+  expect(status()).toBe("Got itcard 1");
+  await wait(100);
   expect(status()).toBe("");
 });
 
