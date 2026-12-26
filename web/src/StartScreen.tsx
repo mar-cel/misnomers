@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { HelpButton } from "./HelpButton";
-import { Logo } from "./Logo";
+import { Logo, SLOGAN } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
@@ -40,7 +40,7 @@ export function StartScreen({ service, onRoomFound, onCreate }: Props) {
       <div className="row end"><HelpButton screen="start" /></div>
       <header className="intro">
         <h1><Logo /></h1>
-        <p>Write your own cards. Guess them three ways.</p>
+        <p>{SLOGAN[0]}<br />{SLOGAN[1]}</p>
       </header>
       <form onSubmit={join}>
         <TextField

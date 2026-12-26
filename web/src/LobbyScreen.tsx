@@ -2,7 +2,7 @@ import { MIN_PLAYERS, type PlayerId, type Room } from "@misnomers/shared";
 import { useState } from "react";
 import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { CheckIcon, CrossIcon, PencilIcon } from "./Icons";
+import { CheckIcon, ClockIcon, CrossIcon, PencilIcon } from "./Icons";
 import type { RoomService } from "./roomService";
 import { RoomTop } from "./RoomTop";
 
@@ -35,7 +35,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
           <li key={id}>
             {doneWriting
               ? <i className="state done" role="img" aria-label="Done"><CheckIcon /></i>
-              : <i className="state" role="img" aria-label="Still writing"><i className="dot" /></i>}
+              : <i className="state" role="img" aria-label="Still writing"><ClockIcon /></i>}
             {isYou ? <strong>{name}</strong> : <span>{name}</span>}
             {isYou && (
               <button type="button" className="plain" aria-label="Edit my cards" onClick={onEditCards}>
