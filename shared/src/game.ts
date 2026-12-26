@@ -2,6 +2,8 @@ import type { Lobby } from "./cards";
 import type { Player, PlayerId, Room } from "./room";
 
 export const MIN_PLAYERS = 4;
+export const MIN_TURN_SECONDS = 5;
+export const MAX_TURN_SECONDS = 300;
 
 export type Team = "A" | "B";
 export type RoundType = "say_anything" | "one_word" | "charades";
@@ -60,6 +62,7 @@ export type GameError =
   | "game_started"
   | "too_few_players"
   | "still_writing"
+  | "bad_turn_length"
   | "no_cards"
   | "no_rounds"
   | "wrong_screen"
@@ -79,17 +82,27 @@ export function defaultTurnSeconds(playerCount: number): number {
   return playerCount >= 12 ? 45 : 60;
 }
 
+function isTurnLength(seconds: number): boolean {
+  return Number.isInteger(seconds) && seconds >= MIN_TURN_SECONDS && seconds <= MAX_TURN_SECONDS;
+}
+
 /** Anyone in the room can start, once everyone in it has submitted their cards. */
-export function startFromLobby(lobby: Lobby, playerId: PlayerId, random: Random): GameResult {
+export function startFromLobby(
+  lobby: Lobby,
+  playerId: PlayerId,
+  random: Random,
+  turnSeconds = defaultTurnSeconds(Object.keys(lobby.room.players).length),
+): GameResult {
   const { room, myCards = {} } = lobby;
   const ids = Object.keys(room.players);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
+  if (!isTurnLength(turnSeconds)) return { ok: false, error: "bad_turn_length" };
   if (ids.some((id) => !room.players[id]!.doneWriting)) return { ok: false, error: "still_writing" };
 
   const cards = ids.flatMap((id) => myCards[id] ?? []);
-  const settings = { turnSeconds: defaultTurnSeconds(ids.length), rounds: DEFAULT_ROUNDS };
+  const settings = { turnSeconds, rounds: DEFAULT_ROUNDS };
   const result = startGame(room, cards, settings, random);
   return result.ok ? { ok: true, game: { ...result.game, myCards } } : result;
 }

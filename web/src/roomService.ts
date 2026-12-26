@@ -21,7 +21,7 @@ export interface RoomService {
   /** Calls onChange now and after every change. Returns a function that stops watching. */
   watchRoom(code: string, onChange: (room: Room | GameRoom) => void): () => void;
   /** Anyone can start. If the rules say no, this resolves and the watched room shows why. */
-  startGame(code: string): Promise<void>;
+  startGame(code: string, turnSeconds?: number): Promise<void>;
   /** The game being played in this room, once it has started. */
   openGame(code: string): GameService;
 }

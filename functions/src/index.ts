@@ -84,9 +84,15 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: 
 });
 
 /** Turns the lobby into a game. */
-export const startGame = onCall((request) =>
-  play(request, (saved, playerId) => startFromLobby(saved as Lobby, playerId, Math.random)),
-);
+export const startGame = onCall((request) => {
+  const turnSeconds: unknown = request.data?.turnSeconds ?? undefined;
+  if (turnSeconds !== undefined && typeof turnSeconds !== "number") {
+    throw new HttpsError("invalid-argument", "Expected a number of seconds.");
+  }
+  return play(request, (saved, playerId) =>
+    startFromLobby(saved as Lobby, playerId, Math.random, turnSeconds),
+  );
+});
 
 export const startTurn = onCall((request) =>
   play(request, (saved, playerId, now) => beginTurn(saved as Game, playerId, now)),

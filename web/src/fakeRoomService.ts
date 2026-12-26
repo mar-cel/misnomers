@@ -70,8 +70,8 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       return () => roomWatchers.delete(onChange);
     },
 
-    async startGame(code) {
-      const result = startFromLobby(find(code), PLAYER_ID, Math.random);
+    async startGame(code, turnSeconds) {
+      const result = startFromLobby(find(code), PLAYER_ID, Math.random, turnSeconds);
       if (!result.ok) return;
       games.set(code, createFakeGame(result.game));
       watchers.get(code)?.forEach((onChange) => onChange(result.game.room));

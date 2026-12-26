@@ -37,6 +37,8 @@ Needs Node 24 and Java 25 (for the Firebase emulators). No Firebase account need
 2. `npm run emulators` in one terminal
 3. `npm run dev` in another, then open the Network address on two phones on the same Wi-Fi
 
+To test alone, open `/debug.html`. It fills a game with fake players and lets you view the game as any of them.
+
 `npm test` runs the fast tests. `npm run test:emulators` tests our function and the database rules.
 
 ## Deploy
