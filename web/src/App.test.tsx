@@ -306,7 +306,7 @@ it("opens help about the current screen, and closes it with a swipe down", async
 it("suggests more cards when fewer people joined than guessed", async () => {
   open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
   await submitCards();
-  expect(screen.getByText(/^Only 4 people\./)).toBeTruthy();
+  expect(screen.getByText(/^Only 4 people instead of 10\./)).toBeTruthy();
   tap("Use 10 cards");
   expect(screen.getByText("All 4 people will need to write 6 more cards before the game can start.")).toBeTruthy();
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Use 10" }).at(-1)!));
@@ -317,7 +317,7 @@ it("stops suggesting when you keep the current count", async () => {
   open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
   await submitCards();
   tap("Keep 4 cards");
-  expect(screen.queryByText(/^Only 4 people\./)).toBeNull();
+  expect(screen.queryByText(/^Only 4 people instead of 10\./)).toBeNull();
   expect(screen.getByRole("button", { name: "Start game" })).toBeTruthy();
 });
 
