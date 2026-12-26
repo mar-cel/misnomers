@@ -27,6 +27,8 @@ import {
   takeSeatBack as giveSeat,
   type Card,
   type CardsRejected,
+  isSameTitle,
+  MAX_TITLE_LENGTH,
   type SettingsError,
   withPlayers,
 } from "@misnomers/shared";
@@ -34,6 +36,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
+import { describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
 
 initializeApp();
@@ -104,6 +107,10 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | CardsR
   const { cards } = request.data;
   if (!isCardList(cards)) throw new HttpsError("invalid-argument", "Expected a list of cards.");
 
+  // Before the transaction, because that can run more than once and AI is slow.
+  const duplicates = await askAboutDuplicates(code, playerId, cards);
+  if (duplicates.length > 0) return { ok: false, error: "duplicate", duplicates };
+
   let result: ReturnType<typeof saveCards> | undefined;
   await gameRef(code).transaction((saved: Lobby | null) => {
     if (saved === null) return null;
@@ -113,6 +120,35 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | CardsR
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   // The lobby holds everyone's cards, so never send it back.
   return result.ok ? { ok: true } : result;
+});
+
+/** Places in the list that AI says someone else already wrote in other words. */
+async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[]): Promise<number[]> {
+  const saved: Lobby | null = (await gameRef(code).get()).val();
+  if (!saved) return [];
+  // If the rules already say no, there's nothing to ask.
+  if (!saveCards({ ...saved, room: withPlayers(saved.room) }, playerId, cards).ok) return [];
+
+  const { [playerId]: myCards = [], ...others } = saved.myCards ?? {};
+  // Cards that were submitted before have been checked already.
+  const isNew = (card: Card) => !myCards.some((old) => isSameTitle(old.title, card.title));
+  const places = cards.flatMap((card, i) => (isNew(card) ? [i] : []));
+  const found = await findNearDuplicates(code, places.map((i) => cards[i]!), Object.values(others).flat());
+  return found.map((i) => places[i]!);
+}
+
+/** Writes a description for a card, or returns null if AI has none. */
+export const suggestDescription = onCall(async (request): Promise<string | null> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const title: unknown = request.data.title;
+  if (typeof title !== "string" || title.trim() === "" || title.length > MAX_TITLE_LENGTH) {
+    throw new HttpsError("invalid-argument", "Expected a title.");
+  }
+  // Only for people writing cards, so nobody else can spend the budget.
+  const room: Room | null = (await roomRef(code).get()).val();
+  if (room?.screen !== "lobby" || !room.players?.[playerId]) return null;
+  return (await describeCard(code, title.trim())) ?? null;
 });
 
 /** Deletes some of the caller's own cards, before the game starts. */

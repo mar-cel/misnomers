@@ -19,6 +19,8 @@ export interface RoomService {
   joinRoom(code: string, name: string): Promise<JoinResult>;
   /** Replaces this player's cards and marks them done, unless someone already wrote one of them. */
   submitCards(code: string, cards: Card[]): Promise<SubmitResult>;
+  /** A description AI wrote for this title, or null if it has none. */
+  suggestDescription(code: string, title: string): Promise<string | null>;
   /** Deletes some of this player's submitted cards. With too few left, the watched room shows them as writing. */
   deleteCards(code: string, titles: string[]): Promise<void>;
   /** Changes only the settings given. If the rules say no, this resolves and the watched room shows why. */

@@ -455,6 +455,41 @@ it("marks a card someone else already wrote, until you change it", async () => {
   expect(await screen.findByText("Marcel (you)")).toBeTruthy();
 });
 
+it("fills in a missing description, but never one you wrote or cleared", async () => {
+  service.suggestDescription = async (_code, title) => `About ${title}`;
+  await openCardsScreen();
+  type("Card 1", "Van");
+  type("Description (optional)", "Mine");
+  tap("Add card");
+  type("Card 2", "Moon");
+  tap("Add card");
+  expect(await screen.findByText("About Moon")).toBeTruthy();
+  expect(screen.getByText("Mine")).toBeTruthy();
+
+  tap("Edit Moon");
+  type("Card 2", "Mars");
+  tap("Save card");
+  expect(await screen.findByText("About Mars")).toBeTruthy(); // the old one no longer fits
+  tap("Edit Mars");
+  type("Description (optional)", "");
+  tap("Save card");
+  await act(async () => {});
+  expect(screen.queryByText("About Mars")).toBeNull();
+});
+
+it("waits for descriptions on submit, and submits without them if AI fails", async () => {
+  let finish = (_text: string) => {};
+  service.suggestDescription = (_code, title) =>
+    title === "my card 1" ? new Promise((resolve) => (finish = resolve)) : Promise.reject(new Error("offline"));
+  await openCardsScreen();
+  addCards(4);
+  expect(screen.getAllByText("Writing a description…").length).toBeGreaterThan(0);
+  tap("Submit");
+  finish("Late");
+  await screen.findByText("Marcel (you)");
+  expect((await service.myCards("FROG")).map((card) => card.description)).toEqual(["Late", undefined, undefined, undefined]);
+});
+
 it("doesn't let you add the same card twice", async () => {
   await openCardsScreen();
   addCards(1);
