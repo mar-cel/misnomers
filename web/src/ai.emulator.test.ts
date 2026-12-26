@@ -103,13 +103,18 @@ it("gives no description when AI has none, writes too much or fails", async () =
   }
 });
 
-it("asks once more when a description uses the title's words, then gives up", async () => {
+it("asks up to twice more when a description uses the title's words, then blacks them out", async () => {
   const code = await openRoom();
-  nextAnswers = [{ description: "A team of swimmers" }, { description: "Matching moves in a pool" }];
-  expect(await ana.suggestDescription(code, "Synchronized swimming")).toBe("Matching moves in a pool");
-  nextAnswers = [{ description: "Swim in sync" }, { description: "You swim" }];
-  expect(await ana.suggestDescription(code, "Synchronized swimming")).toBeNull();
-  expect(questions).toHaveLength(4);
+  const describe = () => ana.suggestDescription(code, "Synchronized swimming");
+  const bad = { description: "A team of swimmers" };
+  nextAnswers = [bad, bad, { description: "Matching moves in a pool" }];
+  expect(await describe()).toBe("Matching moves in a pool");
+  expect(questions).toHaveLength(3);
+  nextAnswers = [bad, bad, { description: "They swim in sync" }];
+  expect(await describe()).toBe("They <REDACTED> in sync");
+  expect(questions).toHaveLength(6);
+  nextAnswers = [bad, undefined, undefined]; // AI fails on the way
+  expect(await describe()).toBe("A team of <REDACTED>");
 });
 
 it("rejects a card that means the same as someone else's, and doesn't ask twice about a saved one", async () => {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { titleWordsIn } from "./titleWords";
+import { redactTitleWords, titleWordsIn } from "./titleWords";
 
 it.each([
   ["Ben's old van", "Ben's first name, plus a rusty old ride", ["ben", "old"]],
@@ -7,16 +7,29 @@ it.each([
   ["Synchronized swimming", "A team of swimmers with matched moves", ["swimmers"]],
   ["The moon landing", "Where Neil would land on the big cheese", ["land"]],
   ["Baking bread", "You bake it", ["bake"]],
-  ["Beyoncé", "BEYONCE, twice: Beyoncé", ["beyonce"]],
+  ["Go fish", "Go to the pond", ["go"]],
+  ["The Who", "Rock band, the who's who of London", ["The Who"]],
+  ["1984", "Orwell's 1984", ["1984"]],
+  ["Beyoncé", "BEYONCE, twice: Beyoncé", ["beyonce", "beyoncé"]],
 ])("finds the words of %s", (title, text, found) => {
   expect(titleWordsIn(title, text)).toEqual(found);
 });
 
 it.each([
   ["Airport sushi", "Raw fish on rice, bought right before boarding"],
-  ["Losing your keys", "You can't find what opens your door"], // small words are fine
+  ["Losing your keys", "You can't find what opens your door"], // filler words are fine
+  ["Grandma's casserole", "Your mom's mom made it"],
   ["Bigfoot", "Hairy forest legend who needs size 30 shoes"],
-  ["The Who", "The band that smashed their guitars"],
+  ["The Who", "The band that smashed their guitars, whoever they are"],
+  ["Apollo 13", "Tom Hanks had 13 problems up there"], // only words with a letter count
+  ["Salt & pepper", "Table shakers & friends"],
+  ["???", "Nobody knows"],
 ])("lets a description of %s through", (title, text) => {
   expect(titleWordsIn(title, text)).toEqual([]);
+});
+
+it("redacts only those words", () => {
+  expect(redactTitleWords("Taylor Swift", "A real swift one, on Swift's tour.")).toBe("A real <REDACTED> one, on <REDACTED>'s tour.");
+  expect(redactTitleWords("The end", "The credits roll")).toBe("The credits roll");
+  expect(redactTitleWords("The Who", "It's the who, obviously")).toBe("It's <REDACTED>, obviously");
 });
