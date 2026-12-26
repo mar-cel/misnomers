@@ -8,6 +8,7 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 export interface Lobby {
   room: Room;
   myCards?: Record<PlayerId, Card[]>; // each player can read only their own
+  pastCards?: Record<PlayerId, Card[]>[]; // one entry per finished game in this room
 }
 
 export type CardsError =

@@ -98,11 +98,18 @@ select {
   gap: 8px;
 }
 .players li {
-  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-left: 12px;
   border: 1.5px solid #999;
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+
+.players :is(span, strong) { min-width: 0; }
+.players button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: #555; background: none; font-size: 22px; }
 
 .cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .cards li {

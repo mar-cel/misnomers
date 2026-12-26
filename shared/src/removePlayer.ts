@@ -1,0 +1,52 @@
+import type { Lobby } from "./cards";
+import { battingOrder, type Game, type GameError, type GameRoom, type Team } from "./game";
+import type { PlayerId } from "./room";
+
+/** A clue giver and someone to guess. */
+export const MIN_TEAM_SIZE = 2;
+
+export type RemoveResult = { ok: true; saved: Lobby | Game } | { ok: false; error: GameError };
+
+/** Anyone can take someone out, in the lobby or between turns. */
+export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId: PlayerId): RemoveResult {
+  const { room } = saved;
+  if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
+  if (!room.players[removedId]) return { ok: false, error: "stale_tap" }; // Someone else was faster.
+
+  if (room.screen === "lobby") return { ok: true, saved: removeFromLobby(saved as Lobby, removedId) };
+  if (room.screen === "turn" || room.screen === "results") return { ok: false, error: "wrong_screen" };
+
+  const gameRoom = room as GameRoom;
+  if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
+  // Their cards stay in the deck, because they may already be scored.
+  return { ok: true, saved: { ...saved, room: removeFromGame(gameRoom, removedId) } as Game };
+}
+
+export function canRemove(room: GameRoom, removedId: PlayerId): boolean {
+  return battingOrder(room.players, room.players[removedId]!.team).length > MIN_TEAM_SIZE;
+}
+
+function removeFromLobby(lobby: Lobby, removedId: PlayerId): Lobby {
+  const { [removedId]: _player, ...players } = lobby.room.players;
+  const { [removedId]: _cards, ...myCards } = lobby.myCards ?? {};
+  return { ...lobby, room: { ...lobby.room, players }, myCards };
+}
+
+function removeFromGame(room: GameRoom, removedId: PlayerId): GameRoom {
+  const { [removedId]: removed, ...players } = room.players;
+  const team: Team = removed!.team;
+  const place = battingOrder(room.players, team).indexOf(removedId);
+  const order = battingOrder(players, team);
+
+  // nextUp is a place in the order, so it moves up when someone before it leaves.
+  const oldNext = room.nextUp[team];
+  const next = (place < oldNext ? oldNext - 1 : oldNext) % order.length;
+  const wasUp = room.turn.clueGiver === removedId;
+  return {
+    ...room,
+    players,
+    nextUp: { ...room.nextUp, [team]: next },
+    turn: wasUp ? { ...room.turn, clueGiver: order[next]! } : room.turn,
+    lastTurn: room.lastTurn?.clueGiver === removedId ? null : (room.lastTurn ?? null),
+  };
+}

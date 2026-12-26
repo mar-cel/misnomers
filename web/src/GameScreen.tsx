@@ -22,7 +22,8 @@ export function GameScreen({ service, onNewGame }: Props) {
   useTimeUpSound(service, room);
   useKeepScreenOn(room?.screen === "turn");
 
-  if (!room) return <main><p>Loading…</p></main>;
+  // Without this player, RoomScreen is about to say they were removed.
+  if (!room?.players[service.playerId]) return <main><p>Loading…</p></main>;
 
   switch (room.screen) {
     case "teams":
@@ -35,11 +36,7 @@ export function GameScreen({ service, onNewGame }: Props) {
       return <BetweenRoundsScreen service={service} room={room} />;
     case "results":
       return (
-        <ResultsScreen
-          room={room}
-          team={room.players[service.playerId]!.team}
-          onNewGame={onNewGame}
-        />
+        <ResultsScreen service={service} room={room} onNewGame={onNewGame} />
       );
   }
 }

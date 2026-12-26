@@ -9,12 +9,13 @@ import { SettingsScreen } from "./SettingsScreen";
 interface Props {
   service: RoomService;
   code: string;
-  /** Leaves a finished game. */
+  /** Leaves this room for the start screen. */
   onNewGame: () => void;
+  onJoinAgain: () => void;
 }
 
 /** Watches the room and picks the screen for this player. */
-export function RoomScreen({ service, code, onNewGame }: Props) {
+export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   const [room, setRoom] = useState<Room | GameRoom>();
   const [opened, setOpened] = useState<"cards" | "settings">(); // from the lobby
 
@@ -23,8 +24,24 @@ export function RoomScreen({ service, code, onNewGame }: Props) {
 
   if (!room) return <main><p>Loading…</p></main>;
 
+  if (!room.players[service.playerId]) {
+    return (
+      <main>
+        <h1>You're not in this game anymore</h1>
+        <p>Someone removed you from {code}.</p>
+        <div className="footer">
+          {room.screen === "lobby" && (
+            <button type="button" className="primary" onClick={onJoinAgain}>Join again</button>
+          )}
+          <button type="button" onClick={onNewGame}>Back to start</button>
+        </div>
+      </main>
+    );
+  }
+
   // Checked first, so someone still editing their cards moves on with everyone else.
   if (room.screen !== "lobby") {
+    if (opened) setOpened(undefined); // so Play again doesn't come back to it
     return <StartedGame service={service} code={code} onNewGame={onNewGame} />;
   }
   const lobby = room as Room;
@@ -80,7 +97,7 @@ function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards"
   );
 }
 
-function StartedGame({ service, code, onNewGame }: Props) {
+function StartedGame({ service, code, onNewGame }: Omit<Props, "onJoinAgain">) {
   const game = useMemo(() => service.openGame(code), [service, code]);
   return <GameScreen service={game} onNewGame={onNewGame} />;
 }

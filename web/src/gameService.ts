@@ -25,4 +25,8 @@ export interface GameService {
   endTurn(): Promise<void>;
   /** Passes over a clue giver who isn't there. */
   skipPlayer(missingId: PlayerId): Promise<void>;
+  /** Takes someone out of the game, between turns. */
+  removePlayer(removedId: PlayerId): Promise<void>;
+  /** After the results: takes everyone back to the lobby to write new cards. */
+  playAgain(): Promise<void>;
 }

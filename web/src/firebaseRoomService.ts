@@ -80,6 +80,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
     changeSettings: (code, change) => tap("changeSettings", { code, change }),
+    removePlayer: (code, removedId) => tap("removePlayer", { code, removedId }),
     startGame: (code, options) => tap("startGame", { code, ...options }),
     openGame: (code) => ({
       playerId: user.uid,
@@ -96,6 +97,8 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       skipCard: (step) => tap("skipCard", { code, step }),
       endTurn: () => tap("endTurn", { code }),
       skipPlayer: (missingId) => tap("skipPlayer", { code, missingId }),
+      removePlayer: (removedId) => tap("removePlayer", { code, removedId }),
+      playAgain: () => tap("playAgain", { code }),
     }),
   };
 }

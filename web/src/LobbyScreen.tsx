@@ -1,4 +1,4 @@
-import { MIN_PLAYERS, type Room } from "@misnomers/shared";
+import { MIN_PLAYERS, type PlayerId, type Room } from "@misnomers/shared";
 import { useState } from "react";
 import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -15,6 +15,9 @@ interface Props {
 }
 
 export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Props) {
+  const [removingId, setRemovingId] = useState<PlayerId>();
+  const removing = removingId && room.players[removingId]; // gone once they're removed
+
   // You first, then by name.
   const players = Object.entries(room.players)
     .map(([id, player]) => ({ id, ...player, isYou: id === service.playerId }))
@@ -25,7 +28,12 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
   const list = (group: typeof players) => (
     <ul className="players">
       {group.map(({ id, name, isYou }) => (
-        <li key={id}>{isYou ? <strong>{name} (you)</strong> : name}</li>
+        <li key={id}>
+          {isYou ? <strong>{name} (you)</strong> : <span>{name}</span>}
+          {!isYou && (
+            <button type="button" aria-label={`Remove ${name}`} onClick={() => setRemovingId(id)}>×</button>
+          )}
+        </li>
       ))}
     </ul>
   );
@@ -44,6 +52,9 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
         </div>
         <button type="button" className="small" onClick={onOpenSettings}>Change</button>
       </section>
+      {players.some(({ team }) => team) && (
+        <p>Same teams as last game. New people even them out.</p>
+      )}
       <div className="row">
         <h2>Done ({done.length})</h2>
         <button type="button" className="small" onClick={onEditCards}>Edit my cards</button>
@@ -54,6 +65,16 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
           <h2>Still writing ({writing.length})</h2>
           {list(writing)}
         </>
+      )}
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          text="Their cards are deleted. They can join again with the code until the game starts."
+          cancelLabel="Cancel"
+          confirmLabel="Remove"
+          onConfirm={() => service.removePlayer(room.code, removingId)}
+          onClose={() => setRemovingId(undefined)}
+        />
       )}
       <div className="footer">
         <StartGame service={service} room={room} writingCount={writing.length} />
