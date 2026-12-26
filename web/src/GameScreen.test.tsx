@@ -65,7 +65,7 @@ it("scores a Got it and shows the next card, locking both buttons for a second",
   await tap("Start my turn");
   await tap("Got it");
   expect(screen.getByText("card 2")).toBeTruthy();
-  expect(screen.getByText("1 card this turn")).toBeTruthy();
+  expect(screen.getByLabelText("1 scored")).toBeTruthy();
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([true, true]);
   await wait(1000);
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
@@ -76,7 +76,16 @@ it("skips a card without scoring", async () => {
   await tap("Start my turn");
   await tap("Skip");
   expect(screen.getByText("card 2")).toBeTruthy();
-  expect(screen.getByText("0 cards this turn")).toBeTruthy();
+  expect(screen.getByLabelText("0 scored")).toBeTruthy();
+  expect(screen.getByLabelText("1 skipped")).toBeTruthy();
+});
+
+it("shows the cards left out of all the cards between turns", async () => {
+  open("p3", newGame(4));
+  await tap("Start my turn");
+  await tap("Got it");
+  await wait(60_000);
+  expect(screen.getByLabelText("3 of 4 cards left").textContent).toBe("3/4");
 });
 
 it("counts down, then moves on by itself", async () => {
@@ -148,8 +157,8 @@ it("shows everyone else each tap, and names only a guessed card", async () => {
 it("asks before skipping a missing player", async () => {
   open("p1");
   await tap("Player 3 not here?");
-  expect(screen.getByText(/Player 4 goes next for Team B/)).toBeTruthy();
-  await tap("Skip");
+  expect(screen.getByText(/Player 4 will instead go next for Team B/)).toBeTruthy();
+  await tap("Proceed");
   expect(screen.getByText("Waiting for Player 4.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -349,7 +358,7 @@ it("takes back a tap, and tells everyone else", async () => {
   await tap("Undo Got it"); // no need to wait a second
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
   expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
-  expect(screen.getByText("0 cards this turn")).toBeTruthy();
+  expect(screen.getByLabelText("0 scored")).toBeTruthy();
   expect(isDisabled("Undo")).toBe(true);
   cleanup();
 
@@ -493,26 +502,25 @@ it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list
   expect(screen.queryByRole("button", { name: /Thumbs/ })).toBeNull();
 });
 
-it("lets the next clue giver start right away without a vote, and stops vetoes when time runs out", async () => {
+it("starts the timer only when someone asks for a vote, however long after the turn", async () => {
   open("p1");
   const giver = game.phone("p3");
   await act(() => giver.startTurn());
   await act(() => giver.gotIt(0));
   await wait(60_000);
-  expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
-  await wait(19_000);
-  expect(screen.getByRole("timer").textContent).toBe("0:01");
-  await tap("Thumbs down: card 1");
-  await wait(200);
-  expect(screen.getByRole("timer").textContent).toBe("0:20");
-  await tap("Thumbs down: card 1");
-  await wait(200);
-  expect(screen.getByRole("timer").textContent).toBe("0:01");
-  expect(screen.getByRole("button", { name: "Thumbs down: card 1" })).toBeTruthy();
-  await wait(1000);
   expect(screen.queryByRole("timer")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Thumbs down: card 1" })).toBeNull();
+  await wait(300_000);
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
+  await tap("Thumbs down: card 1");
+  expect(screen.getByRole("timer").textContent).toBe("0:20");
+  await wait(5000);
+  expect(screen.getByRole("timer").textContent).toBe("0:15");
+  await tap("Thumbs down: card 1"); // cancels it
+  expect(screen.queryByRole("timer")).toBeNull();
+  expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
+  await wait(60_000);
+  await tap("Thumbs down: card 1");
+  expect(screen.getByRole("timer").textContent).toBe("0:20");
 });
 
 /** A new game with some settings changed. */
