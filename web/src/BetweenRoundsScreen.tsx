@@ -27,7 +27,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
         <p>{round.intro}</p>
       </section>
       <p>Same cards as before, reshuffled.</p>
-      <div className="footer">
+      <div className="sticky">
         <div className="up-next">
           <strong>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</strong>
           <Guessers room={room} playerId={service.playerId} />
