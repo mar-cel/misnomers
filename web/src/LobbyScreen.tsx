@@ -1,8 +1,10 @@
 import { MIN_PLAYERS, type Room } from "@misnomers/shared";
 import { useState } from "react";
+import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
+import { ShareButton } from "./ShareButton";
 import { settingsText } from "./settingsText";
 
 interface Props {
@@ -34,6 +36,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
         <h1 className="room-code">{room.code}</h1>
         <HelpButton screen="lobby" />
       </div>
+      <div className="share"><ShareButton code={room.code} /></div>
       <section className="card row">
         <div>
           <h2>Settings</h2>
@@ -76,6 +79,7 @@ function StartGame({ service, room, writingCount }: StartGameProps) {
 
   return (
     <>
+      <CardCountSuggestion service={service} room={room} />
       <p>Everyone here is done. Anyone can start.</p>
       <button type="button" className="primary" onClick={() => setConfirming(true)}>Start game</button>
       {confirming && (

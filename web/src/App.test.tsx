@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { type Room } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { createFakeRoomService } from "./fakeRoomService";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
@@ -296,4 +296,43 @@ it("opens help about the current screen, and closes it with a swipe down", async
   expect(screen.queryByRole("dialog")).toBeTruthy();
   swipe(300, 400);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("suggests more cards when fewer people joined than guessed", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  await submitCards();
+  expect(screen.getByText("Only 4 people joined.")).toBeTruthy();
+  tap("Use 10");
+  expect(screen.getByText("All 4 people will need to write 6 more cards before the game can start.")).toBeTruthy();
+  await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Use 10" }).at(-1)!));
+  expect(await screen.findByText("4 of 10")).toBeTruthy();
+});
+
+it("stops suggesting when you keep the current count", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  await submitCards();
+  tap("Keep 4");
+  expect(screen.queryByText("Only 4 people joined.")).toBeNull();
+  expect(screen.getByRole("button", { name: "Start game" })).toBeTruthy();
+});
+
+it("shares a link to the room, or copies it where there's no share sheet", async () => {
+  await submitCards();
+  const url = `${location.origin}/#FROG`;
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await save("Share link");
+  expect(writeText).toHaveBeenCalledWith(url);
+  expect(screen.getByText("Link copied.")).toBeTruthy();
+
+  const share = vi.fn(async () => {});
+  Object.defineProperty(navigator, "share", { value: share, configurable: true });
+  await save("Share link");
+  expect(share).toHaveBeenCalledWith(expect.objectContaining({ url }));
+  Reflect.deleteProperty(navigator, "share");
+
+  writeText.mockRejectedValueOnce(new Error("not allowed"));
+  await save("Share link");
+  expect(screen.getByText(url)).toBeTruthy();
+  Reflect.deleteProperty(navigator, "clipboard");
 });

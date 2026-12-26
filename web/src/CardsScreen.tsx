@@ -8,6 +8,7 @@ import {
 import { type FormEvent, useId, useRef, useState } from "react";
 import { HelpButton } from "./HelpButton";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
+import { ShareButton } from "./ShareButton";
 import { TextField } from "./TextField";
 
 const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count">, string> = {
@@ -86,6 +87,7 @@ export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted 
         <HelpButton screen="cards" />
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
+      <div className="share"><ShareButton code={code} /></div>
       {countChanged && (
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}
