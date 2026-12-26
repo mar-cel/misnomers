@@ -14,6 +14,7 @@ let service: RoomService;
 
 function open(players?: Room["players"]) {
   cleanup();
+  localStorage.clear();
   history.replaceState(null, "", "/");
   service = createFakeRoomService(players);
   render(<App service={service} />);
@@ -409,4 +410,26 @@ it("tells someone they were removed, and lets them join again", async () => {
   expect(screen.getByText("You're not in this game anymore")).toBeTruthy();
   tap("Join again");
   expect(await screen.findByLabelText("Your name")).toBeTruthy();
+});
+
+it("opens settings while you're writing, and keeps your cards", async () => {
+  await openCardsScreen();
+  addCards(2);
+  type("Card 3", "half a card");
+  tap("Change");
+  await save("Lower: Cards per person");
+  tap("Done");
+  expect(await screen.findByText("2 of 3")).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>("Card 3").value).toBe("half a card");
+});
+
+it("keeps unsubmitted cards after a refresh, but not for the next game", async () => {
+  await openCardsScreen();
+  addCards(3);
+  refresh();
+  expect(await screen.findByText("3 of 4")).toBeTruthy();
+  type("Card 4", "last");
+  tap("Add card");
+  await save("Submit");
+  expect(localStorage).toHaveLength(0);
 });

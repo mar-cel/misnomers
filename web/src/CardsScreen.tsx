@@ -4,10 +4,13 @@ import {
   MAX_TITLE_LENGTH,
   type Card,
   type CardsError,
+  type GameSettings,
 } from "@misnomers/shared";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { HelpButton } from "./HelpButton";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
+import { settingsText } from "./settingsText";
 import { ShareButtons } from "./ShareButtons";
 import { TextField } from "./TextField";
 
@@ -22,23 +25,29 @@ const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count">, string> = {
 interface Props {
   service: RoomService;
   code: string;
-  cardCount: number;
+  settings: GameSettings;
   savedCards: Card[];
+  onOpenSettings: () => void;
   onSubmitted: () => void;
 }
 
 /** Cards stay on this phone until the player submits them all. */
-export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted }: Props) {
+export function CardsScreen({ service, code, settings, savedCards, onOpenSettings, onSubmitted }: Props) {
+  const cardCount = settings.cardsPerPlayer;
+  const [draft] = useState(() => loadDraft(code));
   const [firstCount] = useState(cardCount);
-  const [cards, setCards] = useState(savedCards);
-  const [editing, setEditing] = useState<number>(); // which card is in the form, if not a new one
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [cards, setCards] = useState(draft?.cards ?? savedCards);
+  const [editing, setEditing] = useState(draft?.editing); // which card is in the form, if not a new one
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
   const [titleError, setTitleError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
+
+  // Saved on every change, so Settings, a refresh or a lost connection never costs anyone their cards.
+  useEffect(() => saveDraft(code, { cards, title, description, editing }), [code, cards, title, description, editing]);
 
   const missing = cardCount - cards.length;
   const needsMore = savedCards.length > 0 && savedCards.length < cardCount;
@@ -70,7 +79,10 @@ export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted 
     try {
       const result = await service.submitCards(code, cards.slice(0, cardCount));
       // Stays busy, because the room update replaces this screen.
-      if (result.ok) return onSubmitted();
+      if (result.ok) {
+        clearDraft(code);
+        return onSubmitted();
+      }
       // The count can change just before this tap. The notice above already says so.
       if (result.error !== "wrong_card_count") setSubmitError(ERROR_TEXT[result.error]);
     } catch {
@@ -88,6 +100,13 @@ export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted 
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
       <ShareButtons code={code} />
+      <section className="card row">
+        <div>
+          <h2>Settings</h2>
+          <p>{settingsText(settings)}</p>
+        </div>
+        <button type="button" className="small" onClick={onOpenSettings}>Change</button>
+      </section>
       {countChanged && (
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}

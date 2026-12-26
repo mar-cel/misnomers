@@ -43,7 +43,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
   return (
     <main>
       <div className="row">
-        <button type="button" className="back" onClick={onClose}>← Lobby</button>
+        <button type="button" className="back" onClick={onClose}>← Back</button>
         <HelpButton screen="settings" />
       </div>
       <h1>Settings</h1>
