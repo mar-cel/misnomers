@@ -171,9 +171,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 /* What the clue giver just tapped, for everyone else. It has its own space at the bottom, so nothing moves. */
 .tap-toast { position: sticky; z-index: 2; bottom: 16px; display: flex; flex-direction: column; justify-content: flex-end; min-height: 56px; margin: auto -8px 0; pointer-events: none; }
 .tap-toast button { pointer-events: auto; }
-.guessed-card, .tap-icon { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
-@keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
-@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon { animation: none; } }
 /* Keeps the page from growing while the toast is still below the edge. */
 .turn { overflow: clip; }
 .tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }

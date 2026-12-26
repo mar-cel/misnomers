@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { GameRoom, Room } from "@misnomers/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { newGame } from "../../shared/src/testGame";
 import { App } from "./App";
@@ -267,7 +267,7 @@ it("asks before raising the card count, then has you add the missing card", asyn
   expect(screen.queryByRole("dialog")).toBeNull();
   tap("Done");
   expect(await screen.findByText("4 of 5")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("Everyone now writes 5 cards");
+  expect(screen.getByText(/^Everyone now writes/, { selector: "[role=status]" }).textContent).toContain("Everyone now writes 5 cards");
   type("Card 5", "one more");
   tap("Create card");
   tap("Submit");
@@ -328,7 +328,7 @@ it("copies a link to the room, or shows it where copying isn't allowed", async (
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   await save("Copy link");
   expect(writeText).toHaveBeenCalledWith(url);
-  expect(screen.getByText("Link copied.")).toBeTruthy();
+  expect(screen.getByText("Link copied")).toBeTruthy();
 
   writeText.mockRejectedValueOnce(new Error("not allowed"));
   await save("Copy link");
@@ -343,6 +343,23 @@ it("shows a QR code for the room", async () => {
   expect(screen.getByTitle(`QR code for ${location.origin}/#FROG`)).toBeTruthy();
   tap("Close");
   expect(screen.queryByText("Scan to join FROG")).toBeNull();
+});
+
+it("copies the link from the QR code pop-up", async () => {
+  await submitCards();
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  tap("QR code");
+  const popUp = within(screen.getByRole("dialog"));
+  const copy = () => act(async () => void fireEvent.click(popUp.getByRole("button", { name: "Copy link" })));
+  await copy();
+  expect(writeText).toHaveBeenCalledWith(`${location.origin}/#FROG`);
+  expect(popUp.getByText("Link copied")).toBeTruthy();
+
+  writeText.mockRejectedValueOnce(new Error("not allowed"));
+  await copy();
+  expect(popUp.getByText(/^Couldn't copy/)).toBeTruthy();
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 it("leaves the room after a finished game, once you confirm", async () => {

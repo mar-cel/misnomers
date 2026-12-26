@@ -1,22 +1,15 @@
 import { useState } from "react";
+import { CopiedToast } from "./CopiedToast";
 import { LinkIcon, QrIcon } from "./Icons";
 import { QrDialog } from "./QrDialog";
+import { useCopyLink } from "./useCopyLink";
 
 /** The room's code, with two ways to invite: a link to paste, and a QR code for people nearby. */
 export function RoomCode({ code }: { code: string }) {
-  const [message, setMessage] = useState<string>();
   const [showQr, setShowQr] = useState(false);
   // The address the game was opened on, so it also works on another domain.
   const url = `${location.origin}/#${code}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setMessage("Link copied.");
-    } catch {
-      setMessage(url); // Can't copy here, so show it instead.
-    }
-  }
+  const { copies, failed, copy } = useCopyLink(url);
 
   return (
     <div className="room">
@@ -25,7 +18,9 @@ export function RoomCode({ code }: { code: string }) {
         <button type="button" className="round small" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
         <button type="button" className="round small" aria-label="QR code" onClick={() => setShowQr(true)}><QrIcon /></button>
       </div>
-      {message && <p role="status" className="share-message">{message}</p>}
+      {/* Where copying isn't allowed, show the link instead. */}
+      {failed && <p role="status" className="share-message">{url}</p>}
+      <CopiedToast copies={copies} />
       {showQr && <QrDialog code={code} url={url} onClose={() => setShowQr(false)} />}
     </div>
   );
