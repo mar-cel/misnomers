@@ -1,6 +1,7 @@
 import type { Lobby } from "./cards";
 import type { Game } from "./game";
 import type { PlayerId } from "./room";
+import { withoutUndo } from "./undo";
 
 /**
  * Gives a player's place to their new ID, after their phone lost its sign-in.
@@ -20,11 +21,14 @@ export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, 
     turn: { ...room.turn, clueGiver: rename(room.turn.clueGiver) },
     lastTurn: room.lastTurn ? { ...room.lastTurn, clueGiver: rename(room.lastTurn.clueGiver) } : null,
   };
-  return {
+  const moved = {
     ...saved,
     room: { ...room, players: renameKeys(room.players), ...inGame },
     seatKeys: renameKeys(saved.seatKeys!),
     ...(saved.myCards && { myCards: renameKeys(saved.myCards) }),
     ...(saved.pastCards && { pastCards: saved.pastCards.map(renameKeys) }),
   } as T;
+  // A saved round end still has the old ID.
+  const { undo } = saved as Game;
+  return undo?.roundEnd ? (withoutUndo(moved as Game) as T) : moved;
 }

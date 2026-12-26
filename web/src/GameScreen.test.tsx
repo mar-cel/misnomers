@@ -277,3 +277,37 @@ it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn en
   }
   expect(vibrate).toHaveBeenCalledTimes(2);
 });
+
+it("takes back a tap, and tells everyone else", async () => {
+  open("p3", newGame(2));
+  expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+  await tap("Start my turn");
+  expect(isDisabled("Undo")).toBe(true);
+  await tap("Got it");
+  await wait(1000);
+  await tap("Undo Got it");
+  expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
+  expect(screen.getByText("0 this turn")).toBeTruthy();
+  expect(isDisabled("Undo")).toBe(true);
+  cleanup();
+
+  render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
+  const giver = game.phone("p3");
+  const step = () => game.current().room.turn.step;
+  await act(() => giver.skipCard(step()));
+  await act(() => giver.undoTap(step()));
+  expect(screen.getByRole("status").textContent).toBe("Undone");
+});
+
+it("lets the clue giver undo a last card that ended the round", async () => {
+  open("p3", newGame(1));
+  await tap("Start my turn");
+  await tap("Got it");
+  expect(screen.getByText("Round 1 done")).toBeTruthy();
+  await tap("Undo last Got it");
+  expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
+  await tap("Got it");
+  cleanup();
+  render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
+  expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+});

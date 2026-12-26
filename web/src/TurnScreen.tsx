@@ -1,4 +1,4 @@
-import type { Card, GameRoom } from "@misnomers/shared";
+import { canUndo, type Card, type GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { cardsLeft, ClueRule, Guessers, myTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
@@ -50,7 +50,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
     else tap("skipCard");
   }
 
-  function tap(action: "gotIt" | "skipCard") {
+  function tap(action: "gotIt" | "skipCard" | "undoTap") {
     setLocked(true);
     void send(() => service[action](room.turn.step));
   }
@@ -73,6 +73,13 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
           Got it
         </button>
       </div>
+      <button
+        className="undo"
+        disabled={disabled || !canUndo(room, service.playerId)}
+        onClick={() => tap("undoTap")}
+      >
+        Undo{room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}
+      </button>
     </main>
   );
 }

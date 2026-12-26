@@ -21,6 +21,8 @@ export interface GameService {
   startTurn(): Promise<void>;
   gotIt(step: number): Promise<void>;
   skipCard(step: number): Promise<void>;
+  /** Takes back the last Got it or Skip, even if it ended the round. */
+  undoTap(step: number): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
   /** Names this player's team, if they're the one picked for it. */

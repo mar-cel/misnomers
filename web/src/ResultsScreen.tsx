@@ -4,6 +4,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { myTeam, RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
+import { UndoLastCard } from "./UndoLastCard";
 
 interface Props {
   service: GameService;
@@ -47,6 +48,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
       </table>
       <RoundCards room={room} round={room.round} />
       <div className="bottom sticky">
+        <UndoLastCard service={service} room={room} />
         <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>
         <button type="button" onClick={onNewGame}>New game</button>
       </div>

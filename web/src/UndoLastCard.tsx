@@ -1,0 +1,17 @@
+import { canUndo, type GameRoom } from "@misnomers/shared";
+import type { GameService } from "./gameService";
+import { useTap } from "./useTap";
+
+/** After the last card ended the round, the clue giver can say it was a mistake. */
+export function UndoLastCard({ service, room }: { service: GameService; room: GameRoom }) {
+  const { busy, error, send } = useTap();
+  if (!canUndo(room, service.playerId)) return null;
+  return (
+    <>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button type="button" disabled={busy} onClick={() => void send(() => service.undoTap(room.turn.step))}>
+        Undo last Got it
+      </button>
+    </>
+  );
+}

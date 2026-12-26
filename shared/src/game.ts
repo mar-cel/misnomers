@@ -1,6 +1,7 @@
 import type { Lobby } from "./cards";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
+import type { Undo } from "./undo";
 
 export const MIN_PLAYERS = 4;
 export const DEBUG_TURN_SECONDS = 5;
@@ -23,6 +24,7 @@ export interface Turn {
   step: number; // goes up with every Got it and Skip, for the whole game
   points: number;
   cardsLeft: number; // includes the card being played
+  lastTap?: "got_it" | "skip" | "undo" | null; // so other phones can show it, and for undo
 }
 
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
@@ -56,6 +58,7 @@ export interface Game {
     order: string[]; // cards still to play this round, without the current one
     guessed?: TeamCards; // card IDs, this round only
   };
+  undo?: Undo | null;
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];
   seatKeys?: Lobby["seatKeys"];
