@@ -9,6 +9,7 @@ import type { RoomService } from "./roomService";
 // Stands in for Claude. The npm script gives our function this address.
 let server: Server;
 let answer: unknown;
+let nextAnswers: unknown[] = []; // used first, one per question
 let questions: string[];
 let ana: RoomService;
 let ben: RoomService;
@@ -19,6 +20,7 @@ beforeAll(async () => {
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
       questions.push(JSON.parse(body).messages[0].content);
+      if (nextAnswers.length > 0) answer = nextAnswers.shift();
       response.writeHead(answer ? 200 : 500, { "Content-Type": "application/json" });
       response.end(
         JSON.stringify({
@@ -99,6 +101,15 @@ it("gives no description when AI has none, writes too much or fails", async () =
   for (answer of [{ description: "" }, { description: "x".repeat(201) }, undefined]) {
     expect(await ana.suggestDescription(code, "Mars")).toBeNull();
   }
+});
+
+it("asks once more when a description uses the title's words, then gives up", async () => {
+  const code = await openRoom();
+  nextAnswers = [{ description: "A team of swimmers" }, { description: "Matching moves in a pool" }];
+  expect(await ana.suggestDescription(code, "Synchronized swimming")).toBe("Matching moves in a pool");
+  nextAnswers = [{ description: "Swim in sync" }, { description: "You swim" }];
+  expect(await ana.suggestDescription(code, "Synchronized swimming")).toBeNull();
+  expect(questions).toHaveLength(4);
 });
 
 it("rejects a card that means the same as someone else's, and doesn't ask twice about a saved one", async () => {
