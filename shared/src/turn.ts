@@ -35,13 +35,14 @@ export function gotIt(
   const error = checkTap(game, playerId, step, now);
   if (error) return { ok: false, error };
 
-  const { room } = game;
+  const { room, deck, currentCard } = game;
   const team = clueGiverTeam(room);
+  const guessed = { ...deck.guessed, [team]: [...(deck.guessed?.[team] ?? []), currentCard!.id] };
   const scores = room.scores.map((score, i) =>
     i === room.round - 1 ? { ...score, [team]: score[team] + 1 } : score,
   );
   const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1 };
-  const scored = { ...game, room: { ...room, scores, turn } };
+  const scored = { ...game, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
 
   const isLastCard = deckOrder(game).length === 0;
   return { ok: true, game: isLastCard ? endRound(scored, random) : drawCard(scored) };
@@ -101,15 +102,20 @@ function checkTap(game: Game, playerId: PlayerId, step: number, now: number): Ga
 
 /** Every card is guessed: go to the results, or reshuffle all the cards for the next round. */
 export function endRound(game: Game, random: Random): Game {
-  const room = finishTurn(game.room);
+  const { guessed = {}, ...deck } = game.deck;
+  const titles = (team: Team) => (guessed[team] ?? []).map((id) => deck.cards[id]!.title);
+  // Safe to show now: every card has been played.
+  const lastRoundCards = { A: titles("A"), B: titles("B") };
+  const room = { ...finishTurn(game.room), lastRoundCards };
   if (room.round === room.settings.rounds.length) {
-    return { ...game, currentCard: null, room: { ...room, screen: "results", turn: { ...room.turn, cardsLeft: 0 } } };
+    const results: GameRoom = { ...room, screen: "results", turn: { ...room.turn, cardsLeft: 0 } };
+    return { ...game, currentCard: null, deck, room: results };
   }
 
   // Fewer points starts. If tied, it's the team that didn't start this round.
   const ahead = leader(room);
   const starter = otherTeam(ahead === "tie" ? room.roundStarter : ahead);
-  const order = shuffle(Object.keys(game.deck.cards), random);
+  const order = shuffle(Object.keys(deck.cards), random);
   const next: GameRoom = {
     ...room,
     screen: "between_rounds",
@@ -117,7 +123,7 @@ export function endRound(game: Game, random: Random): Game {
     roundStarter: starter,
     turn: { ...room.turn, cardsLeft: order.length },
   };
-  return { ...game, currentCard: null, deck: { ...game.deck, order }, room: upNext(next, starter) };
+  return { ...game, currentCard: null, deck: { ...deck, order }, room: upNext(next, starter) };
 }
 
 /** Moves the top card of the deck to the clue giver. */

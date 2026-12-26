@@ -120,6 +120,9 @@ it("plays every round through to the results", async () => {
   await tap("Start my turn");
   await tap("Got it");
   expect(screen.getByText("Round 1 done")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Cards guessed in round 1" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Team A's cards" }).textContent).toBe("Team ANone");
+  expect(screen.getByRole("region", { name: "Team B's cards" }).textContent).toBe("Team Bcard 1");
   expect(screen.getByText("Team A has fewer points, so they start.")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "One word" })).toBeTruthy();
 
@@ -131,6 +134,7 @@ it("plays every round through to the results", async () => {
   }
   expect(screen.getByText("Team B wins")).toBeTruthy();
   expect(screen.getByText("2 to 1")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Cards guessed in round 3" })).toBeTruthy();
 });
 
 it("says when a tap can't connect, then lets you try again", async () => {

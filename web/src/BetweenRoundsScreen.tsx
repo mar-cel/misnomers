@@ -1,5 +1,5 @@
 import { type GameRoom, leader } from "@misnomers/shared";
-import { Guessers, ScoreBoard, TopBar } from "./GameParts";
+import { Guessers, RoundCards, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
@@ -15,6 +15,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
     <main>
       <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={team} />
       <ScoreBoard room={room} team={team} />
+      <RoundCards room={room} round={room.round - 1} />
       <p>
         {leader(room) === "tie"
           ? `It's tied. Team ${starter} didn't start the last round, so they start.`
@@ -26,11 +27,13 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
         <p>{round.intro}</p>
       </section>
       <p>Same cards as before, reshuffled.</p>
-      <div className="up-next">
-        <strong>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</strong>
-        <Guessers room={room} playerId={service.playerId} />
+      <div className="footer">
+        <div className="up-next">
+          <strong>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</strong>
+          <Guessers room={room} playerId={service.playerId} />
+        </div>
+        <StartOrWait service={service} room={room} startLabel={`Start round ${room.round}`} />
       </div>
-      <StartOrWait service={service} room={room} startLabel={`Start round ${room.round}`} />
     </main>
   );
 }

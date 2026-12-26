@@ -54,6 +54,29 @@ export function ScoreBoard({ room, team }: { room: GameRoom; team: Team }) {
   );
 }
 
+/** Which cards each team guessed in the round that just ended. */
+export function RoundCards({ room, round }: { room: GameRoom; round: number }) {
+  const cards = room.lastRoundCards;
+  if (!cards) return null; // The game started before we kept these.
+  return (
+    <section>
+      <h2>Cards guessed in round {round}</h2>
+      <div className="teams round-cards">
+        {(["A", "B"] as const).map((team) => (
+          <section key={team} aria-label={`Team ${team}'s cards`}>
+            <h3>Team {team}</h3>
+            {cards[team]?.length ? (
+              <ul>{cards[team].map((title, i) => <li key={i}>{title}</li>)}</ul>
+            ) : (
+              <p>None</p>
+            )}
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function ClueRule({ room }: { room: GameRoom }) {
   return <p className="clue-rule"><strong>Clue rule:</strong> {clueRule(room)}</p>;
 }
