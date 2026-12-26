@@ -55,8 +55,11 @@ export function AnimalIcon({ animal, ...svg }: { animal: Animal } & SVGProps<SVG
 }
 
 export function cardsLeft(room: GameRoom): string {
-  const count = room.turn.cardsLeft;
-  return `${count} ${count === 1 ? "card" : "cards"} left`;
+  return `${countCards(room.turn.cardsLeft)} left`;
+}
+
+export function countCards(count: number): string {
+  return `${count} ${count === 1 ? "card" : "cards"}`;
 }
 
 /** A team in clue order, without the current or next clue giver. */
