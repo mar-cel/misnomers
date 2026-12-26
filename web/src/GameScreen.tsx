@@ -7,6 +7,7 @@ import { ResultsScreen } from "./ResultsScreen";
 import { TeamsScreen } from "./TeamsScreen";
 import { playTimeUp } from "./timeUpSound";
 import { TurnScreen } from "./TurnScreen";
+import { useKeepScreenOn } from "./useKeepScreenOn";
 import "./game.css";
 
 /** Everything after the lobby. The room says which screen to show. */
@@ -14,6 +15,7 @@ export function GameScreen({ service }: { service: GameService }) {
   const [room, setRoom] = useState<GameRoom>();
   useEffect(() => service.watchGame(setRoom), [service]);
   useTimeUpSound(service, room);
+  useKeepScreenOn(room?.screen === "turn");
 
   if (!room) return <main><p>Loading…</p></main>;
 
