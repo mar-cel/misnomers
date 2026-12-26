@@ -1,5 +1,6 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
+import { CopiedToast } from "./CopiedToast";
 import { LinkIcon } from "./Icons";
 import { useCopyLink } from "./useCopyLink";
 
@@ -13,7 +14,7 @@ interface Props {
 export function QrDialog({ code, url, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
-  const { copied, copy } = useCopyLink(url);
+  const { copies, failed, copy } = useCopyLink(url);
 
   return (
     <dialog ref={dialog} className="qr" aria-label="QR code" onClose={onClose}>
@@ -24,10 +25,9 @@ export function QrDialog({ code, url, onClose }: Props) {
         <button type="button" className="round small" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
         <p>{url.replace(/^https?:\/\//, "")}</p>
       </div>
-      {copied !== undefined && (
-        <p role="status">{copied ? "Link copied." : "Couldn't copy. Press and hold the address instead."}</p>
-      )}
+      {failed && <p role="status">Couldn't copy. Press and hold the address instead.</p>}
       <button type="button" className="primary" onClick={onClose}>Close</button>
+      <CopiedToast copies={copies} />
     </dialog>
   );
 }

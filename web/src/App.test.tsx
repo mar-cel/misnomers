@@ -328,7 +328,7 @@ it("copies a link to the room, or shows it where copying isn't allowed", async (
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   await save("Copy link");
   expect(writeText).toHaveBeenCalledWith(url);
-  expect(screen.getByText("Link copied.")).toBeTruthy();
+  expect(screen.getByText("Link copied")).toBeTruthy();
 
   writeText.mockRejectedValueOnce(new Error("not allowed"));
   await save("Copy link");
@@ -354,7 +354,7 @@ it("copies the link from the QR code pop-up", async () => {
   const copy = () => act(async () => void fireEvent.click(popUp.getByRole("button", { name: "Copy link" })));
   await copy();
   expect(writeText).toHaveBeenCalledWith(`${location.origin}/#FROG`);
-  expect(popUp.getByText("Link copied.")).toBeTruthy();
+  expect(popUp.getByText("Link copied")).toBeTruthy();
 
   writeText.mockRejectedValueOnce(new Error("not allowed"));
   await copy();
