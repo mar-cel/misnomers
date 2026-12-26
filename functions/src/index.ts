@@ -49,11 +49,9 @@ import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
-import { onSchedule } from "firebase-functions/scheduler";
 import { describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
 import { newGameId, trySaveHistory } from "./history";
-import { closeOldRooms } from "./oldRooms";
 
 initializeApp();
 setGlobalOptions({ maxInstances: 10 }); // Caps the bill if something goes wrong.
@@ -348,9 +346,6 @@ export const removePlayer = onCall(async (request): Promise<TapResult> => {
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result.ok ? { ok: true } : result;
 });
-
-/** Frees the codes of rooms nobody uses anymore. Like a periodic WorkManager job, but on the server. */
-export const cleanUpRooms = onSchedule("every 1 hours", () => closeOldRooms(Date.now()));
 
 type TapResult = { ok: true } | { ok: false; error: GameError };
 
