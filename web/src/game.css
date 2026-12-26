@@ -189,9 +189,14 @@ tfoot td { font-weight: 700; }
   .headline { padding: 14px 0; }
 }
 
-/* What the clue giver just tapped, for everyone else. Lies over the top bar for a few seconds. */
-.tap-toast { position: fixed; z-index: 2; top: 8px; left: 50%; width: calc(100% - 32px); max-width: 448px; transform: translateX(-50%); pointer-events: none; }
+/* What the clue giver just tapped, for everyone else. It has its own space at the bottom, so nothing moves. */
+.tap-toast { position: sticky; z-index: 2; bottom: 16px; display: flex; flex-direction: column; justify-content: flex-end; min-height: 56px; margin: auto -8px 0; pointer-events: none; }
 .tap-toast button { pointer-events: auto; }
+.guessed-card, .tap-icon { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
+@keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
+@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon { animation: none; } }
+/* Keeps the page from growing while the toast is still below the edge. */
+.turn { overflow: clip; }
 .tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
 .tint.got_it { background: var(--got-it); }
 .guessed-card {
