@@ -87,6 +87,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
 
       <AdvancedSection
         settings={room.settings}
+        hasAi={service.hasAi}
         disabled={busy}
         onChange={(change) => void send(() => save(change))}
       />

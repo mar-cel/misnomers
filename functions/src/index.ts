@@ -152,7 +152,8 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
   if (!saved) return [];
   // If the rules already say no, there's nothing to ask.
   const room = withPlayers(saved.room);
-  if (!room.settings.duplicateCheck || !saveCards({ ...saved, room }, playerId, cards).ok) return [];
+  const { duplicateCheck, aiHelp } = room.settings;
+  if (!duplicateCheck || !aiHelp || !saveCards({ ...saved, room }, playerId, cards).ok) return [];
 
   const { [playerId]: myCards = [], ...others } = saved.myCards ?? {};
   // Cards that were submitted before have been checked already.
@@ -172,7 +173,7 @@ export const suggestDescription = onCall({ secrets: AI_SECRETS }, async (request
   }
   // Only for people writing cards, so nobody else can spend the budget.
   const room: Room | null = (await roomRef(code).get()).val();
-  if (room?.screen !== "lobby" || !room.players?.[playerId]) return null;
+  if (room?.screen !== "lobby" || !room.players?.[playerId] || !withPlayers(room).settings.aiHelp) return null;
   return (await describeCard(code, title.trim())) ?? null;
 });
 

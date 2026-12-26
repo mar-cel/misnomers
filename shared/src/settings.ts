@@ -11,6 +11,7 @@ export interface AdvancedSettings {
   tapAlerts: boolean; // the Got it and Skipped messages on other phones
   roundCards: boolean; // the guessed cards, listed after each round
   duplicateCheck: boolean;
+  aiHelp: boolean; // descriptions, and duplicates in other words
   maxTitleLength: number; // picked on the Create game screen, then fixed
 }
 
@@ -47,6 +48,7 @@ export const DEFAULT_ADVANCED: AdvancedSettings = {
   tapAlerts: true,
   roundCards: true,
   duplicateCheck: true,
+  aiHelp: true,
   maxTitleLength: 60,
 };
 
@@ -105,19 +107,20 @@ function pickChanges(settings: GameSettings, change: SettingsChange): GameSettin
     tapAlerts = settings.tapAlerts,
     roundCards = settings.roundCards,
     duplicateCheck = settings.duplicateCheck,
+    aiHelp = settings.aiHelp,
   } = change;
-  return { ...settings, cardsPerPlayer, turnSeconds, rounds, skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck };
+  return { ...settings, cardsPerPlayer, turnSeconds, rounds, skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck, aiHelp };
 }
 
 function isValid(settings: GameSettings): boolean {
-  const { skipsPerTurn, vetoes, tapAlerts, roundCards, duplicateCheck } = settings;
+  const { skipsPerTurn, vetoes, tapAlerts, roundCards, duplicateCheck, aiHelp } = settings;
   return (
     isBetween(settings.cardsPerPlayer, MIN_CARDS, MAX_CARDS) &&
     isBetween(settings.turnSeconds, MIN_TURN_SECONDS, MAX_TURN_SECONDS) &&
     isRoundList(settings.rounds) &&
     (skipsPerTurn === null || isBetween(skipsPerTurn, 0, MAX_SKIPS)) &&
     isBetween(settings.vetoSeconds, MIN_VETO_SECONDS, MAX_VETO_SECONDS) &&
-    [vetoes, tapAlerts, roundCards, duplicateCheck].every((value) => typeof value === "boolean")
+    [vetoes, tapAlerts, roundCards, duplicateCheck, aiHelp].every((value) => typeof value === "boolean")
   );
 }
 

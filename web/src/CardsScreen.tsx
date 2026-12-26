@@ -35,6 +35,7 @@ interface Props {
 /** Cards stay on this phone until the player submits them all. */
 export function CardsScreen({ service, code, settings, savedCards, onOpenSettings, onSubmitted }: Props) {
   const cardCount = settings.cardsPerPlayer;
+  const hasAi = service.hasAi && settings.aiHelp;
   const [draft] = useState(() => loadDraft(code));
   const [firstCount] = useState(cardCount);
   const [cards, setCards] = useState(draft?.cards ?? savedCards);
@@ -107,7 +108,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     }
     suggestions.current.delete(entry.title);
     // Clearing the description of a card keeps it blank.
-    if (service.hasAi && isRenamed && !entry.description) void describe(entry.title);
+    if (hasAi && isRenamed && !entry.description) void describe(entry.title);
 
     setSubmitError(undefined);
     setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
@@ -194,7 +195,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
 
   return (
     <main>
-      <RoomTop code={code} settings={settings} help="cards" onOpenSettings={onOpenSettings} />
+      <RoomTop code={code} settings={settings} help="cards" hasAi={hasAi} onOpenSettings={onOpenSettings} />
       <h2 className="section-title">Your cards <span>{Math.min(cards.length, cardCount)} of {cardCount}</span></h2>
       <p className="warning"><CautionIcon />Don't share with other players</p>
       {countChanged && (
@@ -229,7 +230,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
             <label htmlFor={descriptionId}>Description (optional)</label>
             <textarea
               id={descriptionId}
-              placeholder={service.hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
+              placeholder={hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={description}
               onChange={(event) => setDescription(event.target.value)}

@@ -5,6 +5,8 @@ import { useJustChanged } from "./Setting";
 
 interface Props {
   settings: GameSettings;
+  /** False while AI is off for the whole app. */
+  hasAi: boolean;
   disabled: boolean;
   onChange: (change: SettingsChange) => void;
 }
@@ -17,10 +19,10 @@ const VETO_CHOICES = Array.from(
 );
 
 /** Collapsed, so new players never have to see these. */
-export function AdvancedSection({ settings, disabled, onChange }: Props) {
-  const { skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck } = settings;
+export function AdvancedSection({ settings, hasAi, disabled, onChange }: Props) {
+  const { skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck, aiHelp } = settings;
   // Also lights up while closed, so nobody misses someone else's change.
-  const changed = useJustChanged([skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck].join());
+  const changed = useJustChanged([skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck, aiHelp].join());
   return (
     <Details title="Advanced" className={changed ? "card advanced changed" : "card advanced"}>
       <AdvancedRow title="Skips per turn" hint="How often a clue giver can skip.">
@@ -78,6 +80,14 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
         disabled={disabled}
         onChange={(on) => onChange({ duplicateCheck: on })}
       />
+      <SwitchRow
+        title="AI help"
+        hint="Writes missing descriptions and spots cards that mean the same."
+        problem={hasAi ? undefined : "AI is turned off for all games right now."}
+        checked={hasAi && aiHelp}
+        disabled={disabled || !hasAi}
+        onChange={(on) => onChange({ aiHelp: on })}
+      />
     </Details>
   );
 }
@@ -85,17 +95,20 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
 interface RowProps {
   title: string;
   hint: string;
+  /** Why it can't be changed. */
+  problem?: string;
   /** Gets the id that ties the control to its label. */
   children: (id: string) => ReactNode;
 }
 
-export function AdvancedRow({ title, hint, children }: RowProps) {
+export function AdvancedRow({ title, hint, problem, children }: RowProps) {
   const id = useId();
   return (
     <div className="advanced-row">
       <div>
         <label htmlFor={id}>{title}</label>
         <p>{hint}</p>
+        {problem && <p className="error">{problem}</p>}
       </div>
       {children(id)}
     </div>
@@ -108,9 +121,9 @@ interface SwitchRowProps extends Omit<RowProps, "children"> {
   onChange: (on: boolean) => void;
 }
 
-export function SwitchRow({ title, hint, checked, disabled, onChange }: SwitchRowProps) {
+export function SwitchRow({ title, hint, problem, checked, disabled, onChange }: SwitchRowProps) {
   return (
-    <AdvancedRow title={title} hint={hint}>
+    <AdvancedRow title={title} hint={hint} problem={problem}>
       {(id) => (
         <input
           id={id}

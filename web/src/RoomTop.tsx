@@ -10,16 +10,17 @@ interface Props {
   code: string;
   settings: GameSettings;
   help: HelpScreen;
+  hasAi?: boolean;
   onOpenSettings: () => void;
 }
 
 /** The top of both screens before the game: the name, the room and its settings. */
-export function RoomTop({ code, settings, help, onOpenSettings }: Props) {
+export function RoomTop({ code, settings, help, hasAi, onOpenSettings }: Props) {
   return (
     <header className="room-top">
       <div className="row">
         <h1><Logo /></h1>
-        <HelpButton screen={help} />
+        <HelpButton screen={help} hasAi={hasAi} />
       </div>
       <RoomCode code={code} />
       <button
