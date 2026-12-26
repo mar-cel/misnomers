@@ -1,64 +1,64 @@
 /*
  * The app's colors, named by job, like colors.xml. The dark values below are its values-night.
- * "on" means text on top of that color.
+ * "on" means text on top of that color. Navy and mint, and red only to warn. Keep it to those.
  */
 :root {
   color-scheme: light;
-  --page: #f6f2ff;
+  --page: #f8f8fb;
   --surface: #fff;
-  --text: #231a3a;
-  --muted: #5c5470;
-  --line: #a79dc0;
-  --disabled: #dedae6;
-  --on-disabled: #575066;
-  --brand: #6428c8;
+  --text: #1b2549;
+  --muted: #59607d;
+  --line: #bcc0d0;
+  --disabled: #e0e1ea;
+  --on-disabled: #565c78;
+  --brand: #1b2549;
   --on-brand: #fff;
-  --brand-soft: #e8deff;
-  --got-it: #157a3c;
+  --brand-soft: #ebecf3;
+  --got-it: #1b2549;
   --on-got-it: #fff;
-  --got-it-soft: #d9f5e2;
-  --skip: #ffd84d;
-  --on-skip: #231a3a;
+  --got-it-soft: #ebecf3;
+  --skip: #d3d7e6;
+  --on-skip: #1b2549;
   --urgent: #c21a2c;
   --on-urgent: #fff;
   --error: #b3261e;
-  --notice: #ffefb0;
-  --team-a: #1560c4;
+  --notice: #dde2f6;
+  --team-a: #1f3a8a;
   --on-team-a: #fff;
-  --team-a-soft: #dceaff;
-  --team-b: #ff9a3d;
-  --on-team-b: #231a3a;
-  --team-b-soft: #ffe8d1;
+  --team-a-soft: #e1e7f7;
+  --team-b: #6fdcb5;
+  --on-team-b: #1b2549;
+  --team-b-soft: #dbf6ec;
 }
 
 /* look.ts sets data-look, from the phone's setting or the choice in Help. */
 :root[data-look="dark"] {
   color-scheme: dark;
-  --page: #17112a;
-  --surface: #241b3d;
-  --text: #f3efff;
-  --muted: #b8aed0;
-  --line: #6d6190;
-  --disabled: #3a3252;
-  --on-disabled: #b8aed0;
-  --brand: #b794ff;
-  --on-brand: #1d1038;
-  --brand-soft: #3a2a66;
-  --got-it: #46d07c;
-  --on-got-it: #0c2614;
-  --got-it-soft: #163d26;
-  --skip: #ffd84d;
-  --on-skip: #231a3a;
+  --page: #0f1530;
+  --surface: #1a2347;
+  --text: #eef1fb;
+  --muted: #aab3d4;
+  --line: #55608f;
+  --disabled: #2c3560;
+  --on-disabled: #aab3d4;
+  --brand: #c9d4ff;
+  --on-brand: #131a3a;
+  --brand-soft: #252f5c;
+  --got-it: #c9d4ff;
+  --on-got-it: #131a3a;
+  --got-it-soft: #252f5c;
+  --skip: #46518a;
+  --on-skip: #eef1fb;
   --urgent: #d93040;
   --on-urgent: #fff;
   --error: #ff9c94;
-  --notice: #4d3e0e;
-  --team-a: #6eaaff;
-  --on-team-a: #0a1d3a;
-  --team-a-soft: #17345f;
-  --team-b: #ff9a3d;
-  --on-team-b: #231a3a;
-  --team-b-soft: #553012;
+  --notice: #303b70;
+  --team-a: #3f5fd0;
+  --on-team-a: #fff;
+  --team-a-soft: #202e66;
+  --team-b: #6fdcb5;
+  --on-team-b: #131a3a;
+  --team-b-soft: #14493c;
 }
 
 /* Everything inside can use --team without knowing which team it is. */

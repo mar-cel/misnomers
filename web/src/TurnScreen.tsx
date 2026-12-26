@@ -69,19 +69,19 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
         <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
-        <button className="skip" aria-label="Skip" disabled={disabled} onClick={skip}><SkipIcon /></button>
+        <button
+          className="undo"
+          aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
+          disabled={disabled || !canUndo(room, service.playerId)}
+          onClick={() => tap("undoTap")}
+        >
+          <UndoIcon />
+        </button>
         <button className="primary got-it" aria-label="Got it" disabled={disabled} onClick={() => tap("gotIt")}>
           <CheckIcon />
         </button>
+        <button className="skip" aria-label="Skip" disabled={disabled} onClick={skip}><SkipIcon /></button>
       </div>
-      <button
-        className="undo"
-        aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
-        disabled={disabled || !canUndo(room, service.playerId)}
-        onClick={() => tap("undoTap")}
-      >
-        <UndoIcon />
-      </button>
     </main>
   );
 }
