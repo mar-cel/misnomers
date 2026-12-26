@@ -61,7 +61,7 @@ async function openCardsScreen() {
 function addCards(count: number) {
   for (let i = 1; i <= count; i++) {
     type(`Card ${i}`, `my card ${i}`);
-    tap("Add card");
+    tap("Create card");
   }
 }
 
@@ -82,7 +82,7 @@ it("joins by code, writes cards and shows who is done", async () => {
 
 it("needs every card before you can submit", async () => {
   await openCardsScreen();
-  tap("Add card");
+  tap("Create card");
   expect((await screen.findByRole("alert")).textContent).toBe("Write something on this card.");
   addCards(CARDS_PER_PLAYER - 1);
   expect(submitButton()).toBeNull();
@@ -269,7 +269,7 @@ it("asks before raising the card count, then has you add the missing card", asyn
   expect(await screen.findByText("4 of 5")).toBeTruthy();
   expect(screen.getByRole("status").textContent).toContain("Everyone now writes 5 cards");
   type("Card 5", "one more");
-  tap("Add card");
+  tap("Create card");
   tap("Submit");
   await screen.findByText("Marcel");
   expect(await service.myCards("FROG")).toHaveLength(5);
@@ -428,7 +428,7 @@ it("keeps unsubmitted cards after a refresh, but not for the next game", async (
   refresh();
   expect(await screen.findByText("3 of 4")).toBeTruthy();
   type("Card 4", "last");
-  tap("Add card");
+  tap("Create card");
   await save("Submit");
   expect(localStorage).toHaveLength(0);
 });
@@ -459,9 +459,9 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   await openCardsScreen();
   type("Card 1", "Van");
   type("Description (optional)", "Mine");
-  tap("Add card");
+  tap("Create card");
   type("Card 2", "Moon");
-  tap("Add card");
+  tap("Create card");
   expect(await screen.findByText("About Moon")).toBeTruthy();
   expect(screen.getByText("Mine")).toBeTruthy();
 
@@ -493,7 +493,7 @@ it("doesn't let you add the same card twice", async () => {
   await openCardsScreen();
   addCards(1);
   type("Card 2", "My Card 1 ");
-  tap("Add card");
+  tap("Create card");
   expect(screen.getByText("You already wrote this one.")).toBeTruthy();
   expect(screen.getByText("1 of 4")).toBeTruthy();
 });
@@ -531,7 +531,7 @@ it("needs a new card after you delete one you can't spare", async () => {
   expect(screen.queryByText(/Everyone now writes/)).toBeNull();
 
   type("Card 4", "a replacement");
-  tap("Add card");
+  tap("Create card");
   await save("Submit");
   expect(await screen.findByText("Marcel")).toBeTruthy();
 });
