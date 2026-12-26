@@ -152,3 +152,22 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(screen.getByRole("timer", { hidden: true }).textContent).toBe("0:50");
 });
+
+it("shows your team, and who's guessing, on every screen of a turn", async () => {
+  open("p1");
+  expect(screen.getByText("You're on Team A")).toBeTruthy();
+  await act(() => game.phone("p3").startTurn());
+  expect(screen.getByText("You're Team A")).toBeTruthy();
+  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("Player 4");
+  cleanup();
+
+  render(<GameScreen service={game.phone("p4")} />);
+  expect(screen.getByText("You're Team B")).toBeTruthy();
+  expect(screen.getByText("Your team is guessing")).toBeTruthy();
+  expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("you");
+  await wait(60_000);
+  expect(screen.getByText("Guessing for Team A:").parentElement!.textContent).toContain("Player 2");
+  expect(screen.getByText("You're Team B")).toBeTruthy();
+  expect(screen.getByText(/Team B \(you\)/)).toBeTruthy();
+});

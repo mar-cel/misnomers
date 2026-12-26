@@ -29,7 +29,7 @@ export function GameScreen({ service }: { service: GameService }) {
     case "between_rounds":
       return <BetweenRoundsScreen service={service} room={room} />;
     case "results":
-      return <ResultsScreen room={room} />;
+      return <ResultsScreen room={room} team={room.players[service.playerId]!.team} />;
   }
 }
 
