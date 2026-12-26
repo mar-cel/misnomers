@@ -3,6 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
+import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { ROUND_TEXT } from "./roundText";
 
@@ -10,7 +11,7 @@ import { ROUND_TEXT } from "./roundText";
 
 interface TopBarProps {
   title: string;
-  detail?: string;
+  detail?: ReactNode;
   help: HelpScreen;
   /** Next to the help button. */
   extra?: ReactNode;
@@ -23,7 +24,7 @@ export function TopBar({ title, detail, help, extra, room }: TopBarProps) {
     <header className="top-bar">
       <div>
         <Logo />
-        <p><strong>{title}</strong>{detail && <span>{detail}</span>}</p>
+        <p><strong>{title}</strong>{detail && <span className="detail">{detail}</span>}</p>
       </div>
       {extra}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
@@ -60,6 +61,18 @@ export function cardsLeft(room: GameRoom): string {
 
 export function countCards(count: number): string {
   return `${count} ${count === 1 ? "card" : "cards"}`;
+}
+
+/** Cards left in the deck, then guessed and skipped this turn. */
+export function TurnCounts({ room }: { room: GameRoom }) {
+  const { points, skips = 0 } = room.turn;
+  return (
+    <span className="counts">
+      <span role="img" aria-label={cardsLeft(room)}><CardsIcon />{room.turn.cardsLeft}</span>
+      <span role="img" aria-label={`${points} scored`}><CheckIcon />{points}</span>
+      <span role="img" aria-label={`${skips} skipped`}><SkipIcon />{skips}</span>
+    </span>
+  );
 }
 
 /** A team in clue order, without the current or next clue giver. */

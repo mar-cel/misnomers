@@ -3,7 +3,7 @@
 .top-bar > div { flex: none; margin-right: auto; }
 .top-bar p { display: flex; align-items: baseline; gap: 8px; line-height: 20px; white-space: nowrap; }
 .top-bar strong { color: var(--text); }
-.top-bar p span { padding-left: 8px; border-left: 1.5px solid var(--line); font-size: 14px; line-height: 16px; }
+.top-bar .detail { padding-left: 8px; border-left: 1.5px solid var(--line); font-size: 14px; line-height: 16px; }
 
 /* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }
@@ -22,6 +22,10 @@ button.team-label:disabled { color: inherit; background: none; }
 dialog form { display: flex; flex-direction: column; gap: 14px; text-align: start; }
 
 .top-bar strong { white-space: nowrap; }
+.counts, .counts span { display: flex; align-items: baseline; }
+.counts { gap: 12px; }
+.counts span { gap: 4px; font-variant-numeric: tabular-nums; }
+.counts .icon { align-self: center; width: 16px; height: 16px; margin: 0; }
 /* A long team name breaks instead of widening the page. */
 main p { overflow-wrap: anywhere; }
 
