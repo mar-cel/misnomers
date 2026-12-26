@@ -50,7 +50,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
   const [busy, setBusy] = useState(false);
   const [describing, setDescribing] = useState<string[]>([]); // titles AI is writing a description for
   const aiDescriptions = useRef(new Set<string>());
-  const titleInput = useRef<HTMLInputElement>(null);
+  const titleInput = useRef<HTMLTextAreaElement>(null);
 
   // Saved on every change, so going back or a refresh never costs anyone a half-written card.
   useEffect(() => saveDraft(code, { title, description, oldTitle }), [code, title, description, oldTitle]);
