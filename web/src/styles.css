@@ -253,10 +253,19 @@ button.plain { flex: none; width: 36px; min-height: 44px; padding: 0; border: 0;
 .list .plain:last-child { margin-right: -8px; }
 .list .plain + .plain { margin-left: -4px; } /* lines the icon up with the row's end */
 .extra { display: flex; flex-direction: column; gap: 8px; }
-.extra .list { color: var(--on-disabled); background: var(--disabled); }
+.extra li.one-card { border-color: var(--line); color: var(--on-disabled); background: var(--disabled); }
 
 /* The placeholders say it too, so only screen readers need these labels. */
-.new-card { gap: 10px; border-radius: 16px; }
+/* Your cards, each in its own box. */
+.one-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.one-card { padding: 16px; border: 2px solid var(--brand); border-radius: 16px; background: var(--surface); }
+li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-block: 6px; }
+.one-card strong { flex: 1; min-width: 0; padding: 9px 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.one-card small { flex-basis: 100%; padding-bottom: 8px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+.one-card .plain + .plain { margin: 0 -8px 0 -4px; } /* lines the icon up with the text's end */
+.add-card { align-self: center; }
+.form-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.new-card { gap: 10px; }
 .new-card label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .buttons { display: flex; gap: 12px; }

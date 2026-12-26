@@ -58,10 +58,16 @@ async function openCardsScreen() {
   await screen.findByLabelText("Card 1");
 }
 
+/** Opens the form first, unless it's open already, as it is for the first card. */
+function typeNewCard(number: number, title: string) {
+  if (!screen.queryByLabelText(`Card ${number}`)) tap("Add a card");
+  type(`Card ${number}`, title);
+}
+
 /** Each card is saved before the next one. */
 async function addCards(count: number) {
   for (let i = 1; i <= count; i++) {
-    type(`Card ${i}`, `my card ${i}`);
+    typeNewCard(i, `my card ${i}`);
     await save("Create card");
   }
 }
@@ -88,13 +94,41 @@ it("saves every card right away, and lets you go back before you have enough", a
   expect(screen.getByRole("alert").textContent).toBe("Write something on this card.");
   await addCards(2);
   expect(await service.myCards("FROG")).toHaveLength(2);
-  type("Card 3", "half a card");
+  typeNewCard(3, "half a card");
   tap("Back");
   expect(playerRows()[0]).toBe("Still writing: Marcel");
   expect(screen.queryByText(/^Waiting for/)).toBeNull();
   tap("Write my cards");
   expect(await countShown("2 of 4")).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>("Card 3").value).toBe("half a card");
+});
+
+it("opens the form with the plus, and closes it after a card, on Cancel, and once you have enough", async () => {
+  await openCardsScreen();
+  const isOpen = () => screen.queryByLabelText("Description (optional)") !== null;
+  const canAdd = () => screen.queryByRole("button", { name: "Add a card" }) !== null;
+  expect([isOpen(), canAdd()]).toEqual([true, false]);
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull(); // nothing to go back to
+  await addCards(1);
+  expect([isOpen(), canAdd()]).toEqual([false, true]);
+  tap("Add a card");
+  expect(document.activeElement).toBe(screen.getByLabelText("Card 2"));
+  type("Card 2", "never mind");
+  tap("Cancel");
+  expect([isOpen(), canAdd()]).toEqual([false, true]);
+  tap("Add a card");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Card 2").value).toBe("");
+
+  tap("Edit my card 1"); // in place of that card
+  expect(screen.getAllByRole("listitem")[0]!.contains(screen.getByLabelText("Card 1"))).toBe(true);
+  expect(canAdd()).toBe(false);
+  tap("Cancel");
+  expect(screen.getByText("my card 1")).toBeTruthy();
+  for (const number of [2, 3, 4]) {
+    typeNewCard(number, `card ${number}`);
+    await save("Create card");
+  }
+  expect([isOpen(), canAdd()]).toEqual([false, false]);
 });
 
 it("edits a saved card", async () => {
@@ -277,7 +311,7 @@ it("asks before raising the card count, then has you add the missing card", asyn
   tap("Done");
   tap("Write my cards");
   expect(await countShown("4 of 5")).toBeTruthy();
-  type("Card 5", "one more");
+  typeNewCard(5, "one more");
   await save("Create card");
   expect(await service.myCards("FROG")).toHaveLength(5);
 });
@@ -485,7 +519,7 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   type("Card 1", "Van");
   type("Description (optional)", "Mine");
   await save("Create card");
-  type("Card 2", "Moon");
+  typeNewCard(2, "Moon");
   await save("Create card");
   expect(await screen.findByText("About Moon")).toBeTruthy();
   expect(screen.getByText("Mine")).toBeTruthy();
@@ -575,13 +609,13 @@ it("submits a card title with Enter, but starts a new line in a description", as
 it("doesn't let you add the same card twice", async () => {
   await openCardsScreen();
   await addCards(1);
-  type("Card 2", "My Card 1 ");
+  typeNewCard(2, "My Card 1 ");
   await save("Create card");
   expect(screen.getByText("You already wrote this one.")).toBeTruthy();
   expect(await countShown("1 of 4")).toBeTruthy();
 });
 
-const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector("span")!.firstChild!.textContent);
+const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector("strong")!.textContent);
 
 it("keeps extra cards after the count goes down, and moves one up when you delete a card", async () => {
   await writeCards();
@@ -594,7 +628,7 @@ it("keeps extra cards after the count goes down, and moves one up when you delet
   }
 
   tap("Edit my cards");
-  tap(`Delete ${(await screen.findAllByRole("listitem"))[0]!.querySelector("span")!.firstChild!.textContent}`);
+  tap(`Delete ${(await screen.findAllByRole("listitem"))[0]!.querySelector("strong")!.textContent}`);
   expect(screen.getByText("You still have enough cards.")).toBeTruthy();
   await save("Delete");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -606,13 +640,13 @@ it("keeps extra cards after the count goes down, and moves one up when you delet
 it("needs a new card after you delete one you can't spare", async () => {
   await writeCards();
   tap("Edit my cards");
-  tap(`Delete ${(await screen.findAllByRole("listitem"))[1]!.querySelector("span")!.firstChild!.textContent}`);
+  tap(`Delete ${(await screen.findAllByRole("listitem"))[1]!.querySelector("strong")!.textContent}`);
   await save("Delete");
   expect(await service.myCards("FROG")).toHaveLength(3);
   expect(((await service.findRoom("FROG")) as Room).players.me!.doneWriting).toBe(false);
   expect(screen.queryByText(/Everyone now writes/)).toBeNull();
 
-  type("Card 4", "a replacement");
+  typeNewCard(4, "a replacement");
   await save("Create card");
   tap("Back");
   expect(playerRows()).toContain("Done: Marcel");
