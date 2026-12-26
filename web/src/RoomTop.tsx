@@ -11,12 +11,12 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-/** The top of the lobby: the name, the room and its settings. */
+/** The top of the lobby: the room and its settings. The slogan is for people who join with the QR code, and never see the start screen. */
 export function RoomTop({ code, settings, onOpenSettings }: Props) {
   return (
     <header className="room-top">
       <div className="row">
-        <h1><Logo /></h1>
+        <h1><Logo withSlogan /></h1>
         <HelpButton screen="lobby" />
       </div>
       <RoomCode code={code} />

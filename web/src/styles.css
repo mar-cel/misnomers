@@ -90,8 +90,9 @@ h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
 .logo { display: block; align-self: start; height: 24px; fill: currentColor; }
 .row .logo { align-self: center; }
-.room-top .logo { height: 36px; }
+.room-top .logo { height: 47.65px; } /* the name is as big as in a 36px logo without the slogan */
 /* The same in both looks, like the home screen icon. */
+.logo .slogan { fill: var(--muted); }
 .logo .tile { fill: #6fdcb5; }
 .logo .wrong-letter { fill: #1b2549; }
 p { color: var(--muted); }
@@ -225,7 +226,7 @@ select {
 
 /* The room sits right on top of its settings. */
 .room-top { display: flex; flex-direction: column; gap: 6px; }
-.room-top > .row { margin-bottom: 8px; }
+.room-top > .row { align-items: start; margin-bottom: 4px; }
 .room .row { gap: 8px; }
 .room .row p { margin-right: auto; white-space: nowrap; }
 .room-code { color: var(--brand); font-size: 20px; letter-spacing: 2px; }
