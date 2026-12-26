@@ -95,11 +95,10 @@ function DebugRoom({ game, onExit }: { game: DebugGame; onExit: () => void }) {
 
   useEffect(() => phones[0]!.watchRoom(code, setRoom), [phones, code]);
 
-  // The real screens, with only the turn length changed.
-  const phone = useMemo(() => {
+  // The real screens, with only the turn length changed. The game stays out of the history.
+  const phone = useMemo((): RoomService => {
     const service = phones.find(({ playerId }) => playerId === viewAs)!;
-    if (!shortTurns) return service;
-    return { ...service, startGame: () => service.startGame(code, { shortTurns: true }) };
+    return { ...service, startGame: () => service.startGame(code, { shortTurns, debug: true }) };
   }, [phones, viewAs, shortTurns, code]);
 
   const clueGiver = room && "turn" in room ? room.turn.clueGiver : undefined;

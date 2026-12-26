@@ -1,0 +1,108 @@
+import { expect, it } from "vitest";
+import type { Game } from "./game";
+import { type NewEvent, recordEvent, startRecord, toHistory } from "./history";
+import { playAgain } from "./playAgain";
+import { setScored } from "./recap";
+import { removePlayer } from "./removePlayer";
+import { takeSeatBack } from "./seat";
+import { lobby, newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
+import { endTurn, gotIt, skipCard, startTurn } from "./turn";
+import { undoTap } from "./undo";
+
+/** Team A is p1, p2 and B is p3, p4. p3 is up first. */
+const recorded = (cardCount: number, changes = {}) =>
+  startRecord(newGame(cardCount, changes), { room: lobby(4) }, "game1", 1000);
+
+/** Applies a change and records it, saving in between like our function does. */
+function apply(game: Game, event: NewEvent, now: number, change: (game: Game) => Game): Game {
+  return saveAndLoad(recordEvent(game, change(game), event, now));
+}
+const start = (game: Game, at: number) =>
+  apply(game, { type: "start_turn" }, at, (g) => unwrap(startTurn(g, g.room.turn.clueGiver, at)));
+const got = (game: Game, at: number) =>
+  apply(game, { type: "got_it" }, at, (g) => unwrap(gotIt(g, g.room.turn.clueGiver, g.room.turn.step, at, noShuffle)));
+const skip = (game: Game, at: number) =>
+  apply(game, { type: "skip" }, at, (g) => unwrap(skipCard(g, g.room.turn.clueGiver, g.room.turn.step, at)));
+
+const correct = (game: Game, card: string, scored: boolean, at: number) =>
+  apply(game, { type: scored ? "score_card" : "unscore_card", card }, at, (g) =>
+    unwrap(setScored(g, g.room.lastTurn!.clueGiver, card, scored, noShuffle)));
+
+it("saves who gave the clues for each tap, and when, without names or titles", () => {
+  let game = start(recorded(3), 2000);
+  game = got(game, 3000);
+  game = skip(game, 4000);
+  game = apply(game, { type: "end_turn" }, 62_000, (g) => unwrap(endTurn(g, "p1", 62_000)));
+  game = start(game, 70_000);
+
+  const history = toHistory(game)!;
+  expect(history).toMatchObject({ id: "game1", startedAt: 1000, cardCount: 3, scores: [{ A: 0, B: 1 }, {}, {}] });
+  expect(history.teams).toEqual({ p1: "A", p2: "A", p3: "B", p4: "B" });
+  expect(history.finishedAt).toBeUndefined();
+  expect(history.events).toEqual([
+    { at: 2000, type: "start_turn", round: 1, clueGiver: "p3" },
+    { at: 3000, type: "got_it", round: 1, clueGiver: "p3", card: "c1" },
+    { at: 4000, type: "skip", round: 1, clueGiver: "p3", card: "c2" },
+    { at: 62_000, type: "end_turn", round: 1, clueGiver: "p3", card: "c3" },
+    { at: 70_000, type: "start_turn", round: 1, clueGiver: "p1" },
+  ]);
+  expect(JSON.stringify(history)).not.toMatch(/(Player|card) \d/);
+});
+
+it("keeps the tap that was undone, and gives the undo to the round it reopened", () => {
+  let game = got(start(recorded(1), 2000), 3000);
+  expect(game.room.round).toBe(2);
+  game = apply(game, { type: "undo" }, 4000, (g) => unwrap(undoTap(g, "p3", g.room.turn.step, 4000)));
+  expect(toHistory(game)!.events.slice(1)).toEqual([
+    { at: 3000, type: "got_it", round: 1, clueGiver: "p3", card: "c1" },
+    { at: 4000, type: "undo", round: 1, clueGiver: "p3", card: "c1" },
+  ]);
+});
+
+it("gives corrections to the turn that ended, also when they reopen or end a round", () => {
+  let game = got(start(recorded(1), 2000), 3000);
+  game = correct(game, "c1", false, 4000);
+  game = correct(game, "c1", true, 5000);
+  expect(game.room.round).toBe(2);
+  expect(toHistory(game)!.events.slice(2)).toEqual([
+    { at: 4000, type: "unscore_card", round: 1, clueGiver: "p3", card: "c1" },
+    { at: 5000, type: "score_card", round: 1, clueGiver: "p3", card: "c1" },
+  ]);
+});
+
+it("marks when a game finished, and links the next one after Play again", () => {
+  const settings = { ...newGame().room.settings, rounds: ["charades" as const] };
+  const game = got(start(recorded(1, { settings }), 2000), 3000);
+  expect(toHistory(game)).toMatchObject({ finishedAt: 3000 });
+
+  // Taking the last point back reopens the game, and counting it again ends it.
+  const reopened = correct(game, "c1", false, 9000);
+  expect(toHistory(reopened)!.finishedAt).toBeUndefined();
+  expect(toHistory(correct(reopened, "c1", true, 9500))).toMatchObject({ finishedAt: 9500 });
+
+  const result = playAgain(game, "p1");
+  if (!result.ok) throw new Error(result.error);
+  expect(toHistory(startRecord(newGame(), result.lobby, "game2", 5000))).toMatchObject({ previousId: "game1" });
+});
+
+it("still knows a player who was removed, or who came back with a new sign-in", () => {
+  let game: Game = { ...recorded(3), seatKeys: { p3: "key" } };
+  // Teams need 2 people to stay, so B gets a third.
+  game.room.players.p5 = { name: "Player 5", team: "B", order: 2 };
+  game = startRecord(game, { room: lobby(5) }, "game1", 1000);
+  game = takeSeatBack(game, "new", "key")!;
+  game = apply(game, { type: "remove_player", player: "new" }, 2000, (g) => {
+    const result = removePlayer(g, "p1", "new");
+    if (!result.ok) throw new Error(result.error);
+    return result.saved as Game;
+  });
+  const { teams, events } = toHistory(game)!;
+  expect(teams.p3).toBe("B");
+  expect(events).toEqual([{ at: 2000, type: "remove_player", round: 1, clueGiver: "p3", player: "p3" }]);
+});
+
+it("leaves a game without a record alone", () => {
+  const game = newGame();
+  expect(recordEvent(game, game, { type: "skip" }, 0)).toBe(game);
+  expect(toHistory(game)).toBeNull();
+});

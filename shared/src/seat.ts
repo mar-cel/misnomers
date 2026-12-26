@@ -17,11 +17,11 @@ export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, 
     Object.fromEntries(Object.entries(byPlayer).map(([id, value]) => [rename(id), value]));
 
   const { room } = saved;
+  const { record, undo, recap } = saved as Game;
   const inGame = "turn" in room && {
     turn: { ...room.turn, clueGiver: rename(room.turn.clueGiver) },
     lastTurn: room.lastTurn ? { ...room.lastTurn, clueGiver: rename(room.lastTurn.clueGiver) } : null,
   };
-  const { undo, recap } = saved as Game;
   const moved = {
     ...saved,
     ...(recap && { recap: { ...recap, playerId: rename(recap.playerId) } }),
@@ -29,6 +29,7 @@ export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, 
     seatKeys: renameKeys(saved.seatKeys!),
     ...(saved.myCards && { myCards: renameKeys(saved.myCards) }),
     ...(saved.pastCards && { pastCards: saved.pastCards.map(renameKeys) }),
+    ...(record && { record: { ...record, numbers: renameKeys(record.numbers) } }),
   } as T;
   // A saved round end still has the old ID.
   return undo?.roundEnd ? (withoutUndo(moved as Game) as T) : moved;

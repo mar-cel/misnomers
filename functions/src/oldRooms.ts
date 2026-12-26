@@ -1,5 +1,6 @@
 import type { Game, Lobby } from "@misnomers/shared";
 import { getDatabase } from "firebase-admin/database";
+import { saveHistory } from "./history";
 
 export const CLOSE_AFTER_MS = 12 * 60 * 60 * 1000;
 
@@ -29,6 +30,7 @@ async function startClock(code: string, now: number) {
 }
 
 async function moveRoom(code: string, saved: Lobby | Game, lastActive: number) {
+  await saveHistory(saved); // Includes the taps of a turn that never ended.
   // The time makes the key unique, and the same again if this has to be retried.
   const copy = getDatabase().ref(`oldGames/${code}-${lastActive}`);
   await copy.set(saved);

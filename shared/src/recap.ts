@@ -101,7 +101,7 @@ function reopenRound(game: Game): Game {
   const reopened: GameRoom = {
     ...room,
     screen: "between_turns",
-    round: room.screen === "results" ? room.round : room.round - 1,
+    round: lastTurnRound(room),
     roundStarter: finished!.roundStarter,
     lastRoundCards: null,
   };
@@ -110,6 +110,11 @@ function reopenRound(game: Game): Game {
     deck: { ...deck, order: [], guessed: finished!.guessed },
     room: upNextAfter(reopened, lastTeam(room)),
   };
+}
+
+/** After a round, the room already shows the next one. */
+export function lastTurnRound(room: GameRoom): number {
+  return room.screen === "between_rounds" ? room.round - 1 : room.round;
 }
 
 function isRoundOver(room: GameRoom): boolean {
