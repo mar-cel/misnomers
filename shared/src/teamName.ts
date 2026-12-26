@@ -20,9 +20,9 @@ export function teamNamer(room: GameRoom, team: Team, now: number): PlayerId | n
   return now < since! + NAMING_MS ? playerId : null;
 }
 
-/** On the screens where everyone is waiting for the next turn. */
+/** Any time until the game is over. */
 export function canNameTeam(room: GameRoom): boolean {
-  return ["teams", "between_turns", "between_rounds"].includes(room.screen);
+  return room.screen !== "results";
 }
 
 /** Opens the name for typing, for one teammate at a time, or lets go of it again. */

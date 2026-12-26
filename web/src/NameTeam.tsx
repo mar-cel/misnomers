@@ -34,7 +34,7 @@ export function NameTeam({ service, room, prefix }: Props & { prefix?: string })
     <>
       <button
         type="button"
-        className={prefix ? "team-label" : "team-label my-team"}
+        className="team-label"
         data-team={team}
         disabled={busy || takenBy !== undefined}
         onClick={() => void send(() => service.editTeamName(true))}

@@ -1,10 +1,11 @@
 import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { Clock } from "./Clock";
-import { cardsLeft, ClueRule, Guessers, MyTeam, ScoreBoard, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { TapToast } from "./TapToast";
+import { TeamCards } from "./TeamCards";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
@@ -61,7 +62,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
+      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -96,22 +97,13 @@ function skipsText(left: number): string {
 }
 
 function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
-  const { team } = room.players[service.playerId]!;
-  const giver = room.players[room.turn.clueGiver]!;
-  const isMyTeam = giver.team === team;
   return (
-    <main className={isMyTeam ? "turn" : "turn other-team"}>
-      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
+    <main className="turn">
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" room={room} />
       <Clock secondsLeft={secondsLeft} />
-      <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
-        <h1>{isMyTeam ? "Your team is guessing" : "Other team is guessing"}</h1>
-        {!isMyTeam && <p><strong>Don't help them</strong></p>}
-        <p>{giver.name} is giving clues</p>
-        <Guessers room={room} playerId={service.playerId} />
-      </div>
+      <TeamCards service={service} room={room} />
       <ClueRule room={room} />
       {room.settings.tapAlerts && <TapToast service={service} room={room} />}
-      <div className="bottom"><ScoreBoard room={room} team={team} /></div>
     </main>
   );
 }
