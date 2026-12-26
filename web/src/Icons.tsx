@@ -10,6 +10,9 @@ export const CheckIcon = () => <Icon><path d="M4 12.5 9.5 18 20 6.5" /></Icon>;
 export const SkipIcon = () => <Icon><path d="M6 5v14l10-7z" fill="currentColor" /><path d="M19 5v14" /></Icon>;
 export const UndoIcon = () => <Icon><path d="M8 4 3.5 8.5 8 13" /><path d="M4 8.5h10a5.5 5.5 0 0 1 0 11H8" /></Icon>;
 
+export const CardsIcon = () => <Icon><path d="M4 8h11v12H4zM8.5 4.5H19.5V16" /></Icon>;
+export const ClockIcon = () => <Icon><path d="M12 7.5V12l3 2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z" /></Icon>;
+export const RoundsIcon = () => <Icon><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5" /></Icon>;
 export const TrophyIcon = () => <Icon><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3.5 1.5 5 4 5M17 6h3.5c0 3.5-1.5 5-4 5M12 15v5M8 20h8" /></Icon>;
 export const DownIcon = () => <Icon><path d="M6 9.5l6 6 6-6" /></Icon>;
 export const RightIcon = () => <Icon><path d="M4 12h15M12.5 5l7 7-7 7" /></Icon>;

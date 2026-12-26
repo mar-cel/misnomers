@@ -99,7 +99,8 @@ main p { overflow-wrap: anywhere; }
 .next-round p { color: var(--text); font-size: 16px; }
 .outcome { padding: 10px 0; text-align: center; font-size: 44px; }
 .section-title { margin-bottom: -6px; color: var(--muted); }
-:is(section, .team-cards) + .section-title { margin-top: 8px; }
+:is(section, .team-cards, .room-top) + .section-title { margin-top: 8px; }
+.section-title span { font-weight: 400; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }

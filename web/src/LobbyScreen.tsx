@@ -2,10 +2,9 @@ import { MIN_PLAYERS, type PlayerId, type Room } from "@misnomers/shared";
 import { useState } from "react";
 import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { HelpButton } from "./HelpButton";
-import { RoomCode } from "./RoomCode";
+import { CheckIcon, CrossIcon, PencilIcon } from "./Icons";
 import type { RoomService } from "./roomService";
-import { settingsText } from "./settingsText";
+import { RoomTop } from "./RoomTop";
 
 interface Props {
   service: RoomService;
@@ -20,58 +19,40 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
   const [leaving, setLeaving] = useState(false);
   const removing = removingId && room.players[removingId]; // gone once they're removed
 
-  // You first, then by name.
+  const place = (player: { isYou: boolean; doneWriting?: boolean }) => (player.isYou ? 0 : player.doneWriting ? 2 : 1);
+  // You first, then whoever is still writing, then by name.
   const players = Object.entries(room.players)
     .map(([id, player]) => ({ id, ...player, isYou: id === service.playerId }))
-    .sort((a, b) => Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name));
-  const done = players.filter((player) => player.doneWriting);
+    .sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
   const writing = players.filter((player) => !player.doneWriting);
-
-  const list = (group: typeof players, isDone: boolean) => (
-    <ul className={isDone ? "players done" : "players"}>
-      {group.map(({ id, name, isYou }) => (
-        <li key={id}>
-          {isYou ? <strong>{name} (you)</strong> : <span>{name}</span>}
-          <button
-            type="button"
-            aria-label={isYou ? "Leave this game" : `Remove ${name}`}
-            onClick={() => (isYou ? setLeaving(true) : setRemovingId(id))}
-          >
-            ×
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
 
   return (
     <main>
-      <div className="row">
-        <h1>Misnomers</h1>
-        <HelpButton screen="lobby" />
-      </div>
-      <RoomCode code={room.code} />
-      <section className="card row">
-        <div>
-          <h2>Settings</h2>
-          <p>{settingsText(room.settings)}</p>
-        </div>
-        <button type="button" className="small" onClick={onOpenSettings}>Change</button>
-      </section>
-      {players.some(({ team }) => team) && (
-        <p>You get new random teams when the game starts.</p>
-      )}
-      <div className="row">
-        <h2>Done ({done.length})</h2>
-        <button type="button" className="small" onClick={onEditCards}>Edit my cards</button>
-      </div>
-      {list(done, true)}
-      {writing.length > 0 && (
-        <>
-          <h2>Still writing ({writing.length})</h2>
-          {list(writing, false)}
-        </>
-      )}
+      <RoomTop code={room.code} settings={room.settings} help="lobby" onOpenSettings={onOpenSettings} />
+      <h2 className="section-title">Players <span>{players.length}</span></h2>
+      <ul className="list">
+        {players.map(({ id, name, isYou, doneWriting }) => (
+          <li key={id}>
+            {doneWriting
+              ? <i className="state" role="img" aria-label="Done"><CheckIcon /></i>
+              : <i className="state" role="img" aria-label="Still writing"><i className="dot" /></i>}
+            {isYou ? <strong>{name}</strong> : <span>{name}</span>}
+            {isYou && (
+              <button type="button" className="plain" aria-label="Edit my cards" onClick={onEditCards}>
+                <PencilIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              className="plain"
+              aria-label={isYou ? "Leave this game" : `Remove ${name}`}
+              onClick={() => (isYou ? setLeaving(true) : setRemovingId(id))}
+            >
+              <CrossIcon />
+            </button>
+          </li>
+        ))}
+      </ul>
       {removing && (
         <ConfirmDialog
           title={`Remove ${removing.name}?`}
@@ -92,7 +73,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
           onClose={() => setLeaving(false)}
         />
       )}
-      <div className="footer">
+      <div className="sticky">
         <StartGame service={service} room={room} writing={writing} />
       </div>
     </main>
@@ -112,23 +93,22 @@ function StartGame({ service, room, writing }: StartGameProps) {
 
   // The pop-up goes away too if someone joins while it's open.
   if (writing.length > 0) {
-    const waiting = <p>Waiting for {people(writing.length)} to finish.</p>;
+    const waiting = <strong>Waiting for {writing.length === 1 ? writing[0]!.name : people(writing.length)}.</strong>;
     const enoughDone = playerCount - writing.length >= MIN_PLAYERS;
-    if (!enoughDone || !room.players[service.playerId]?.doneWriting) return waiting;
+    if (!enoughDone || !room.players[service.playerId]?.doneWriting) return <div className="waiting">{waiting}</div>;
     // The key closes the pop-up when someone finishes or joins, because it names the people left out.
     return (
-      <>
+      <div className="waiting">
         {waiting}
         <StartWithout key={writing.map(({ id }) => id).join()} service={service} room={room} writing={writing} />
-      </>
+      </div>
     );
   }
-  if (missingCount > 0) return <p>Everyone here is done. You need {people(missingCount, "more ")} to start.</p>;
+  if (missingCount > 0) return <div className="waiting"><strong>Waiting for {people(missingCount, "more ")}.</strong></div>;
 
   return (
     <>
       <CardCountSuggestion service={service} room={room} />
-      <p>Everyone here is done. Anyone can start.</p>
       <button type="button" className="primary" onClick={() => setConfirming(true)}>Start game</button>
       {confirming && (
         <ConfirmDialog
@@ -150,7 +130,7 @@ function StartWithout({ service, room, writing }: StartGameProps) {
   const names = writing.map(({ name }) => name).join(", ");
   return (
     <>
-      <button type="button" onClick={() => setConfirming(true)}>{label}</button>
+      <button type="button" className="link" onClick={() => setConfirming(true)}>Start without them?</button>
       {confirming && (
         <ConfirmDialog
           title={`${label}?`}

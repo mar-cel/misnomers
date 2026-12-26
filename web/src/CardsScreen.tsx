@@ -9,10 +9,9 @@ import {
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
-import { HelpButton } from "./HelpButton";
-import { RoomCode } from "./RoomCode";
+import { CrossIcon, PencilIcon } from "./Icons";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
-import { settingsText } from "./settingsText";
+import { RoomTop } from "./RoomTop";
 import { TextField } from "./TextField";
 
 const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count" | "title_too_long">, string> = {
@@ -164,14 +163,14 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const cardRow = (entry: Card, i: number) => (
     <li key={i}>
       <span>
-        {i + 1}. <strong>{entry.title}</strong>
+        {entry.title}
         {entry.description && <small>{entry.description}</small>}
         {!entry.description && describing.includes(entry.title) && <small>Writing a description…</small>}
         {isTaken(entry) && <span className="error">{TAKEN}</span>}
       </span>
       <button
         type="button"
-        className="small"
+        className="plain"
         aria-label={`Edit ${entry.title}`}
         disabled={busy}
         onClick={() => {
@@ -179,51 +178,39 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
           titleInput.current?.focus();
         }}
       >
-        Edit
+        <PencilIcon />
       </button>
       <button
         type="button"
-        className="delete"
+        className="plain"
         aria-label={`Delete ${entry.title}`}
         disabled={busy}
         onClick={() => setDeleting(i)}
       >
-        ×
+        <CrossIcon />
       </button>
     </li>
   );
 
   return (
     <main>
-      <div className="row">
-        <h1>Your cards</h1>
-        <span className="count">{Math.min(cards.length, cardCount)} of {cardCount}</span>
-        <HelpButton screen="cards" />
-      </div>
-      <RoomCode code={code} />
-      <p>Only you can see your cards until the game starts.</p>
-      <section className="card row">
-        <div>
-          <h2>Settings</h2>
-          <p>{settingsText(settings)}</p>
-        </div>
-        <button type="button" className="small" onClick={onOpenSettings}>Change</button>
-      </section>
+      <RoomTop code={code} settings={settings} help="cards" onOpenSettings={onOpenSettings} />
+      <h2 className="section-title">Your cards <span>{Math.min(cards.length, cardCount)} of {cardCount}</span></h2>
       {countChanged && (
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}
 
-      {cards.length > 0 && <ol className="cards">{cards.slice(0, cardCount).map(cardRow)}</ol>}
+      {cards.length > 0 && <ol className="list">{cards.slice(0, cardCount).map(cardRow)}</ol>}
       {missing < 0 && (
         <section className="extra">
           <h2>Extra cards ({-missing})</h2>
           <p>Not in the game. If you delete a card above, the next extra one takes its place.</p>
-          <ol className="cards">{cards.slice(cardCount).map((entry, i) => cardRow(entry, cardCount + i))}</ol>
+          <ol className="list">{cards.slice(cardCount).map((entry, i) => cardRow(entry, cardCount + i))}</ol>
         </section>
       )}
 
       {isFormOpen && (
-        <form className="card" onSubmit={saveCard}>
+        <form className="card new-card" onSubmit={saveCard}>
           <TextField
             ref={titleInput}
             label={`Card ${(editing ?? cards.length) + 1}`}
@@ -241,7 +228,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
             <label htmlFor={descriptionId}>Description (optional)</label>
             <textarea
               id={descriptionId}
-              placeholder="Leave it blank and AI writes one if it can"
+              placeholder="Description, or let AI write it"
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -251,12 +238,12 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         </form>
       )}
 
-      <div className="footer">
-        {submitError && <p role="alert" className="error">{submitError}</p>}
-        <button type="button" className="primary" disabled={busy || isFormOpen} onClick={submit}>Submit</button>
-        {missing > 0 && <p>Add {missing} more {missing === 1 ? "card" : "cards"} to submit.</p>}
-        {missing <= 0 && editing !== undefined && <p>Save this card to submit.</p>}
-      </div>
+      {!isFormOpen && (
+        <div className="sticky">
+          {submitError && <p role="alert" className="error">{submitError}</p>}
+          <button type="button" className="primary" disabled={busy} onClick={submit}>Submit</button>
+        </div>
+      )}
       {deleting !== undefined && cards[deleting] && (
         <ConfirmDialog
           title={`Delete ${cards[deleting].title}?`}

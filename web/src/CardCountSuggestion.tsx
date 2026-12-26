@@ -19,16 +19,11 @@ export function CardCountSuggestion({ service, room }: { service: RoomService; r
   const extra = `${suggested - current} more ${suggested - current === 1 ? "card" : "cards"}`;
   return (
     <section className="notice suggestion">
-      <strong>{isMore ? `Only ${people} people joined.` : `${people} people joined.`}</strong>
-      <p>
-        {isMore
-          ? `Go up to ${suggested} cards each? Everyone would write ${extra}.`
-          : `Go down to ${suggested} cards each? The game would be shorter.`}
-      </p>
+      <strong>{isMore ? `Only ${people} people. Write ${extra} each?` : `${people} people. Play a shorter game?`}</strong>
       <div className="buttons">
-        <button type="button" className="small" onClick={() => setKeep(true)}>Keep {current}</button>
+        <button type="button" className="small" onClick={() => setKeep(true)}>Keep {current} cards</button>
         <button type="button" className="small primary" onClick={() => setConfirming(true)}>
-          Use {suggested}
+          Use {suggested} cards
         </button>
       </div>
       {confirming && (
