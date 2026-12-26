@@ -40,7 +40,7 @@ export function StartScreen({ service, onRoomFound, onCreate }: Props) {
       <div className="row end"><HelpButton screen="start" /></div>
       <header className="intro">
         <h1><Logo /></h1>
-        <p>Write your own cards. Guess them three ways.</p>
+        <p>Everyone writes cards. Teams guess 3 ways.</p>
       </header>
       <form onSubmit={join}>
         <TextField

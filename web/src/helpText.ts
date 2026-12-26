@@ -26,7 +26,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   lobby: [
     "People can join with the code until the game starts.",
-    "A check means that person is done, and a dot means they're still writing. Tap the pencil to edit your own cards.",
+    "A check means that person is done, and a clock means they're still writing. Tap the pencil to edit your own cards.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
     `Someone never finishes? Once ${MIN_PLAYERS} people are done, any of them can start without the others.`,
     "The gray line shows the cards each person writes, the turn length and the number of rounds. Anyone can tap it to change the settings.",

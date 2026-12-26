@@ -107,6 +107,7 @@ p { color: var(--muted); }
   background: var(--brand);
 }
 .intro p { color: inherit; }
+.intro p { text-wrap: balance; }
 .intro .logo { height: auto; width: 100%; max-width: 280px; }
 
 form, .field { display: flex; flex-direction: column; gap: 14px; }
@@ -230,20 +231,19 @@ select {
 .room-code { color: var(--brand); font-size: 20px; letter-spacing: 2px; }
 .share-message { min-width: 0; overflow-wrap: anywhere; }
 .settings-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; color: var(--text); background: var(--brand-soft); font-size: 16px; font-weight: 400; }
-.settings-line span { display: flex; align-items: center; gap: 8px; }
+.settings-line span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .settings-line .icon { width: 20px; height: 20px; margin: 0; }
+@media (max-width: 360px) { .settings-line { padding: 0 12px; font-size: 15px; } .settings-line span { gap: 5px; } }
 
 /* Players or your cards: a card with a row each. */
 .list { margin: 0; padding: 4px 16px; list-style: none; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
 .list li { display: flex; align-items: center; gap: 4px; min-height: 48px; }
 .list li + li { border-top: 1px solid var(--line); }
 .list li > :is(span, strong) { flex: 1; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
-.list .state { flex: none; width: 28px; }
-.list .state .icon { width: 20px; height: 20px; margin: 0; }
-.list .dot { display: block; margin: 0 6px; }
+.list .state { display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-tertiary); background: var(--tertiary); }
+.list .state .icon { width: 18px; height: 18px; margin: 0; }
 /* The list fills with mint as people finish. */
-.list .state { margin-right: 4px; }
-.list .done { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; color: var(--on-team-b); background: var(--team-b); }
+.list .done { color: var(--on-team-b); background: var(--team-b); }
 .list .done .icon { width: 16px; height: 16px; stroke-width: 3; }
 .list :is(small, .error) { display: block; }
 .list small { color: var(--muted); }
