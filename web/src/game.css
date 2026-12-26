@@ -1,7 +1,7 @@
 /* The screens after the lobby. Builds on styles.css. */
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
-.top-bar div { flex: none; margin-right: auto; }
-.top-bar div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
+.top-bar > div { flex: none; margin-right: auto; }
+.top-bar > div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
 
 /* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }
@@ -28,7 +28,7 @@ main p { overflow-wrap: anywhere; }
 
 /* Your team and the other one, each with its score. The one that's guessing is open. */
 .team-cards { display: flex; flex-direction: column; gap: 10px; }
-.team-card { overflow: hidden; border: 2px solid var(--team); border-radius: 16px; background: var(--team); }
+.team-card { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--team); border-radius: 16px; background: var(--team); }
 .team-card h2 { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 16px; color: var(--on-team); font-size: 19px; line-height: 1.2; }
 .team-card h2 > span, .team-card .team-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .team-card .team-label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; text-align: start; }
@@ -37,7 +37,7 @@ main p { overflow-wrap: anywhere; }
 .team-label .icon { flex: none; width: 20px; height: 20px; margin: 0; }
 .team-card h2 .team-icon { width: 28px; height: 28px; }
 .team-card h2 strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
-.turn-info { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--team-soft); }
+.turn-info { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--team-soft); }
 .turn-info p { color: var(--text); font-size: 16px; }
 .turn-info .warning { display: flex; align-items: center; gap: 10px; color: var(--error); font-weight: 700; line-height: 1.2; }
 .turn-info .icon { flex: none; width: 22px; height: 22px; margin: 0 3px; }
@@ -218,5 +218,11 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .circle::after { content: ""; position: absolute; inset: -6px; } /* a bigger area to tap */
 .circle .icon { width: 22px; height: 22px; }
 .recap li button.circle:not(.vote), .guessed-card .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
+.circle { transition: color 0.2s, background 0.2s; }
+/* The first thumbs down splits into two, and the result pops in. */
+.recap li .vote:not(:last-child) { animation: split 0.2s ease-out; }
+.recap li [role="img"].circle { animation: pop 0.2s ease-out; }
+@keyframes split { from { transform: translateX(50px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .circle, .recap li .circle, .guessed .icon:last-child { animation: none; transition: none; } }
 .recap li .vote[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
 .guessed-card .circle[aria-pressed="true"] { border-color: var(--on-got-it); color: var(--got-it); background: var(--on-got-it); }

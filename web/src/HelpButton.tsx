@@ -1,6 +1,8 @@
 import { type TouchEvent, useEffect, useRef, useState } from "react";
+import { Details } from "./Details";
 import { HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
 import { LookPicker } from "./LookPicker";
+import { slideOut } from "./motion";
 
 /** The ? on every screen. Opens a bottom sheet over the game, which keeps running behind it. */
 export function HelpButton({ screen, clueRule }: { screen: HelpScreen; clueRule?: string }) {
@@ -27,6 +29,12 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
 
   useEffect(() => sheet.current?.showModal(), []);
 
+  function close() {
+    const animation = slideOut(sheet.current!);
+    if (animation) animation.onfinish = onClose;
+    else onClose();
+  }
+
   // Only from the top, so scrolling back up through the text doesn't close it.
   function startSwipe(event: TouchEvent) {
     swipeStart.current = sheet.current?.scrollTop ? undefined : event.touches[0]?.clientY;
@@ -35,7 +43,7 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
   function endSwipe(event: TouchEvent) {
     const end = event.changedTouches[0]?.clientY;
     if (swipeStart.current === undefined || end === undefined) return;
-    if (end - swipeStart.current > SWIPE_PX) onClose();
+    if (end - swipeStart.current > SWIPE_PX) close();
   }
 
   return (
@@ -44,7 +52,7 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
       className="sheet"
       aria-label="Help"
       onClose={onClose}
-      onClick={(event) => event.target === sheet.current && onClose()} // the dimmed area
+      onClick={(event) => event.target === sheet.current && close()} // the dimmed area
       onTouchStart={startSwipe}
       onTouchEnd={endSwipe}
     >
@@ -52,15 +60,14 @@ function HelpSheet({ screen, clueRule, onClose }: SheetProps) {
         <div className="handle" />
         <div className="row">
           <h1>Help</h1>
-          <button type="button" className="small" onClick={onClose}>Close</button>
+          <button type="button" className="small" onClick={close}>Close</button>
         </div>
         {clueRule && <p className="clue-rule"><strong>Clue rule:</strong> {clueRule}</p>}
         {SCREEN_HELP[screen].map((line) => <p key={line}>{line}</p>)}
         {HELP_TOPICS.map(({ title, text }) => (
-          <details key={title}>
-            <summary>{title}</summary>
+          <Details key={title} title={title}>
             {text.map((line) => <p key={line}>{line}</p>)}
-          </details>
+          </Details>
         ))}
         <LookPicker />
         <p className="credit">
