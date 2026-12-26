@@ -40,12 +40,12 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
       </AdvancedRow>
       <SwitchRow
         title="Vetoes"
-        hint="Everyone can vote a guessed card out."
+        hint="Cards can be voted out, or skipped ones in."
         checked={vetoes}
         disabled={disabled}
         onChange={(on) => onChange({ vetoes: on })}
       />
-      <AdvancedRow title="Veto time" hint="After each turn. A new veto starts it again.">
+      <AdvancedRow title="Veto time" hint="After each turn. Each new vote starts it again.">
         {(id) => (
           <select
             id={id}

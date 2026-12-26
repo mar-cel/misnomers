@@ -34,7 +34,7 @@ export function TapToast({ service, room }: Props) {
                 type="button"
                 className="circle"
                 disabled={busy || (isVetoed && !canCancelVeto(room, service.playerId, card.id))}
-                aria-label={`Veto: ${card.title}`}
+                aria-label={`Thumbs down: ${card.title}`}
                 aria-pressed={isVetoed}
                 onClick={() => void send(() => (isVetoed ? service.cancelVeto(card.id) : service.vetoCard(card.id)))}
               >

@@ -14,7 +14,7 @@ import {
   playAgain as backToLobby,
   type PlayerId,
   recordEvent,
-  recordVetoes,
+  recordVotes,
   removePlayer as takeOut,
   type RemoveResult,
   type Room,
@@ -30,7 +30,7 @@ import {
   castVote as saveVote,
   endVote as reportVoteOver,
   editTeamName as holdTeamName,
-  setScored as correctCard,
+  claimCard as askForPoint,
   vetoCard as disputeCard,
   shuffleTeams as mixTeams,
   undoTap as takeBackTap,
@@ -251,16 +251,10 @@ export const undoTap = onCall((request) => {
   return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now), { type: "undo" });
 });
 
-/** Switches a card from the caller's last turn between Got it and Not scored. */
+/** Asks for a vote on a card the caller skipped in their last turn. */
 export const setScored = onCall((request) => {
   const cardId = requireCardId(request);
-  const { scored } = request.data;
-  if (typeof scored !== "boolean") throw new HttpsError("invalid-argument", "Expected whether it scored.");
-  return play(
-    request,
-    (saved, playerId) => correctCard(saved as Game, playerId, cardId, scored, Math.random),
-    { type: scored ? "score_card" : "unscore_card", card: cardId },
-  );
+  return play(request, (saved, playerId, now) => askForPoint(saved as Game, playerId, cardId, now));
 });
 
 /** Asks for a vote on a card that was just guessed. */
@@ -269,21 +263,21 @@ export const vetoCard = onCall((request) => {
   return play(request, (saved, playerId, now) => disputeCard(saved as Game, playerId, cardId, now));
 });
 
-/** Takes back the caller's own veto, as long as nobody else has voted on that card. */
+/** Calls off a vote the caller asked for, as long as nobody else has voted on that card. */
 export const cancelVeto = onCall((request) => {
   const cardId = requireCardId(request);
-  return play(request, (saved, playerId) => dropVeto(saved as Game, playerId, cardId));
+  return play(request, (saved, playerId) => dropVeto(saved as Game, playerId, cardId, Math.random));
 });
 
 export const castVote = onCall((request) => {
   const cardId = requireCardId(request);
   const { vote } = request.data;
   if (vote !== "keep" && vote !== "veto") throw new HttpsError("invalid-argument", "Expected a vote.");
-  return play(request, (saved, playerId, now) => saveVote(saved as Game, playerId, cardId, vote, now));
+  return play(request, (saved, playerId, now) => saveVote(saved as Game, playerId, cardId, vote, now, Math.random));
 });
 
 export const endVote = onCall((request) =>
-  play(request, (saved, playerId, now) => reportVoteOver(saved as Game, playerId, now)),
+  play(request, (saved, playerId, now) => reportVoteOver(saved as Game, playerId, now, Math.random)),
 );
 
 export const endTurn = onCall((request) =>
@@ -381,7 +375,7 @@ async function play(
     if (!result.ok) return undefined;
     const recorded = event ? recordEvent(saved as Game, result.game, event, now) : result.game;
     // Whichever tap ends a vote, its result belongs in the history too.
-    result = { ok: true, game: recordVetoes(saved as Game, recorded, now) };
+    result = { ok: true, game: recordVotes(saved as Game, recorded, now) };
     return active(result.game);
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);

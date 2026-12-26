@@ -1,4 +1,6 @@
-import { ANIMAL_NAMES, type Card, type GameHistory, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
+import {
+  ANIMAL_NAMES, type Card, type GameHistory, type GameRoom, type PlayerId, type RecapCard, type Room, totalScores,
+} from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -46,6 +48,11 @@ const readAs = (id: PlayerId, path: string) => {
 async function readAsAdmin(path: string) {
   const url = `http://127.0.0.1:9000/${path}.json?ns=demo-misnomers-default-rtdb`;
   return (await fetch(url, { headers: { Authorization: "Bearer owner" } })).json();
+}
+
+async function writeAsAdmin(path: string, value: unknown) {
+  const url = `http://127.0.0.1:9000/${path}.json?ns=demo-misnomers-default-rtdb`;
+  await fetch(url, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: JSON.stringify(value) });
 }
 
 it("plays a whole game, with every card guessed once in every round, then plays again", async () => {
@@ -211,30 +218,33 @@ it("takes back the clue giver's last tap, even the one that ended the round", as
   expect(await cardNow()).toBe(last);
 });
 
-it("shows skipped cards to the clue giver only, and lets them reopen a round", async () => {
+it("shows skipped cards to the clue giver only, until they ask for a vote on one", async () => {
   await phones[0]!.startGame(code);
   let room = await readRoom();
   const { clueGiver } = room.turn;
   const giver = gameOf(clueGiver);
   const other = phones.find((phone) => phone.playerId !== clueGiver)!;
   await giver.startTurn();
-  for (room = await readRoom(); room.screen === "turn"; room = await readRoom()) await giver.gotIt(room.turn.step);
-  expect((await readAs(clueGiver, "recap")).val().playerId).toBe(clueGiver);
+  await giver.skipCard((await readRoom()).turn.step);
+  // As if the turn started long ago, so nobody has to wait.
+  await writeAsAdmin(`games/${code}/room/turn/startedAt`, 1);
+  await giver.endTurn();
   await expect(readAs(other.playerId, "recap")).rejects.toThrow(/permission/i);
+  const missed: RecapCard[] = (await readAs(clueGiver, "recap/cards")).val();
+  expect(missed).toHaveLength(2); // the skipped one and the one on screen
 
-  const { id } = room.lastTurn!.cards![0]!;
-  await Promise.all([other.openGame(code).setScored(id, false), giver.setScored(id, false), giver.setScored(id, false)]);
+  const { id } = missed[0]!;
+  await Promise.all([other.openGame(code).claimCard(id), giver.claimCard(id), giver.claimCard(id)]);
   room = await readRoom();
-  expect(room).toMatchObject({ screen: "between_turns", round: 1, lastTurn: { points: 15 }, turn: { cardsLeft: 1 } });
-  await giver.setScored(id, true);
-  expect(await readRoom()).toMatchObject({ screen: "between_rounds", round: 2, lastTurn: { points: 16 } });
+  expect(room.lastTurn!.cards).toMatchObject([{ id, scored: false, skipped: true }]);
+  expect(room.vetoes![id]!.votes).toEqual({ [clueGiver]: "keep" });
+  await Promise.all(phones.filter((phone) => phone.playerId !== clueGiver).map((phone) => phone.openGame(code).castVote(id, "keep")));
+  room = await readRoom();
+  expect(room).toMatchObject({ screen: "between_turns", lastTurn: { points: 1, cards: [{ id, scored: true, vote: "keep" }] }, turn: { cardsLeft: 15 } });
 
-  // Only the taps that worked are in the history.
+  // The point is in the history once, no matter how many people voted.
   const { events } = await readAsAdmin(`games/${code}/record`);
-  expect(events.slice(-2)).toMatchObject([
-    { type: "unscore_card", card: id, round: 1 },
-    { type: "score_card", card: id, round: 1 },
-  ]);
+  expect(events.map(({ type }: { type: string }) => type)).toEqual(["start_turn", "skip", "end_turn", "score_card"]);
 });
 
 it("ends a vote once, when everyone votes at the same moment", async () => {
