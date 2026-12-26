@@ -309,4 +309,5 @@ details p { padding-bottom: 10px; }
 @keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
 @media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .copied-toast span { animation: none; } }
 .copied-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
-.copied-toast span { display: flex; align-items: center; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
+.copied-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
+.copied-toast .icon { width: 20px; height: 20px; margin: 0; }

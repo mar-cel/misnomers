@@ -267,7 +267,7 @@ it("asks before raising the card count, then has you add the missing card", asyn
   expect(screen.queryByRole("dialog")).toBeNull();
   tap("Done");
   expect(await screen.findByText("4 of 5")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("Everyone now writes 5 cards");
+  expect(screen.getByText(/^Everyone now writes/, { selector: "[role=status]" }).textContent).toContain("Everyone now writes 5 cards");
   type("Card 5", "one more");
   tap("Create card");
   tap("Submit");
