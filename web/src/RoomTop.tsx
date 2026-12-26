@@ -2,6 +2,7 @@ import type { GameSettings } from "@misnomers/shared";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
 import { CardsIcon, ClockIcon, PencilIcon, RoundsIcon } from "./Icons";
+import { Logo } from "./Logo";
 import { RoomCode } from "./RoomCode";
 import { settingsText } from "./settingsText";
 
@@ -17,7 +18,7 @@ export function RoomTop({ code, settings, help, onOpenSettings }: Props) {
   return (
     <header className="room-top">
       <div className="row">
-        <h1>Misnomers</h1>
+        <h1><Logo /></h1>
         <HelpButton screen={help} />
       </div>
       <RoomCode code={code} />
