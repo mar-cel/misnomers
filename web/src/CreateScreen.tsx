@@ -1,4 +1,11 @@
-import { DEFAULT_GROUP_SIZE, defaultSettings, MIN_PLAYERS } from "@misnomers/shared";
+import {
+  DEFAULT_ADVANCED,
+  DEFAULT_GROUP_SIZE,
+  defaultSettings,
+  MAX_TITLE_LENGTH,
+  MIN_PLAYERS,
+  MIN_TITLE_LENGTH,
+} from "@misnomers/shared";
 import { useState } from "react";
 import { BackButton } from "./BackButton";
 import { HelpButton } from "./HelpButton";
@@ -16,6 +23,7 @@ interface Props {
 
 export function CreateScreen({ service, onCreated, onBack }: Props) {
   const [groupSize, setGroupSize] = useState(DEFAULT_GROUP_SIZE);
+  const [maxTitleLength, setMaxTitleLength] = useState(DEFAULT_ADVANCED.maxTitleLength);
   const { busy, error, send } = useTap();
   const { cardsPerPlayer, turnSeconds } = defaultSettings(groupSize);
   return (
@@ -40,6 +48,23 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
         <br />
         You can change this until the game starts.
       </p>
+      <details className="card advanced">
+        <summary>Advanced</summary>
+        <section className="setting">
+          <h2>Longest card title</h2>
+          <Stepper
+            label="Longest card title"
+            value={maxTitleLength}
+            min={MIN_TITLE_LENGTH}
+            max={MAX_TITLE_LENGTH}
+            step={10}
+            unit=" characters"
+            disabled={busy}
+            onChange={setMaxTitleLength}
+          />
+          <p>This one can't change after you create the game.</p>
+        </section>
+      </details>
       <details>
         <summary>How long does a game stay open?</summary>
         <p>It closes after 12 hours without a tap. After that, its code stops working.</p>
@@ -50,7 +75,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
           type="button"
           className="primary"
           disabled={busy}
-          onClick={() => send(async () => onCreated(await service.createRoom(groupSize)))}
+          onClick={() => send(async () => onCreated(await service.createRoom(groupSize, maxTitleLength)))}
         >
           Create game
         </button>

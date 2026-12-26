@@ -35,6 +35,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Cards per person: more cards make a longer game.",
     "Turn length: how long each clue giver gets.",
     "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them.",
+    "Advanced: extras most groups can leave alone.",
   ],
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
@@ -91,6 +92,7 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     text: [
       "A turn ends when time runs out or the last card is guessed.",
       "Skipping is free. The card goes to the bottom of the deck, so it comes back later. You can't skip the last card.",
+      "Your group may have set a limit on skips. If so, the clue giver sees how many are left.",
       "If time runs out, the card you were on goes back too.",
     ],
   },

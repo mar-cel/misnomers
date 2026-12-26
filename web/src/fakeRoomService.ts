@@ -33,10 +33,10 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
   return {
     playerId: PLAYER_ID,
 
-    async createRoom(groupSize) {
+    async createRoom(groupSize, maxTitleLength) {
       const code = CODES.find((candidate) => !lobbies.has(candidate));
       if (!code) throw new Error("The fake has run out of codes. Reload the page.");
-      save({ room: createRoom(code, groupSize) });
+      save({ room: createRoom(code, groupSize, maxTitleLength) });
       return code;
     },
 

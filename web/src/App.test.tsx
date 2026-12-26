@@ -253,7 +253,7 @@ it("changes the turn length and rounds for everyone", async () => {
   expect(roundNames()).toEqual(["1. Charades", "2. One word", "3. Charades"]);
   await act(() => service.changeSettings("FROG", { cardsPerPlayer: 3 })); // someone else's change
   tap("Done");
-  expect(screen.getByText("3 cards each, 75-second turns, 3 rounds")).toBeTruthy();
+  expect(screen.getByText("3 cards each, 65-second turns, 3 rounds")).toBeTruthy();
 });
 
 it("asks before raising the card count, then has you add the missing card", async () => {
@@ -596,4 +596,34 @@ it("says so when the game was closed", async () => {
   expect(screen.getByText("This game is closed")).toBeTruthy();
   tap("Back to start");
   expect(screen.getByRole("button", { name: "Join game" })).toBeTruthy();
+});
+
+it("changes the advanced settings", async () => {
+  await submitCards();
+  tap("Change");
+  const skips = () => screen.getByLabelText<HTMLSelectElement>("Skips per turn");
+  const isOn = (name: string) => screen.getByLabelText<HTMLInputElement>(name).checked;
+  const change = (value: string) => act(async () => void fireEvent.change(skips(), { target: { value } }));
+  expect(skips().closest("details")!.open).toBe(false);
+  expect(skips().selectedOptions[0]!.text).toBe("No limit");
+
+  await change("0");
+  expect(skips().selectedOptions[0]!.text).toBe("No skips");
+  await change("none");
+  expect(skips().selectedOptions[0]!.text).toBe("No limit");
+  for (const name of ["Tap alerts", "Cards after each round", "Duplicate check"]) {
+    expect(isOn(name)).toBe(true);
+    await act(async () => fireEvent.click(screen.getByLabelText(name)));
+    expect(isOn(name)).toBe(false);
+  }
+});
+
+it("sets the longest card title when creating a game", async () => {
+  tap("Create a new game");
+  tap("Raise: Longest card title");
+  await save("Create game");
+  await screen.findByLabelText("Your name");
+  type("Your name", "Marcel");
+  tap("Continue");
+  expect((await screen.findByLabelText<HTMLInputElement>("Card 1")).maxLength).toBe(70);
 });

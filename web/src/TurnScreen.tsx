@@ -1,4 +1,4 @@
-import { canUndo, type Card, type GameRoom } from "@misnomers/shared";
+import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { cardsLeft, ClueRule, Guessers, MyTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
@@ -57,6 +57,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   }
 
   const disabled = locked || !card || secondsLeft === 0;
+  const skips = skipsLeft(room);
   return (
     <main className="turn">
       <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
@@ -66,6 +67,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
         {card?.description && <p>{card.description}</p>}
       </section>
       <ClueRule room={room} />
+      {Number.isFinite(skips) && <p className="skips-left">{skipsText(skips)}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
         <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
@@ -80,10 +82,15 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
         <button className="primary got-it" aria-label="Got it" disabled={disabled} onClick={() => tap("gotIt")}>
           <CheckIcon />
         </button>
-        <button className="skip" aria-label="Skip" disabled={disabled} onClick={skip}><SkipIcon /></button>
+        <button className="skip" aria-label="Skip" disabled={disabled || skips <= 0} onClick={skip}><SkipIcon /></button>
       </div>
     </main>
   );
+}
+
+function skipsText(left: number): string {
+  if (left <= 0) return "No skips left this turn";
+  return `${left} ${left === 1 ? "skip" : "skips"} left this turn`;
 }
 
 function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
@@ -92,7 +99,7 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const isMyTeam = giver.team === team;
   return (
     <main className={isMyTeam ? "turn" : "turn other-team"}>
-      <TapFlash turn={room.turn} />
+      {room.settings.tapAlerts && <TapFlash turn={room.turn} />}
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>

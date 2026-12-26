@@ -58,7 +58,7 @@ it("starts only once when two people tap Start", () => {
 
 it("uses the lobby's settings", () => {
   const before = lobbyWith(4);
-  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades" as const] };
+  const settings = { ...before.room.settings, cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades" as const] };
   const game = unwrap(startFromLobby({ ...before, room: { ...before.room, settings } }, "p1", noShuffle));
   expect(game.room.settings).toEqual(settings);
   expect(Object.values(game.deck.cards)).toHaveLength(4 * 3); // everyone's 4th card is left out

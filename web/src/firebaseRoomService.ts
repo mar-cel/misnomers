@@ -58,7 +58,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
   // Debug players have named apps and share one browser, so they mustn't take each other's place.
   const isOwnPhone = app.name === "[DEFAULT]";
 
-  const callCreateRoom = httpsCallable<{ groupSize: number }, string>(functions, "createRoom");
+  const callCreateRoom = httpsCallable<{ groupSize: number; maxTitleLength?: number }, string>(functions, "createRoom");
   const callJoinRoom = httpsCallable<{ code: string; name: string; seatKey: string }, JoinResult>(functions, "joinRoom");
   const callTakeSeatBack = httpsCallable<{ code: string; seatKey: string }, void>(functions, "takeSeatBack");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
@@ -112,7 +112,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
 
   return {
     playerId: user.uid,
-    createRoom: async (groupSize) => (await callCreateRoom({ groupSize })).data,
+    createRoom: async (groupSize, maxTitleLength) => (await callCreateRoom({ groupSize, ...(maxTitleLength && { maxTitleLength }) })).data,
     findRoom: async (code) => {
       const room = await readRoom(code);
       if (!room || user.uid in room.players) return room;
