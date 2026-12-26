@@ -2,15 +2,17 @@
 
 A party game for friends in the same room, played on everyone's own phone. Players write the cards themselves, so every game is full of inside jokes. It's based on the classic party game Fishbowl, also called Salad Bowl.
 
-**Status:** a full game works locally, on the Firebase emulators. It isn't online yet.
+**Status:** playable at [misnomers.app](https://misnomers.app), and still changing a lot.
 
 ## How it plays
 
 Two teams guess the same cards in every round, but the clues get stricter:
 
-1. **Say anything** except the words on the card
+1. **Say anything** except the title
 2. **One word** per clue
 3. **Charades**, no talking
+
+Anyone can change the settings before the game starts: cards per person, turn length, rounds, skips and more. If someone breaks a clue rule, the group can vote the card out.
 
 There's no app to install, no sign-up, no host and no player limit.
 
@@ -27,7 +29,8 @@ Phones never change the game themselves. The server makes every decision, so two
 - **Web app:** React and TypeScript
 - **Game rules:** plain TypeScript with automated tests
 - **Backend:** Firebase Cloud Functions, Realtime Database, Anonymous Auth and Hosting
-- **Game stats (planned):** Postgres
+- **AI:** Claude Haiku writes missing card descriptions and spots cards that mean the same. It's called only from a Cloud Function, with a daily spending limit.
+- **Game stats:** every tap is saved without names or card titles, in Realtime Database for now. Postgres is planned.
 
 ## Run it locally
 
@@ -37,20 +40,23 @@ Needs Node 24 and Java 25 (for the Firebase emulators). No Firebase account need
 2. `npm run emulators` in one terminal
 3. `npm run dev` in another, then open the Network address on two phones on the same Wi-Fi
 
-To test alone, open `/debug.html`. It fills a game with fake players and lets you view the game as any of them.
+To test alone, open `/debug.html`. It fills a game with fake players and lets you view the game as any of them. `/demo.html` shows the game screens on fake data, without the emulators.
 
-`npm test` runs the fast tests. `npm run test:emulators` tests our function and the database rules.
+`npm test` runs the fast tests. `npm run test:emulators` tests our functions and the database rules.
 
 ## Deploy
 
-`npm run deploy` runs the checks, then puts the web app, function and database rules online. It needs `npx firebase login` once, and the Blaze plan, because functions can't be deployed on the free one.
+`npm run deploy` runs the checks, then puts the web app, functions and database rules online. It needs:
+
+- `npx firebase login`, once
+- the Blaze plan, because functions can't be deployed on the free one
+- a Claude API key, saved with `npx firebase functions:secrets:set ANTHROPIC_API_KEY`
 
 ## Roadmap
 
-- **M0:** a full game works from start to finish, for testing
-- **M1:** first real games with friends
+- **M0 (done):** a full game works from start to finish, for testing
+- **M1 (now):** real games with friends. AI-written descriptions were planned for later, but are already in.
 - **M2:** polished and open to the public
-- **M3:** AI-written card descriptions
 
 ## About this project
 
