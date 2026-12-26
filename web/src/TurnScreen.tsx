@@ -27,7 +27,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const [card, setCard] = useState<Card | null>(null);
   const [locked, setLocked] = useState(false);
   const [lastCardTaps, setLastCardTaps] = useState(0); // above 0 while the toast shows
-  const { error, send } = useTap();
+  const { busy, error, send } = useTap();
 
   useEffect(() => service.watchCurrentCard(setCard), [service]);
 
@@ -52,11 +52,12 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   }
 
   function tap(action: "gotIt" | "skipCard" | "undoTap") {
-    setLocked(true);
+    setLocked(action !== "undoTap"); // after an Undo, all buttons work right away
     void send(() => service[action](room.turn.step));
   }
 
-  const disabled = locked || !card || secondsLeft === 0;
+  const isOver = !card || secondsLeft === 0;
+  const disabled = isOver || locked;
   const skips = skipsLeft(room);
   return (
     <main className="turn">
@@ -74,7 +75,8 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
         <button
           className="undo"
           aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
-          disabled={disabled || !canUndo(room, service.playerId)}
+          // While a tap is on its way, Undo would still mean the one before.
+          disabled={isOver || busy || !canUndo(room, service.playerId)}
           onClick={() => tap("undoTap")}
         >
           <UndoIcon />
