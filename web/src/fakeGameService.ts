@@ -1,0 +1,52 @@
+import {
+  endTurn,
+  type Game,
+  type GameResult,
+  gotIt,
+  type PlayerId,
+  skipPlayer,
+  skipWord,
+  startTurn,
+} from "@misnomers/shared";
+import type { GameService } from "./gameService";
+
+export interface FakeGame {
+  /** The service as one player's phone would see it. All phones share the same game. */
+  phone(playerId: PlayerId): GameService;
+  current(): Game;
+}
+
+/** For tests and the demo page. Runs the real rules in memory, in place of our function. */
+export function createFakeGame(game: Game): FakeGame {
+  const watchers = new Set<() => void>();
+
+  async function save(result: GameResult) {
+    if (!result.ok) return;
+    game = result.game;
+    watchers.forEach((notify) => notify());
+  }
+
+  function watch(notify: () => void) {
+    watchers.add(notify);
+    notify();
+    return () => void watchers.delete(notify);
+  }
+
+  return {
+    current: () => game,
+    phone: (playerId) => ({
+      playerId,
+      serverNow: () => Date.now(),
+
+      watchGame: (onChange) => watch(() => onChange(game.room)),
+      watchCurrentWord: (onChange) =>
+        watch(() => onChange(playerId === game.room.turn.clueGiver ? game.currentWord : null)),
+
+      startTurn: () => save(startTurn(game, playerId, Date.now())),
+      gotIt: (step) => save(gotIt(game, playerId, step, Date.now(), Math.random)),
+      skipWord: (step) => save(skipWord(game, playerId, step, Date.now())),
+      endTurn: () => save(endTurn(game, playerId, Date.now())),
+      skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
+    }),
+  };
+}

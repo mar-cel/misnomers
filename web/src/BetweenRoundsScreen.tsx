@@ -1,0 +1,34 @@
+import { type GameRoom, leader } from "@misnomers/shared";
+import { ScoreBoard, TopBar } from "./GameParts";
+import type { GameService } from "./gameService";
+import { ROUND_TEXT } from "./roundText";
+import { StartOrWait } from "./StartOrWait";
+
+/** The room is already on the next round here, so the finished one is round - 1. */
+export function BetweenRoundsScreen({ service, room }: { service: GameService; room: GameRoom }) {
+  const next = room.players[room.turn.clueGiver]!;
+  const isNext = room.turn.clueGiver === service.playerId;
+  const round = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
+  const starter = room.roundStarter;
+  return (
+    <main>
+      <TopBar title={`Round ${room.round - 1} done`} />
+      <ScoreBoard room={room} />
+      <p>
+        {leader(room) === "tie"
+          ? `It's tied. Team ${starter} didn't start the last round, so they start.`
+          : `Team ${starter} has fewer points, so they start.`}
+      </p>
+      <section className="next-round">
+        <p>Round {room.round} of {room.settings.rounds.length}</p>
+        <h1>{round.name}</h1>
+        <p>{round.intro}</p>
+      </section>
+      <p>Same words as before, reshuffled.</p>
+      <strong className="up-next">
+        {isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}
+      </strong>
+      <StartOrWait service={service} room={room} startLabel={`Start round ${room.round}`} />
+    </main>
+  );
+}

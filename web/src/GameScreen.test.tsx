@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import type { Game, PlayerId } from "@misnomers/shared";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { newGame } from "../../shared/src/testGame";
+import { createFakeGame, type FakeGame } from "./fakeGameService";
+import { GameScreen } from "./GameScreen";
+import type { GameService } from "./gameService";
+import { CONNECTION_ERROR } from "./roomService";
+
+// Teams: A is p1, p2 and B is p3, p4. p3 is up first. Turns last 60 seconds.
+let game: FakeGame;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  // jsdom doesn't draw pop-ups, so this only marks them open.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+function open(playerId: PlayerId, start: Game = newGame()): GameService {
+  game = createFakeGame(start);
+  const service = game.phone(playerId);
+  render(<GameScreen service={service} />);
+  return service;
+}
+
+/** Taps, then lets the request finish. */
+async function tap(name: string) {
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const isDisabled = (name: string) =>
+  screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
+
+it("shows the word only to the clue giver", async () => {
+  open("p3");
+  await tap("Start my turn");
+  expect(screen.getByRole("heading", { name: "word 1" })).toBeTruthy();
+  cleanup();
+
+  render(<GameScreen service={game.phone("p1")} />);
+  expect(screen.queryByText("word 1")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Player 3 is giving clues")).toBeTruthy();
+});
+
+it("lets only the next clue giver start", () => {
+  open("p1");
+  expect(screen.getByText("Waiting for Player 3")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start my turn" })).toBeNull();
+});
+
+it("scores a Got it and shows the next word, locking both buttons for a second", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await tap("Got it");
+  expect(screen.getByText("word 2")).toBeTruthy();
+  expect(screen.getByText("1 this turn")).toBeTruthy();
+  expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([true, true]);
+  await wait(1000);
+  expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
+});
+
+it("skips a word without scoring", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await tap("Skip");
+  expect(screen.getByText("word 2")).toBeTruthy();
+  expect(screen.getByText("0 this turn")).toBeTruthy();
+});
+
+it("counts down, then moves on by itself", async () => {
+  open("p1");
+  await act(() => game.phone("p3").startTurn());
+  expect(screen.getByRole("timer").textContent).toBe("1:00");
+  await wait(18_000);
+  expect(screen.getByRole("timer").textContent).toBe("0:42");
+  await wait(42_000);
+  expect(screen.getByText("Player 1, you're up")).toBeTruthy();
+  expect(screen.getByText("Player 3 got 0 for Team B")).toBeTruthy();
+});
+
+it("keeps reporting that time is up until a report gets through", async () => {
+  const service = open("p1");
+  const endTurn = vi.spyOn(service, "endTurn").mockRejectedValueOnce(new Error("offline"));
+  await act(() => game.phone("p3").startTurn());
+  await wait(60_000);
+  expect(screen.getByRole("timer").textContent).toBe("0:00");
+  await wait(1000);
+  expect(endTurn).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("Player 1, you're up")).toBeTruthy();
+});
+
+it("asks before skipping a missing player", async () => {
+  open("p1");
+  await tap("Player 3 not here?");
+  expect(screen.getByText(/Player 4 goes next for Team B/)).toBeTruthy();
+  await tap("Skip");
+  expect(screen.getByText("Waiting for Player 4")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("closes the pop-up when someone else skips the player first", async () => {
+  open("p1");
+  await tap("Player 3 not here?");
+  await act(() => game.phone("p2").skipPlayer("p3"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("plays every round through to the results", async () => {
+  open("p3", newGame(1));
+  await tap("Start my turn");
+  await tap("Got it");
+  expect(screen.getByText("Round 1 done")).toBeTruthy();
+  expect(screen.getByText("Team A has fewer points, so they start.")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "One word" })).toBeTruthy();
+
+  for (let round = 2; round <= 3; round++) {
+    const { turn } = game.current().room;
+    const giver = game.phone(turn.clueGiver);
+    await act(() => giver.startTurn());
+    await act(() => giver.gotIt(turn.step));
+  }
+  expect(screen.getByText("Team B wins")).toBeTruthy();
+  expect(screen.getByText("2 to 1")).toBeTruthy();
+});
+
+it("says when a tap can't connect, then lets you try again", async () => {
+  const service = open("p3");
+  vi.spyOn(service, "startTurn").mockRejectedValueOnce(new Error("offline"));
+  await tap("Start my turn");
+  expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
+  await tap("Start my turn");
+  expect(screen.getByText("word 1")).toBeTruthy();
+});
