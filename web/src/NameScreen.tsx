@@ -51,6 +51,7 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
         <TextField
           label="Your name"
           placeholder="Type your name"
+          maxLength={MAX_NAME_LENGTH}
           value={name}
           error={error}
           onChange={(text) => {

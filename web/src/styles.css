@@ -126,7 +126,15 @@ input, textarea {
 }
 textarea { height: 76px; padding: 10px 14px; border: 1.5px solid var(--line); resize: none; }
 ::placeholder { color: var(--muted); opacity: 1; }
-input[aria-invalid="true"] { border-color: var(--error); }
+.text-input { position: relative; display: flex; }
+.text-input[data-full="true"] :is(input, textarea), .text-input :is(input, textarea)[aria-invalid="true"] { border-color: var(--error); }
+/* The browser's own focus ring would cover the red. */
+.text-input[data-full="true"] :focus, .text-input [aria-invalid="true"]:focus { outline: 2px solid var(--error); outline-offset: -1px; }
+/* Room for the counter, so text never runs under it. */
+.text-input[data-counted="true"] :is(input, textarea) { padding-right: 76px; }
+.count { position: absolute; right: 14px; bottom: 16px; color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; }
+textarea + .count { bottom: 10px; }
+[data-full="true"] .count { color: var(--error); font-weight: 600; }
 .code-input { height: 72px; text-align: center; font-size: 28px; font-weight: 700; }
 .error { color: var(--error); }
 

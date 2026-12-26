@@ -535,6 +535,28 @@ it("doesn't wait for descriptions, and keeps the card when AI fails", async () =
   expect(screen.getByText("my card 2")).toBeTruthy();
 });
 
+it("counts past half of the limit, and turns red at the limit", async () => {
+  await openNameScreen();
+  const name = screen.getByLabelText<HTMLInputElement>("Your name");
+  const box = () => ({ ...name.parentElement!.dataset });
+  expect(name.maxLength).toBe(20);
+  type("Your name", "a".repeat(10));
+  expect(screen.queryByText("10/20")).toBeNull();
+  type("Your name", "a".repeat(11));
+  expect(screen.getByText("11/20")).toBeTruthy();
+  expect(box()).toEqual({ counted: "true", full: "false" });
+  type("Your name", "a".repeat(20));
+  expect(screen.getByText("20/20")).toBeTruthy();
+  expect(box()).toEqual({ counted: "true", full: "true" });
+  expect(name.getAttribute("aria-invalid")).toBe("false"); // 20 is still fine
+
+  tap("Continue");
+  const description = await screen.findByLabelText<HTMLTextAreaElement>("Description (optional)");
+  expect([description.tagName, description.maxLength]).toEqual(["TEXTAREA", 200]);
+  type("Description (optional)", "a".repeat(101));
+  expect(screen.getByText("101/200")).toBeTruthy();
+});
+
 it("doesn't let you add the same card twice", async () => {
   await openCardsScreen();
   await addCards(1);
