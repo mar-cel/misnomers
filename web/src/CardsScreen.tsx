@@ -3,17 +3,15 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
   type Card,
-  CARDS_PER_PLAYER,
   type CardsError,
 } from "@misnomers/shared";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
 
-const ERROR_TEXT: Record<CardsError, string> = {
+const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count">, string> = {
   game_started: "This game has already started.",
   not_in_room: "You're not in this room any more. Join again.",
-  wrong_card_count: `Write ${CARDS_PER_PLAYER} cards.`,
   title_required: "One of your cards is blank.",
   title_too_long: `Keep each card to ${MAX_TITLE_LENGTH} characters.`,
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
@@ -22,12 +20,14 @@ const ERROR_TEXT: Record<CardsError, string> = {
 interface Props {
   service: RoomService;
   code: string;
-  savedCards?: Card[];
+  cardCount: number;
+  savedCards: Card[];
   onSubmitted: () => void;
 }
 
 /** Cards stay on this phone until the player submits them all. */
-export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Props) {
+export function CardsScreen({ service, code, cardCount, savedCards, onSubmitted }: Props) {
+  const [firstCount] = useState(cardCount);
   const [cards, setCards] = useState(savedCards);
   const [editing, setEditing] = useState<number>(); // which card is in the form, if not a new one
   const [title, setTitle] = useState("");
@@ -38,7 +38,9 @@ export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Pro
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  const missing = CARDS_PER_PLAYER - cards.length;
+  const missing = cardCount - cards.length;
+  const needsMore = savedCards.length > 0 && savedCards.length < cardCount;
+  const countChanged = cardCount !== firstCount || needsMore;
   const isFormOpen = missing > 0 || editing !== undefined;
 
   function openForm(index: number | undefined, entry: Card) {
@@ -64,10 +66,11 @@ export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Pro
     setBusy(true);
     setSubmitError(undefined);
     try {
-      const result = await service.submitCards(code, cards);
+      const result = await service.submitCards(code, cards.slice(0, cardCount));
       // Stays busy, because the room update replaces this screen.
       if (result.ok) return onSubmitted();
-      setSubmitError(ERROR_TEXT[result.error]);
+      // The count can change just before this tap. The notice above already says so.
+      if (result.error !== "wrong_card_count") setSubmitError(ERROR_TEXT[result.error]);
     } catch {
       setSubmitError(CONNECTION_ERROR);
     }
@@ -78,9 +81,12 @@ export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Pro
     <main>
       <div className="row">
         <h1>Your cards</h1>
-        <span>{cards.length} of {CARDS_PER_PLAYER}</span>
+        <span>{cards.length} of {cardCount}</span>
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
+      {countChanged && (
+        <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
+      )}
 
       {cards.length > 0 && (
         <ol className="cards">
@@ -137,7 +143,8 @@ export function CardsScreen({ service, code, savedCards = [], onSubmitted }: Pro
         {submitError && <p role="alert" className="error">{submitError}</p>}
         <button type="button" className="primary" disabled={busy || isFormOpen} onClick={submit}>Submit</button>
         {missing > 0 && <p>Add {missing} more {missing === 1 ? "card" : "cards"} to submit.</p>}
-        {missing === 0 && editing !== undefined && <p>Save this card to submit.</p>}
+        {missing < 0 && <p>Only your first {cardCount} will be used.</p>}
+        {missing <= 0 && editing !== undefined && <p>Save this card to submit.</p>}
       </div>
     </main>
   );

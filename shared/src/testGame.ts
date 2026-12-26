@@ -1,4 +1,5 @@
-import { DEFAULT_ROUNDS, startGame, type Game, type GameResult, type GameRoom } from "./game";
+import { startGame, type Game, type GameResult, type GameRoom } from "./game";
+import { DEFAULT_ROUNDS } from "./settings";
 import { createRoom, joinRoom } from "./room";
 
 // Helpers for tests only.
@@ -24,7 +25,7 @@ export function lobby(playerCount: number) {
 /** Four players: A is p1, p2 and B is p3, p4. B starts, so p3 is up first. */
 export function newGame(cardCount = 3, changes: Partial<GameRoom> = {}): Game {
   const cards = Array.from({ length: cardCount }, (_, i) => ({ title: `card ${i + 1}` }));
-  const settings = { turnSeconds: 60, rounds: DEFAULT_ROUNDS };
+  const settings = { cardsPerPlayer: 4, turnSeconds: 60, rounds: DEFAULT_ROUNDS };
   const game = unwrap(startGame(lobby(4), cards, settings, noShuffle));
   return { ...game, room: { ...game.room, ...changes } };
 }

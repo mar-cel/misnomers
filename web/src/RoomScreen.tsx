@@ -1,14 +1,15 @@
 import type { Card, GameRoom, Room } from "@misnomers/shared";
-import { useEffect, useMemo, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { GameScreen } from "./GameScreen";
 import { LobbyScreen } from "./LobbyScreen";
-import type { RoomService } from "./roomService";
+import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { CardsScreen } from "./CardsScreen";
+import { SettingsScreen } from "./SettingsScreen";
 
 /** Watches the room and picks the screen for this player. */
 export function RoomScreen({ service, code }: { service: RoomService; code: string }) {
   const [room, setRoom] = useState<Room | GameRoom>();
-  const [cardsToEdit, setCardsToEdit] = useState<Card[]>();
+  const [opened, setOpened] = useState<"cards" | "settings">(); // from the lobby
 
   // Like collecting a Flow while the screen is visible. The returned function stops it.
   useEffect(() => service.watchRoom(code, setRoom), [service, code]);
@@ -17,19 +18,57 @@ export function RoomScreen({ service, code }: { service: RoomService; code: stri
 
   // Checked first, so someone still editing their cards moves on with everyone else.
   if (room.screen !== "lobby") return <StartedGame service={service} code={code} />;
+  const lobby = room as Room;
 
-  if (cardsToEdit || !room.players[service.playerId]?.doneWriting) {
+  if (opened === "settings") {
+    return <SettingsScreen service={service} room={lobby} onClose={() => setOpened(undefined)} />;
+  }
+  if (opened === "cards" || !lobby.players[service.playerId]?.doneWriting) {
     return (
-      <CardsScreen
-        key={cardsToEdit ? "edit" : "new"}
+      <SavedCards
         service={service}
         code={code}
-        savedCards={cardsToEdit}
-        onSubmitted={() => setCardsToEdit(undefined)}
+        cardCount={lobby.settings.cardsPerPlayer}
+        onSubmitted={() => setOpened(undefined)}
       />
     );
   }
-  return <LobbyScreen service={service} room={room as Room} onEditCards={setCardsToEdit} />;
+  return (
+    <LobbyScreen
+      service={service}
+      room={lobby}
+      onEditCards={() => setOpened("cards")}
+      onOpenSettings={() => setOpened("settings")}
+    />
+  );
+}
+
+/** Loads any cards this player already submitted, then lets them write or edit. */
+function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards">) {
+  const { service, code } = props;
+  const [cards, setCards] = useState<Card[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (failed) return;
+    let left = false;
+    service.myCards(code).then(
+      (saved) => !left && setCards(saved),
+      () => !left && setFailed(true),
+    );
+    return () => {
+      left = true;
+    };
+  }, [service, code, failed]);
+
+  if (cards) return <CardsScreen {...props} savedCards={cards} />;
+  if (!failed) return <main><p>Loading…</p></main>;
+  return (
+    <main>
+      <p role="alert" className="error">{CONNECTION_ERROR}</p>
+      <button type="button" onClick={() => setFailed(false)}>Try again</button>
+    </main>
+  );
 }
 
 function StartedGame({ service, code }: { service: RoomService; code: string }) {

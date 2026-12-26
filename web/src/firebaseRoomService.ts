@@ -1,4 +1,4 @@
-import { type JoinResult, type GameRoom, type Room, type Card, type PlayerId, withPlayers } from "@misnomers/shared";
+import { type JoinResult, type GameRoom, type Room, type Card, withPlayers } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -45,13 +45,13 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
   const database = getDatabase(app);
   const functions = getFunctions(app);
   const { user } = await signInAnonymously(auth);
-  const callCreateRoom = httpsCallable<void, string>(functions, "createRoom");
+  const callCreateRoom = httpsCallable<{ groupSize: number }, string>(functions, "createRoom");
   const callJoinRoom = httpsCallable<{ code: string; name: string }, JoinResult>(functions, "joinRoom");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
 
   /** Sends a tap. Its answer is ignored: the watched room shows what happened. */
-  async function tap(name: string, data: { code: string; turnSeconds?: number; step?: number; missingId?: PlayerId }) {
+  async function tap(name: string, data: { code: string; [field: string]: unknown }) {
     await httpsCallable(functions, name)(data);
   }
 
@@ -70,7 +70,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
 
   return {
     playerId: user.uid,
-    createRoom: async () => (await callCreateRoom()).data,
+    createRoom: async (groupSize) => (await callCreateRoom({ groupSize })).data,
     findRoom: async (code) => {
       const room: Room | GameRoom | null = (await get(roomRef(code))).val();
       return room && withPlayers(room);
@@ -79,7 +79,8 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
-    startGame: (code, turnSeconds) => tap("startGame", { code, turnSeconds }),
+    changeSettings: (code, change) => tap("changeSettings", { code, change }),
+    startGame: (code, options) => tap("startGame", { code, ...options }),
     openGame: (code) => ({
       playerId: user.uid,
       serverNow: () => Date.now() + clockOffset,

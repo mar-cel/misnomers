@@ -1,19 +1,11 @@
 import type { Lobby } from "./cards";
+import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
 
 export const MIN_PLAYERS = 4;
-export const MIN_TURN_SECONDS = 5;
-export const MAX_TURN_SECONDS = 300;
+export const DEBUG_TURN_SECONDS = 5;
 
 export type Team = "A" | "B";
-export type RoundType = "say_anything" | "one_word" | "charades";
-
-export interface GameSettings {
-  turnSeconds: number;
-  rounds: RoundType[];
-}
-
-export const DEFAULT_ROUNDS: RoundType[] = ["say_anything", "one_word", "charades"];
 
 export interface Card {
   title: string;
@@ -62,7 +54,6 @@ export type GameError =
   | "game_started"
   | "too_few_players"
   | "still_writing"
-  | "bad_turn_length"
   | "no_cards"
   | "no_rounds"
   | "wrong_screen"
@@ -77,32 +68,23 @@ export type GameResult = { ok: true; game: Game } | { ok: false; error: GameErro
 /** Returns a number from 0 up to 1, like Math.random. Tests pass a fixed one. */
 export type Random = () => number;
 
-/** Big groups get shorter turns, so everyone's next turn comes sooner. */
-export function defaultTurnSeconds(playerCount: number): number {
-  return playerCount >= 12 ? 45 : 60;
-}
-
-function isTurnLength(seconds: number): boolean {
-  return Number.isInteger(seconds) && seconds >= MIN_TURN_SECONDS && seconds <= MAX_TURN_SECONDS;
-}
-
 /** Anyone in the room can start, once everyone in it has submitted their cards. */
 export function startFromLobby(
   lobby: Lobby,
   playerId: PlayerId,
   random: Random,
-  turnSeconds = defaultTurnSeconds(Object.keys(lobby.room.players).length),
+  { shortTurns = false } = {}, // for debug mode
 ): GameResult {
   const { room, myCards = {} } = lobby;
   const ids = Object.keys(room.players);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
-  if (!isTurnLength(turnSeconds)) return { ok: false, error: "bad_turn_length" };
   if (ids.some((id) => !room.players[id]!.doneWriting)) return { ok: false, error: "still_writing" };
 
-  const cards = ids.flatMap((id) => myCards[id] ?? []);
-  const settings = { turnSeconds, rounds: DEFAULT_ROUNDS };
+  // Someone can have extra cards if the setting went down after they submitted.
+  const cards = ids.flatMap((id) => (myCards[id] ?? []).slice(0, room.settings.cardsPerPlayer));
+  const settings = shortTurns ? { ...room.settings, turnSeconds: DEBUG_TURN_SECONDS } : room.settings;
   const result = startGame(room, cards, settings, random);
   return result.ok ? { ok: true, game: { ...result.game, myCards } } : result;
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_GROUP_SIZE, type Room } from "@misnomers/shared";
 import type { RoomService } from "../roomService";
 import { FAKE_NAMES, sampleCards } from "./sampleCards";
 
@@ -22,12 +23,14 @@ async function signIn(connect: Connect, appName: string): Promise<RoomService> {
 
 /** Everyone joins and submits sample cards. Without a code, it creates the room first. */
 export async function fillRoom(phones: RoomService[], existingCode?: string): Promise<string> {
-  const code = existingCode ?? (await phones[0]!.createRoom());
+  const code = existingCode ?? (await phones[0]!.createRoom(DEFAULT_GROUP_SIZE));
+  const room = (await phones[0]!.findRoom(code)) as Room | null;
+  if (!room) throw new Error(`There's no game called ${code}.`);
   await Promise.all(
     phones.map(async (phone, i) => {
       const joined = await phone.joinRoom(code, FAKE_NAMES[i]!);
       if (!joined.ok) throw new Error(`${FAKE_NAMES[i]} can't join: ${joined.error}`);
-      const submitted = await phone.submitCards(code, sampleCards(i));
+      const submitted = await phone.submitCards(code, sampleCards(i, room.settings.cardsPerPlayer));
       if (!submitted.ok) throw new Error(`${FAKE_NAMES[i]} can't submit: ${submitted.error}`);
     }),
   );
