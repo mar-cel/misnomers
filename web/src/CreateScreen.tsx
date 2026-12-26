@@ -8,6 +8,7 @@ import {
 } from "@misnomers/shared";
 import { useState } from "react";
 import { BackButton } from "./BackButton";
+import { Details } from "./Details";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { Stepper } from "./Stepper";
@@ -48,8 +49,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
         <br />
         You can change this until the game starts.
       </p>
-      <details className="card advanced">
-        <summary>Advanced</summary>
+      <Details title="Advanced" className="card advanced">
         <section className="setting">
           <h2>Longest card title</h2>
           <Stepper
@@ -64,11 +64,10 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
           />
           <p>This one can't change after you create the game.</p>
         </section>
-      </details>
-      <details>
-        <summary>How long does a game stay open?</summary>
+      </Details>
+      <Details title="How long does a game stay open?">
         <p>It closes after 12 hours without a tap. After that, its code stops working.</p>
-      </details>
+      </Details>
       <div className="footer">
         {error && <p role="alert" className="error">{error}</p>}
         <button

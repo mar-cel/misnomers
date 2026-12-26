@@ -1,5 +1,6 @@
 import { type GameSettings, MAX_SKIPS, MAX_VETO_SECONDS, MIN_VETO_SECONDS, type SettingsChange, VETO_SECONDS_STEP } from "@misnomers/shared";
 import { type ReactNode, useId } from "react";
+import { Details } from "./Details";
 import { useJustChanged } from "./Setting";
 
 interface Props {
@@ -21,8 +22,7 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
   // Also lights up while closed, so nobody misses someone else's change.
   const changed = useJustChanged([skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck].join());
   return (
-    <details className={changed ? "card advanced changed" : "card advanced"}>
-      <summary>Advanced</summary>
+    <Details title="Advanced" className={changed ? "card advanced changed" : "card advanced"}>
       <AdvancedRow title="Skips per turn" hint="How often a clue giver can skip.">
         {(id) => (
           <select
@@ -78,7 +78,7 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
         disabled={disabled}
         onChange={(on) => onChange({ duplicateCheck: on })}
       />
-    </details>
+    </Details>
   );
 }
 
