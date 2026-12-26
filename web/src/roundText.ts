@@ -11,8 +11,8 @@ interface RoundText {
 export const ROUND_TEXT: Record<RoundType, RoundText> = {
   say_anything: {
     name: "Say anything",
-    intro: "Use any words, sounds and gestures, except the word(s) in bold.",
-    clueRule: "Say anything except the word(s) in bold. Reading the description out loud is fine.",
+    intro: "Use any words, sounds and gestures, except the title.",
+    clueRule: "Say anything except the title. Reading the description out loud is fine.",
   },
   one_word: {
     name: "One word",
