@@ -16,9 +16,7 @@ Anyone can change the settings before the game starts: cards per person, turn le
 
 There's no app to install, no sign-up, no host and no player limit.
 
-| Lobby | Write cards | Your turn | End of a turn | Results |
-| --- | --- | --- | --- | --- |
-| <img src="docs/screenshots/lobby.png" alt="Lobby" width="160"> | <img src="docs/screenshots/cards.png" alt="Write cards" width="160"> | <img src="docs/screenshots/turn.png" alt="Your turn" width="160"> | <img src="docs/screenshots/turn-end.png" alt="End of a turn" width="160"> | <img src="docs/screenshots/results.png" alt="Results" width="160"> |
+![The lobby, writing cards, your turn, the end of a turn and the results](docs/screens.png)
 
 ## How it works
 
