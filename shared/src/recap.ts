@@ -1,8 +1,7 @@
-import type { Game, GameResult, GameRoom, Random, Team } from "./game";
+import type { Game, GameRoom, Random, Team } from "./game";
 import type { PlayerId } from "./room";
 import { closeRound, upNextAfter } from "./turn";
 import { withoutUndo } from "./undo";
-import { isVoting } from "./veto";
 
 export interface RecapCard {
   id: string;
@@ -37,38 +36,13 @@ export function withRecap(game: Game): Game {
   };
 }
 
-/** The last turn's cards can change until the next turn starts. */
-export function canCorrect(room: GameRoom, playerId: PlayerId): boolean {
-  return room.screen !== "turn" && playerId === room.lastTurn?.clueGiver;
-}
-
-/** The last clue giver switches a card between Got it and Not scored. This can end a round, or reopen one. */
-export function setScored(
-  game: Game,
-  playerId: PlayerId,
-  cardId: string,
-  scored: boolean,
-  random: Random,
-): GameResult {
-  const { room, recap } = game;
-  if (room.screen === "turn") return { ok: false, error: "wrong_screen" };
-  if (!canCorrect(room, playerId)) return { ok: false, error: "not_your_turn" };
-  if (isVoting(room)) return { ok: false, error: "vote_open" };
-
-  const shown = room.lastTurn!.cards?.find(({ id }) => id === cardId);
-  const card = shown ?? recap?.cards?.find(({ id }) => id === cardId);
-  if (!card || (shown?.scored ?? false) === scored) return { ok: false, error: "stale_tap" };
-  if (shown?.vote === "veto") return { ok: false, error: "voted_out" };
-  return { ok: true, game: scored ? addPoint(game, card, random) : removePoint(game, cardId) };
-}
-
-/** Counts a card from the last turn after all. If it was the last one in the deck, the round is over. */
-function addPoint(game: Game, { id, title }: RecapCard, random: Random): Game {
+/** Counts a skipped card after all. If it was the last one in the deck, the round is over. */
+export function addPoint(game: Game, { id, title }: RecapCard, random: Random): Game {
   const { room, deck } = game;
   const team = lastTeam(room);
   const order = (deck.order ?? []).filter((other) => other !== id);
   const guessed = { ...deck.guessed, [team]: [...(deck.guessed?.[team] ?? []), id] };
-  const cards = room.lastTurn!.cards ?? [];
+  const others = (room.lastTurn!.cards ?? []).filter((card) => card.id !== id);
   const changed = withoutUndo({
     ...game,
     deck: { ...deck, order, guessed },
@@ -77,12 +51,11 @@ function addPoint(game: Game, { id, title }: RecapCard, random: Random): Game {
       turn: { ...room.turn, cardsLeft: order.length },
     },
   });
-  const isShown = cards.some((card) => card.id === id);
-  const listed = markCard(isShown ? changed : withCards(changed, [...cards, { id, title, scored: true }]), id, true);
+  const listed = withCards(changed, [...others, { id, title, scored: true }]);
   return order.length === 0 ? closeRound(listed, random) : listed;
 }
 
-/** Takes a point back and returns the card to the deck. If the round was over, it goes on with just this card. */
+/** Takes the point away and returns the card to the deck. If the round was over, it goes on with just this card. */
 export function removePoint(game: Game, cardId: string): Game {
   const open = isRoundOver(game.room) ? reopenRound(game) : game;
   const { room, deck } = open;
@@ -94,7 +67,8 @@ export function removePoint(game: Game, cardId: string): Game {
     deck: { ...deck, order, guessed },
     room: { ...changePoints(room, -1), turn: { ...room.turn, cardsLeft: order.length } },
   });
-  return markCard(changed, cardId, false);
+  const cards = changed.room.lastTurn!.cards ?? [];
+  return withCards(changed, cards.map((card) => (card.id === cardId ? { ...card, scored: false } : card)));
 }
 
 /** Back to the moment after the round's last turn, with the other team up next. */
@@ -141,11 +115,6 @@ function changePoints(room: GameRoom, change: 1 | -1): GameRoom {
   };
 }
 
-function withCards(game: Game, cards: NonNullable<GameRoom["lastTurn"]>["cards"]): Game {
+export function withCards(game: Game, cards: NonNullable<GameRoom["lastTurn"]>["cards"]): Game {
   return { ...game, room: { ...game.room, lastTurn: { ...game.room.lastTurn!, cards } } };
-}
-
-function markCard(game: Game, cardId: string, scored: boolean): Game {
-  const cards = game.room.lastTurn!.cards ?? [];
-  return withCards(game, cards.map((card) => (card.id === cardId ? { ...card, scored } : card)));
 }
