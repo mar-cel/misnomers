@@ -89,7 +89,8 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={team} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
-        <h1>{isMyTeam ? "Your team is guessing" : `Team ${giver.team} is guessing`}</h1>
+        <h1>{isMyTeam ? "Your team is guessing" : "Other team is guessing"}</h1>
+        {!isMyTeam && <p><strong>Don't help them</strong></p>}
         <p>{giver.name} is giving clues</p>
         <Guessers room={room} playerId={service.playerId} />
       </div>

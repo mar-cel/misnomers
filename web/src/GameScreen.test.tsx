@@ -48,7 +48,8 @@ it("shows the card only to the clue giver", async () => {
   render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
   expect(screen.queryByText("card 1")).toBeNull();
   expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Other team is guessing")).toBeTruthy();
+  expect(screen.getByText("Don't help them")).toBeTruthy();
   expect(screen.getByText("Player 3 is giving clues")).toBeTruthy();
 });
 
@@ -196,7 +197,7 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(screen.getByText("You're on Team A")).toBeTruthy();
   await act(() => game.phone("p3").startTurn());
   expect(screen.getByText("You're Team A")).toBeTruthy();
-  expect(screen.getByText("Team B is guessing")).toBeTruthy();
+  expect(screen.getByText("Other team is guessing")).toBeTruthy();
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("Player 4");
   cleanup();
 
