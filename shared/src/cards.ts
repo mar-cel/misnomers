@@ -3,7 +3,6 @@ import type { Card } from "./game";
 import type { PlayerId, Room } from "./room";
 import { MAX_CARDS } from "./settings";
 
-export const MAX_TITLE_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 200;
 
 /** A game before it starts, split by who can read it. */
@@ -39,6 +38,7 @@ export function submitCards(
 ): { ok: true; lobby: Lobby } | CardsRejected {
   const { room } = lobby;
   const player = room.players[playerId];
+  const { maxTitleLength, duplicateCheck } = room.settings;
   const cards = rawCards.map(cleanCard);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
@@ -47,14 +47,14 @@ export function submitCards(
     return { ok: false, error: "wrong_card_count" };
   }
   if (cards.some(({ title }) => title === "")) return { ok: false, error: "title_required" };
-  if (cards.some(({ title }) => title.length > MAX_TITLE_LENGTH)) return { ok: false, error: "title_too_long" };
+  if (cards.some(({ title }) => title.length > maxTitleLength)) return { ok: false, error: "title_too_long" };
   if (cards.some(({ description = "" }) => description.length > MAX_DESCRIPTION_LENGTH)) {
     return { ok: false, error: "description_too_long" };
   }
 
   // Extra cards count too, because they're played once a card before them is deleted.
   const otherCards = Object.entries(lobby.myCards ?? {})
-    .filter(([id]) => id !== playerId)
+    .filter(([id]) => duplicateCheck && id !== playerId)
     .flatMap(([, saved]) => saved);
   const duplicates = findDuplicates(cards, otherCards);
   if (duplicates.length > 0) return { ok: false, error: "duplicate", duplicates };

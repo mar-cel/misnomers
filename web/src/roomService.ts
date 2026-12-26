@@ -1,4 +1,4 @@
-import type { GameRoom, GameSettings, JoinResult, PlayerId, Room, Card, CardsRejected } from "@misnomers/shared";
+import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SettingsChange } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
@@ -10,7 +10,7 @@ export interface RoomService {
   /** This phone's player. */
   playerId: PlayerId;
   /** Creates an empty room with settings for about this many people, and returns its code. */
-  createRoom(groupSize: number): Promise<string>;
+  createRoom(groupSize: number, maxTitleLength?: number): Promise<string>;
   /**
    * The room with this code, or null if there is none. If this phone had a place in it
    * under a sign-in it has since lost, it gets that place back first.
@@ -24,7 +24,7 @@ export interface RoomService {
   /** Deletes some of this player's submitted cards. With too few left, the watched room shows them as writing. */
   deleteCards(code: string, titles: string[]): Promise<void>;
   /** Changes only the settings given. If the rules say no, this resolves and the watched room shows why. */
-  changeSettings(code: string, change: Partial<GameSettings>): Promise<void>;
+  changeSettings(code: string, change: SettingsChange): Promise<void>;
   /** The cards this player submitted. Nobody can read anyone else's. */
   myCards(code: string): Promise<Card[]>;
   /**

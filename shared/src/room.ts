@@ -1,5 +1,5 @@
 import type { GameRoom, Team } from "./game";
-import { DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
+import { DEFAULT_ADVANCED, DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
 
 export const MAX_NAME_LENGTH = 20;
 
@@ -25,15 +25,22 @@ export type JoinResult =
   | { ok: true; room: Room }
   | { ok: false; error: JoinError };
 
-export function createRoom(code: string, groupSize = DEFAULT_GROUP_SIZE): Room {
-  return { code, screen: "lobby", players: {}, groupSize, settings: defaultSettings(groupSize) };
+export function createRoom(
+  code: string,
+  groupSize = DEFAULT_GROUP_SIZE,
+  maxTitleLength = DEFAULT_ADVANCED.maxTitleLength,
+): Room {
+  const settings = { ...defaultSettings(groupSize), maxTitleLength };
+  return { code, screen: "lobby", players: {}, groupSize, settings };
 }
 
-/** Fills in players, because the database drops empty objects. Use on every room read from it. */
+/** Fills in what the database drops, such as empty players and nulls. Use on every room read from it. */
 export function withPlayers<R extends Room | GameRoom>(room: R): R {
   // Lobbies made before settings existed get the defaults.
-  const defaults = room.screen === "lobby" ? createRoom(room.code) : {};
-  return { ...defaults, ...room, players: room.players ?? {} };
+  const defaults = room.screen === "lobby" ? createRoom(room.code) : undefined;
+  // Rooms made before a setting existed get its default too.
+  const settings = { ...DEFAULT_ADVANCED, ...(room.settings ?? defaults?.settings) };
+  return { ...defaults, ...room, settings, players: room.players ?? {} };
 }
 
 /** Returns a new room with the player added. Never changes the room passed in. */

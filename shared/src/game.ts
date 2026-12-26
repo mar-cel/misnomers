@@ -25,6 +25,7 @@ export interface Turn {
   startedAt: number | null; // server time in ms, null until the clue giver taps Start
   step: number; // goes up with every Got it and Skip, for the whole game
   points: number;
+  skips?: number; // this turn, for the skip limit. Missing in games from before the limit.
   cardsLeft: number; // includes the card being played
   lastTap?: "got_it" | "skip" | "undo" | null; // so other phones can show it, and for undo
   lastGuessed?: string | null; // the card's title, only right after a Got it. Skipped cards stay secret.
@@ -80,6 +81,7 @@ export type GameError =
   | "not_your_turn"
   | "team_too_small"
   | "stale_tap"
+  | "no_skips_left"
   | "time_up"
   | "time_left"
   | "name_required"
