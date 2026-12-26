@@ -36,7 +36,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
-import { describeCard, findNearDuplicates } from "./ai";
+import { AI_KEY, describeCard, findNearDuplicates } from "./ai";
 import { randomCode } from "./codes";
 
 initializeApp();
@@ -101,7 +101,7 @@ export const takeSeatBack = onCall(async (request): Promise<void> => {
 });
 
 /** Saves the caller's cards and marks them done, together or not at all. */
-export const submitCards = onCall(async (request): Promise<{ ok: true } | CardsRejected> => {
+export const submitCards = onCall({ secrets: [AI_KEY] }, async (request): Promise<{ ok: true } | CardsRejected> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const { cards } = request.data;
@@ -138,7 +138,7 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
 }
 
 /** Writes a description for a card, or returns null if AI has none. */
-export const suggestDescription = onCall(async (request): Promise<string | null> => {
+export const suggestDescription = onCall({ secrets: [AI_KEY] }, async (request): Promise<string | null> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const title: unknown = request.data.title;

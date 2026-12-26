@@ -1,6 +1,6 @@
 /** Money is counted in millionths of a dollar, so a token's price stays readable. */
 export const DAILY_LIMIT = 3_000_000; // $3 a day across all games
-export const GAME_LIMIT = 100_000; // 10 cents a day for one game, about 700 descriptions
+export const GAME_LIMIT = 100_000; // 10 cents a day for one game, about 1,000 descriptions
 
 /** What AI has cost on one day. */
 export interface Spending {

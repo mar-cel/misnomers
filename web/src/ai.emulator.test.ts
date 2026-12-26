@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { connectToEmulators } from "./firebaseRoomService";
 import type { RoomService } from "./roomService";
 
-// Stands in for Gemini. The npm script gives our function this address.
+// Stands in for Claude. The npm script gives our function this address.
 let server: Server;
 let answer: unknown;
 let questions: string[];
@@ -18,12 +18,13 @@ beforeAll(async () => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      questions.push(JSON.parse(body).contents[0].parts[0].text);
+      questions.push(JSON.parse(body).messages[0].content);
       response.writeHead(answer ? 200 : 500, { "Content-Type": "application/json" });
       response.end(
         JSON.stringify({
-          candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(answer) }] } }],
-          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20 },
+          stop_reason: "end_turn",
+          content: [{ type: "text", text: JSON.stringify(answer) }],
+          usage: { input_tokens: 100, output_tokens: 20 },
         }),
       );
     });
@@ -66,7 +67,7 @@ it("counts what each call really cost, where phones can't see it", async () => {
     `http://127.0.0.1:9000/aiSpending/${day}/games/${code}.json?ns=demo-misnomers-default-rtdb`,
     { headers: { Authorization: "Bearer owner" } }, // the emulator's admin
   );
-  expect(await spent.json()).toBe(2 * (100 * 0.25 + 20 * 1.5));
+  expect(await spent.json()).toBe(2 * (100 * 0.1 + 20 * 0.5));
   await expect(get(ref(getDatabase(getApp("ai-ana")), "aiSpending"))).rejects.toThrow(/permission/i);
 });
 

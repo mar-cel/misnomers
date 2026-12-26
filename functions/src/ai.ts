@@ -1,15 +1,19 @@
 import { type Card, MAX_DESCRIPTION_LENGTH } from "@misnomers/shared";
 import { getDatabase, ServerValue } from "firebase-admin/database";
+import { defineSecret } from "firebase-functions/params";
 import { reserve, type Spending } from "./budget";
 
 // Millionths of a dollar per token. Update them together with the model.
-// https://cloud.google.com/vertex-ai/generative-ai/pricing
-const MODEL = "gemini-3.1-flash-lite";
-const INPUT_PRICE = 0.25;
-const OUTPUT_PRICE = 1.5;
+// https://platform.claude.com/docs/en/about-claude/pricing
+const MODEL = "claude-haiku-5-5";
+const INPUT_PRICE = 0.1;
+const OUTPUT_PRICE = 0.5;
 
-const MAX_OUTPUT_TOKENS = 500;
+const MAX_OUTPUT_TOKENS = 1000; // includes any thinking
 const TIMEOUT_MS = 6000;
+
+/** Only the functions that list this can read it. */
+export const AI_KEY = defineSecret("ANTHROPIC_API_KEY");
 
 const DESCRIBE = `You help with a party game where people guess each other's cards.
 Write a short description of the card in the user's message, for a clue giver who doesn't know what it is.
@@ -31,6 +35,7 @@ export async function describeCard(code: string, title: string): Promise<string 
     type: "object",
     properties: { description: { type: "string" } },
     required: ["description"],
+    additionalProperties: false,
   });
   const description = typeof answer?.description === "string" ? answer.description.trim() : "";
   return description && description.length <= MAX_DESCRIPTION_LENGTH ? description : undefined;
@@ -50,10 +55,12 @@ export async function findNearDuplicates(code: string, newCards: Card[], otherCa
           type: "object",
           properties: { newCard: { type: "integer" }, existingCard: { type: "integer" } },
           required: ["newCard", "existingCard"],
+          additionalProperties: false,
         },
       },
     },
     required: ["matches"],
+    additionalProperties: false,
   });
   if (!Array.isArray(answer?.matches)) return [];
   const found = answer.matches.filter((match) => newCards[match.newCard] && otherCards[match.existingCard]);
@@ -61,7 +68,7 @@ export async function findNearDuplicates(code: string, newCards: Card[], otherCa
 }
 
 /** One question, answered as JSON. Every failure gives undefined, so a game never depends on AI. */
-async function ask<T>(code: string, instructions: string, text: string, schema: object): Promise<T | undefined> {
+async function ask<T>(code: string, instructions: string, text: string, schema: Record<string, unknown>): Promise<T | undefined> {
   try {
     const client = await connect();
     if (!client) return undefined;
@@ -76,45 +83,37 @@ async function ask<T>(code: string, instructions: string, text: string, schema: 
       return undefined;
     }
 
-    const { ThinkingLevel } = await import("@google/genai");
-    const response = await client.models.generateContent({
+    const response = await client.messages.create({
       model: MODEL,
-      contents: text,
-      config: {
-        systemInstruction: instructions,
-        responseMimeType: "application/json",
-        responseJsonSchema: schema,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-      },
+      max_tokens: MAX_OUTPUT_TOKENS,
+      system: instructions,
+      messages: [{ role: "user", content: text }],
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
     });
 
     // Give back what wasn't used. A failed call keeps the full amount, because it may still be billed.
-    const { promptTokenCount, candidatesTokenCount = 0, thoughtsTokenCount = 0 } = response.usageMetadata ?? {};
-    if (promptTokenCount !== undefined) {
-      const cost = Math.ceil(
-        promptTokenCount * INPUT_PRICE + (candidatesTokenCount + thoughtsTokenCount) * OUTPUT_PRICE,
-      );
-      const change = ServerValue.increment(cost - mostCost);
-      await day.update({ total: change, [`games/${code}`]: change });
-    }
-    return JSON.parse(response.text ?? "");
+    const { input_tokens, output_tokens } = response.usage;
+    const change = ServerValue.increment(
+      Math.ceil(input_tokens * INPUT_PRICE + output_tokens * OUTPUT_PRICE) - mostCost,
+    );
+    await day.update({ total: change, [`games/${code}`]: change });
+
+    if (response.stop_reason !== "end_turn") throw new Error(`Claude stopped: ${response.stop_reason}`);
+    const answer = response.content.find((block) => block.type === "text"); // thinking can come first
+    return JSON.parse(answer?.text ?? "");
   } catch (error) {
     console.error("AI call failed", error);
     return undefined;
   }
 }
 
-/** Our function signs in to Gemini as itself, so there is no key. The emulators only ever use a fake. */
+/** Without a key, AI is off. The emulator tests use a fake Claude. */
 async function connect() {
-  const isEmulator = process.env.FUNCTIONS_EMULATOR === "true";
-  const fakeUrl = process.env.FAKE_AI_URL;
-  if (isEmulator && !fakeUrl) return undefined;
+  const fakeUrl = process.env.FUNCTIONS_EMULATOR === "true" ? process.env.FAKE_AI_URL : undefined;
+  const apiKey = fakeUrl ? "fake" : AI_KEY.value();
+  if (!apiKey) return undefined;
 
   // Loaded here, so taps during a game don't wait for it.
-  const { GoogleGenAI } = await import("@google/genai");
-  return isEmulator
-    ? new GoogleGenAI({ vertexai: true, apiKey: "fake", httpOptions: { baseUrl: fakeUrl } })
-    : new GoogleGenAI({ vertexai: true, project: process.env.GCLOUD_PROJECT, location: "global" });
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  return new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0, ...(fakeUrl && { baseURL: fakeUrl }) });
 }
