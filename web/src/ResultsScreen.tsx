@@ -23,7 +23,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
   const low = Math.min(totals.A, totals.B);
   return (
     <main>
-      <TopBar title="Game over" help="results" team={<MyTeam room={room} playerId={service.playerId} />} />
+      <TopBar title="Game over" help="results" extra={<MyTeam room={room} playerId={service.playerId} />} />
       <div
         className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
         data-team={winner === "tie" ? undefined : winner}

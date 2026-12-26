@@ -55,7 +55,7 @@ it("shows the card only to the clue giver", async () => {
 
 it("lets only the next clue giver start", () => {
   open("p1");
-  expect(screen.getByText("Waiting for Player 3")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 3.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Start my turn" })).toBeNull();
 });
 
@@ -149,7 +149,7 @@ it("asks before skipping a missing player", async () => {
   await tap("Player 3 not here?");
   expect(screen.getByText(/Player 4 goes next for Team B/)).toBeTruthy();
   await tap("Skip");
-  expect(screen.getByText("Waiting for Player 4")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 4.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -204,7 +204,8 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
 
 it("shows your team, and who's guessing, on every screen of a turn", async () => {
   open("p1");
-  expect(screen.getByText("You're on Team A")).toBeTruthy();
+  expect(myTeam()).toBe("Team A");
+  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team Ayou, Player 2", "Team BPlayer 3Player 4"]);
   await act(() => game.phone("p3").startTurn());
   expect(myTeam()).toBe("Team A");
   expect(teamCard("Team B")).toContain("Player 4");
@@ -214,7 +215,7 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(myTeam()).toBe("Team B");
   expect([teamCard("Team B"), teamCard("Team A")]).toEqual(["Team B0Player 3you", "Team A0"]);
   await wait(60_000);
-  expect(screen.getByRole("img", { name: "Guessing" }).parentElement!.textContent).toBe("Player 2");
+  expect(screen.getByRole("img", { name: "Teammates" }).parentElement!.textContent).toBe("Player 2");
   expect(myTeam()).toBe("Team B");
   expect([teamCard("Team B"), teamCard("Team A")]).toEqual(["Team B0", "Team A0"]); // both closed
 });
@@ -235,31 +236,30 @@ it("removes a missing clue giver, and the next one is up", async () => {
   expect(screen.getByText("Remove Player 4?")).toBeTruthy();
   await tap("Remove");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Waiting for Player 5")).toBeTruthy();
+  expect(screen.getByText("Waiting for Player 5.")).toBeTruthy();
   expect(screen.queryByText("Player 4")).toBeNull();
 });
 
 it("lets one teammate at a time name the team, and shows the name everywhere", async () => {
   open("p1");
   await act(() => game.phone("p2").editTeamName(true));
-  expect(screen.getByText("Player 2 is naming your team")).toBeTruthy();
-  expect(isDisabled("You're on Team A")).toBe(true);
+  expect(isDisabled("Player 2 is typing")).toBe(true);
   await wait(60_000); // Player 2 locked their phone
-  expect(isDisabled("You're on Team A")).toBe(false);
+  expect(isDisabled(/^Your team.*Team A$/)).toBe(false);
 
-  await tap("You're on Team A");
+  await tap(/^Your team.*Team A$/);
   const type = (text: string) =>
     fireEvent.change(screen.getByLabelText("Team name"), { target: { value: text } });
   await tap("Cancel");
   expect(screen.queryByRole("dialog")).toBeNull();
-  await tap("You're on Team A");
+  await tap(/^Your team.*Team A$/);
   type("Team B");
   await tap("Save");
   expect(screen.getByRole("alert").textContent).toBe("The other team has that name.");
   type("Frogs");
   await tap("Save");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Tap to change the name or icon")).toBeTruthy();
+  expect(myTeam()).toBe("Frogs");
 
   await act(() => game.phone("p3").startTurn());
   await tap(/Frogs/); // also during a turn
@@ -278,14 +278,14 @@ it("changes the team's icon, and its name too if nobody typed one", async () => 
   const names = { teamNames: { A: "Jellyfish", B: "Starfish" }, teamAnimals: { A: "jellyfish", B: "starfish" } } as const;
   open("p1", newGame(3, names));
   const icon = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
-  await tap("You're on Jellyfish");
+  await tap(/^Your team.*Jellyfish$/);
   expect(icon("Jellyfish").checked).toBe(true);
   expect(icon("Starfish").disabled).toBe(true);
   fireEvent.click(icon("Fireflies"));
   await tap("Save");
-  expect(screen.getByRole("button", { name: "You're on Fireflies" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Your team.*Fireflies$/ })).toBeTruthy();
 
-  await tap("You're on Fireflies");
+  await tap(/^Your team.*Fireflies$/);
   fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Frogs" } });
   fireEvent.click(icon("Koala Bears"));
   await act(() => game.phone("p3").nameTeam("Starfish", "koala_bear"));
@@ -293,7 +293,7 @@ it("changes the team's icon, and its name too if nobody typed one", async () => 
   expect(screen.getByRole("alert").textContent).toBe("The other team just took that icon.");
   fireEvent.click(icon("Bald Eagles"));
   await tap("Save");
-  expect(screen.getByRole("button", { name: "You're on Frogs" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Your team.*Frogs$/ })).toBeTruthy();
 });
 
 it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn ends (%s)", async (id) => {

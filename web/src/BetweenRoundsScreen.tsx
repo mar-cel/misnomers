@@ -1,5 +1,5 @@
 import { type GameRoom, isVoting, leader, teamName } from "@misnomers/shared";
-import { Guessers, RoundCards, TopBar } from "./GameParts";
+import { RoundCards, Teammates, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
@@ -35,7 +35,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
         {!isVoting(room) && (
           <div className="up-next">
             <strong>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</strong>
-            <Guessers room={room} playerId={service.playerId} />
+            <Teammates room={room} playerId={service.playerId} team={next.team} />
           </div>
         )}
         <StartOrWait service={service} room={room} startLabel={`Start round ${room.round}`} />

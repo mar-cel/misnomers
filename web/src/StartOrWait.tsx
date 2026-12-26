@@ -9,15 +9,17 @@ interface Props {
   service: GameService;
   room: GameRoom;
   startLabel: string;
+  /** Says who everyone is waiting for, on screens that don't already. */
+  showWaiting?: boolean;
 }
 
 /** Bottom of every waiting screen: Start for who's up next, "not here?" for everyone else. */
-export function StartOrWait({ service, room, startLabel }: Props) {
+export function StartOrWait({ service, room, startLabel, showWaiting }: Props) {
   const { clueGiver } = room.turn;
   if (isVoting(room)) return <VoteStatus room={room} />;
   if (clueGiver === service.playerId) return <StartButton service={service} label={startLabel} />;
   // The key gives each player a fresh pop-up, so an open one never switches to someone else.
-  return <NotHere key={clueGiver} service={service} room={room} />;
+  return <NotHere key={clueGiver} service={service} room={room} showWaiting={showWaiting} />;
 }
 
 function StartButton({ service, label }: { service: GameService; label: string }) {
@@ -36,13 +38,18 @@ function StartButton({ service, label }: { service: GameService; label: string }
   );
 }
 
-function NotHere({ service, room }: { service: GameService; room: GameRoom }) {
+function NotHere({ service, room, showWaiting }: Omit<Props, "startLabel">) {
   const [open, setOpen] = useState(false);
   const missingId = room.turn.clueGiver;
   const missing = room.players[missingId]!;
   return (
     <div className="bottom">
-      <button className="link" onClick={() => setOpen(true)}>{missing.name} not here?</button>
+      <div className="waiting">
+        {showWaiting && <strong>Waiting for {missing.name}.</strong>}
+        <button className="link" aria-label={`${missing.name} not here?`} onClick={() => setOpen(true)}>
+          {showWaiting ? "Not here?" : `${missing.name} not here?`}
+        </button>
+      </div>
       {open && (
         <SkipPlayerDialog service={service} room={room} onClose={() => setOpen(false)} />
       )}
