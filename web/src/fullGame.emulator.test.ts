@@ -1,5 +1,5 @@
 import { type Card, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
-import { getApp } from "firebase/app";
+import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -79,7 +79,7 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   expect(await phones[0]!.myCards(code)).toEqual([]);
   await expect(readAs(phones[0]!.playerId, "pastCards")).rejects.toThrow(/permission/i);
   expect(await phones[0]!.submitCards(code, newCards("again"))).toEqual({ ok: true });
-  await Promise.all(phones.slice(1).map((phone) => phone.submitCards(code, newCards("again"))));
+  await Promise.all(phones.slice(1).map((phone) => phone.submitCards(code, newCards(`again ${phone.playerId}`))));
   await phones[0]!.startGame(code);
   const second = await readRoom();
   expect(second.screen).toBe("teams");
@@ -164,6 +164,47 @@ it("puts a lost sign-in back, and keeps watching the room", async () => {
   await vi.waitFor(() => expect(cardsPerPlayer).toBe(3), 5000);
   expect(await phone.submitCards(code, newCards("back").slice(0, 3))).toEqual({ ok: true });
   stop();
+});
+
+it("gives a phone that lost its sign-in and reloaded its old place back", async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  });
+  const before = await connectToEmulators("127.0.0.1");
+  expect((await before.joinRoom(code, "Zoe")).ok).toBe(true);
+  expect(await before.submitCards(code, newCards("Zoe"))).toEqual({ ok: true });
+  await phones[0]!.startGame(code);
+  const { team } = (await readRoom()).players[before.playerId]!;
+
+  // Someone else can't use the name, and nobody can read the keys.
+  const stranger = await connectToEmulators("127.0.0.1", `stranger-${code}`);
+  expect((await stranger.joinRoom(code, "Zoe")).ok).toBe(false);
+  await expect(readAs(phones[0]!.playerId, "seatKeys")).rejects.toThrow(/permission/i);
+
+  await deleteApp(getApp());
+  const reloaded = initializeApp({ apiKey: "demo" });
+  await signOut(getAuth(reloaded)); // Clears the saved sign-in while our page is closed.
+  await deleteApp(reloaded);
+  const after = await connectToEmulators("127.0.0.1");
+  expect(after.playerId).not.toBe(before.playerId);
+  const room = (await after.findRoom(code)) as GameRoom;
+  expect(room.players[after.playerId]).toMatchObject({ name: "Zoe", team });
+  expect(room.players[before.playerId]).toBeUndefined();
+  expect(await after.myCards(code)).toHaveLength(CARDS_PER_PLAYER);
+  await deleteApp(getApp());
+  vi.unstubAllGlobals();
+});
+
+it("lets only one of two people submit the same card, even at the same moment", async () => {
+  const same = (prefix: string) => [{ title: "Hot Yoga" }, ...newCards(prefix).slice(1)];
+  const results = await Promise.all([
+    phones[0]!.submitCards(code, same("first")),
+    phones[1]!.submitCards(code, same("second").map((card, i) => (i === 0 ? { title: " hot  yogá " } : card))),
+  ]);
+  expect(results).toContainEqual({ ok: true });
+  expect(results).toContainEqual({ ok: false, error: "duplicate", duplicates: [0] });
 });
 
 it("rejects cards and new players once the game has started", async () => {

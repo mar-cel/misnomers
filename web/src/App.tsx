@@ -19,7 +19,7 @@ export function App({ service }: { service: RoomService }) {
   // Keeps the code in the address (…/#FROG), like SavedStateHandle: it survives a refresh.
   const code = "code" in step ? step.code : undefined;
   useEffect(() => {
-    history.replaceState(null, "", code ? `#${code}` : location.pathname);
+    history.replaceState(code ? history.state : null, "", code ? `#${code}` : location.pathname);
   }, [code]);
 
   const openRoom = (code: string, joined: boolean) =>

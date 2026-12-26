@@ -1,0 +1,30 @@
+import type { Lobby } from "./cards";
+import type { Game } from "./game";
+import type { PlayerId } from "./room";
+
+/**
+ * Gives a player's place to their new ID, after their phone lost its sign-in.
+ * The key is a secret that only the phone that joined knows, so a name is never enough.
+ * Returns null if the key fits nobody, or if the new ID already has a place.
+ */
+export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, key: string): T | null {
+  const oldId = Object.entries(saved.seatKeys ?? {}).find(([, seatKey]) => seatKey === key)?.[0];
+  if (!oldId || saved.room.players[newId]) return null;
+
+  const rename = (id: PlayerId) => (id === oldId ? newId : id);
+  const renameKeys = <V>(byPlayer: Record<PlayerId, V>) =>
+    Object.fromEntries(Object.entries(byPlayer).map(([id, value]) => [rename(id), value]));
+
+  const { room } = saved;
+  const inGame = "turn" in room && {
+    turn: { ...room.turn, clueGiver: rename(room.turn.clueGiver) },
+    lastTurn: room.lastTurn ? { ...room.lastTurn, clueGiver: rename(room.lastTurn.clueGiver) } : null,
+  };
+  return {
+    ...saved,
+    room: { ...room, players: renameKeys(room.players), ...inGame },
+    seatKeys: renameKeys(saved.seatKeys!),
+    ...(saved.myCards && { myCards: renameKeys(saved.myCards) }),
+    ...(saved.pastCards && { pastCards: saved.pastCards.map(renameKeys) }),
+  } as T;
+}

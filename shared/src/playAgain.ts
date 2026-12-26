@@ -7,7 +7,7 @@ export function playAgain(
   game: Game,
   playerId: PlayerId,
 ): { ok: true; lobby: Lobby } | { ok: false; error: GameError } {
-  const { room, myCards, pastCards = [] } = game;
+  const { room, myCards, pastCards = [], seatKeys = {} } = game;
 
   // Also makes a second tap harmless, because the room is a lobby by then.
   if (room.screen !== "results") return { ok: false, error: "wrong_screen" };
@@ -27,6 +27,7 @@ export function playAgain(
         settings: room.settings,
       },
       pastCards: myCards ? [...pastCards, myCards] : pastCards,
+      seatKeys,
     },
   };
 }

@@ -3,5 +3,7 @@ export * from "./settings";
 export * from "./game";
 export * from "./turn";
 export * from "./cards";
+export * from "./duplicates";
 export * from "./playAgain";
 export * from "./removePlayer";
+export * from "./seat";

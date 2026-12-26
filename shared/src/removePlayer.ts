@@ -13,13 +13,17 @@ export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId:
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!room.players[removedId]) return { ok: false, error: "stale_tap" }; // Someone else was faster.
 
-  if (room.screen === "lobby") return { ok: true, saved: removeFromLobby(saved as Lobby, removedId) };
+  // Without the key, their phone can't take the place back.
+  const { [removedId]: _key, ...seatKeys } = saved.seatKeys ?? {};
+  if (room.screen === "lobby") {
+    return { ok: true, saved: { ...removeFromLobby(saved as Lobby, removedId), seatKeys } };
+  }
   if (room.screen === "turn" || room.screen === "results") return { ok: false, error: "wrong_screen" };
 
   const gameRoom = room as GameRoom;
   if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
   // Their cards stay in the deck, because they may already be scored.
-  return { ok: true, saved: { ...saved, room: removeFromGame(gameRoom, removedId) } as Game };
+  return { ok: true, saved: { ...saved, seatKeys, room: removeFromGame(gameRoom, removedId) } as Game };
 }
 
 export function canRemove(room: GameRoom, removedId: PlayerId): boolean {

@@ -1,3 +1,4 @@
+import { findDuplicates } from "./duplicates";
 import type { Card } from "./game";
 import type { PlayerId, Room } from "./room";
 
@@ -9,6 +10,7 @@ export interface Lobby {
   room: Room;
   myCards?: Record<PlayerId, Card[]>; // each player can read only their own
   pastCards?: Record<PlayerId, Card[]>[]; // one entry per finished game in this room
+  seatKeys?: Record<PlayerId, string>; // secrets, readable by nobody
 }
 
 export type CardsError =
@@ -19,12 +21,16 @@ export type CardsError =
   | "title_too_long"
   | "description_too_long";
 
+export type CardsRejected =
+  | { ok: false; error: CardsError }
+  | { ok: false; error: "duplicate"; duplicates: number[] }; // places in the submitted list
+
 /** Saves all of a player's cards at once and marks them done. Submitting again replaces them. */
 export function submitCards(
   lobby: Lobby,
   playerId: PlayerId,
   rawCards: Card[],
-): { ok: true; lobby: Lobby } | { ok: false; error: CardsError } {
+): { ok: true; lobby: Lobby } | CardsRejected {
   const { room } = lobby;
   const player = room.players[playerId];
   const cards = rawCards.map(cleanCard);
@@ -37,6 +43,13 @@ export function submitCards(
   if (cards.some(({ description = "" }) => description.length > MAX_DESCRIPTION_LENGTH)) {
     return { ok: false, error: "description_too_long" };
   }
+
+  // Only the cards that will be played count. Someone has more if the setting went down.
+  const otherCards = Object.entries(lobby.myCards ?? {})
+    .filter(([id]) => id !== playerId)
+    .flatMap(([, saved]) => saved.slice(0, room.settings.cardsPerPlayer));
+  const duplicates = findDuplicates(cards, otherCards);
+  if (duplicates.length > 0) return { ok: false, error: "duplicate", duplicates };
 
   return {
     ok: true,

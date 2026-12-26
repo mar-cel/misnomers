@@ -1,5 +1,6 @@
 import {
   cleanCard,
+  isSameTitle,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
   type Card,
@@ -22,6 +23,8 @@ const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count">, string> = {
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
 };
 
+const TAKEN = "Someone already wrote this one.";
+
 interface Props {
   service: RoomService;
   code: string;
@@ -42,6 +45,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const [description, setDescription] = useState(draft?.description ?? "");
   const [titleError, setTitleError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
+  const [takenTitles, setTakenTitles] = useState<string[]>([]); // someone else wrote these first
   const [busy, setBusy] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
@@ -53,6 +57,8 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const needsMore = savedCards.length > 0 && savedCards.length < cardCount;
   const countChanged = cardCount !== firstCount || needsMore;
   const isFormOpen = missing > 0 || editing !== undefined;
+
+  const isTaken = (entry: Card) => takenTitles.some((taken) => isSameTitle(taken, entry.title));
 
   function openForm(index: number | undefined, entry: Card) {
     setEditing(index);
@@ -68,6 +74,15 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
       setTitleError("Write something on this card.");
       return;
     }
+    if (cards.some((other, i) => i !== editing && isSameTitle(other.title, entry.title))) {
+      setTitleError("You already wrote this one.");
+      return;
+    }
+    if (isTaken(entry)) {
+      setTitleError(TAKEN);
+      return;
+    }
+    setSubmitError(undefined);
     setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
     openForm(undefined, { title: "" });
     titleInput.current?.focus();
@@ -83,8 +98,14 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         clearDraft(code);
         return onSubmitted();
       }
-      // The count can change just before this tap. The notice above already says so.
-      if (result.error !== "wrong_card_count") setSubmitError(ERROR_TEXT[result.error]);
+      if (result.error === "duplicate") {
+        const taken = result.duplicates.map((i) => cards[i]!.title);
+        setTakenTitles((before) => [...before, ...taken]);
+        setSubmitError(`Change the marked ${taken.length === 1 ? "card" : "cards"}, then submit again.`);
+      } else if (result.error !== "wrong_card_count") {
+        // The count can change just before this tap. The notice above already says so.
+        setSubmitError(ERROR_TEXT[result.error]);
+      }
     } catch {
       setSubmitError(CONNECTION_ERROR);
     }
@@ -115,7 +136,10 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         <ol className="cards">
           {cards.map((entry, i) => (
             <li key={i}>
-              <span>{i + 1}. <strong>{entry.title}</strong></span>
+              <span>
+                {i + 1}. <strong>{entry.title}</strong>
+                {isTaken(entry) && <span className="error">{TAKEN}</span>}
+              </span>
               <button
                 type="button"
                 className="small"

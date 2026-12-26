@@ -49,6 +49,7 @@ export interface Game {
   };
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];
+  seatKeys?: Lobby["seatKeys"];
 }
 
 export type GameError =
@@ -77,7 +78,7 @@ export function startFromLobby(
   random: Random,
   { shortTurns = false } = {}, // for debug mode
 ): GameResult {
-  const { room, myCards = {}, pastCards = [] } = lobby;
+  const { room, myCards = {}, pastCards = [], seatKeys = {} } = lobby;
   const ids = Object.keys(room.players);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
@@ -88,7 +89,7 @@ export function startFromLobby(
   const cards = ids.flatMap((id) => (myCards[id] ?? []).slice(0, room.settings.cardsPerPlayer));
   const settings = shortTurns ? { ...room.settings, turnSeconds: DEBUG_TURN_SECONDS } : room.settings;
   const result = startGame(room, cards, settings, random);
-  return result.ok ? { ok: true, game: { ...result.game, myCards, pastCards } } : result;
+  return result.ok ? { ok: true, game: { ...result.game, myCards, pastCards, seatKeys } } : result;
 }
 
 /** Locks the lobby: splits the teams, shuffles the deck and picks who goes first. */

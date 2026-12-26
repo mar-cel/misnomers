@@ -4,6 +4,7 @@ import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, up
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import type { RoomService, SubmitResult } from "./roomService";
+import { findSeat, newSeatKey, saveSeat } from "./seat";
 
 // "demo-" projects can't touch real Firebase data.
 const EMULATOR_CONFIG = {
@@ -54,10 +55,19 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     if (!current) void updateCurrentUser(auth, user).catch(console.error);
   });
 
+  // Debug players have named apps and share one browser, so they mustn't take each other's place.
+  const isOwnPhone = app.name === "[DEFAULT]";
+
   const callCreateRoom = httpsCallable<{ groupSize: number }, string>(functions, "createRoom");
-  const callJoinRoom = httpsCallable<{ code: string; name: string }, JoinResult>(functions, "joinRoom");
+  const callJoinRoom = httpsCallable<{ code: string; name: string; seatKey: string }, JoinResult>(functions, "joinRoom");
+  const callTakeSeatBack = httpsCallable<{ code: string; seatKey: string }, void>(functions, "takeSeatBack");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
+
+  async function readRoom(code: string): Promise<Room | GameRoom | null> {
+    const room: Room | GameRoom | null = (await get(roomRef(code))).val();
+    return room && withPlayers(room);
+  }
 
   /** Sends a tap. Its answer is ignored: the watched room shows what happened. */
   async function tap(name: string, data: { code: string; [field: string]: unknown }) {
@@ -98,10 +108,19 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     playerId: user.uid,
     createRoom: async (groupSize) => (await callCreateRoom({ groupSize })).data,
     findRoom: async (code) => {
-      const room: Room | GameRoom | null = (await get(roomRef(code))).val();
-      return room && withPlayers(room);
+      const room = await readRoom(code);
+      if (!room || user.uid in room.players) return room;
+      const seatKey = isOwnPhone ? findSeat(code) : undefined;
+      if (!seatKey) return room;
+      await callTakeSeatBack({ code, seatKey });
+      return readRoom(code); // Read again even if it said no, because another tab may have just done it.
     },
-    joinRoom: async (code, name) => (await callJoinRoom({ code, name })).data,
+    joinRoom: async (code, name) => {
+      const seatKey = newSeatKey();
+      const { data } = await callJoinRoom({ code, name, seatKey });
+      if (data.ok && isOwnPhone) saveSeat(code, seatKey);
+      return data;
+    },
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
