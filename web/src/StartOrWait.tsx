@@ -84,9 +84,9 @@ function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
     <ConfirmDialog
       key="skip"
       title={`Skip ${missing.name}'s turn?`}
-      text={`${next.name} goes next for ${teamName(room, missing.team)}. ${missing.name} stays in the order.`}
+      text={`${next.name} will instead go next for ${teamName(room, missing.team)}. ${missing.name} will still be in the game.`}
       cancelLabel="Cancel"
-      confirmLabel="Skip"
+      confirmLabel="Proceed"
       onConfirm={() => service.skipPlayer(missingId)}
       onClose={onClose}
     >
