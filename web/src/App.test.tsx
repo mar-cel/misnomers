@@ -178,9 +178,9 @@ it("starts the game for everyone after you confirm", async () => {
   await submitCards();
   tap("Start game");
   expect(screen.getByText("Start with 4 players?")).toBeTruthy();
-  expect(screen.queryByText(/You're on Team/)).toBeNull();
+  expect(screen.queryByText(/You're on/)).toBeNull();
   tap("Start");
-  expect(await screen.findByText(/You're on Team/)).toBeTruthy();
+  expect(await screen.findByText(/You're on/)).toBeTruthy();
 });
 
 it("needs 4 players to start", async () => {
@@ -196,7 +196,7 @@ it("moves you into the game if it starts while you're editing your cards", async
   tap("Edit my cards");
   await screen.findByText("my card 2");
   await act(() => service.startGame("FROG"));
-  expect(screen.getByText(/You're on Team/)).toBeTruthy();
+  expect(screen.getByText(/You're on/)).toBeTruthy();
 });
 
 it("comes back to the same place after a refresh", async () => {
@@ -206,7 +206,7 @@ it("comes back to the same place after a refresh", async () => {
   expect(await screen.findByText("Marcel (you)")).toBeTruthy();
   await act(() => service.startGame("FROG"));
   refresh();
-  expect(await screen.findByText(/You're on Team/)).toBeTruthy();
+  expect(await screen.findByText(/You're on/)).toBeTruthy();
 });
 
 it("skips the name screen when you type the code of a game you're in", async () => {

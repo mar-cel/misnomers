@@ -1,3 +1,4 @@
+import type { Animal } from "./animals";
 import { isSameTitle } from "./duplicates";
 import { otherTeam, type Game, type GameResult, type GameRoom, type Team } from "./game";
 import type { PlayerId } from "./room";
@@ -53,8 +54,8 @@ export function checkTeamName(room: GameRoom, team: Team, rawName: string): Team
   return null;
 }
 
-/** Names the player's own team, unless a teammate is typing. Also right after time ran out, if nobody took over. */
-export function nameTeam(game: Game, playerId: PlayerId, name: string, now: number): GameResult {
+/** Changes the name and icon of the player's own team, unless a teammate is typing. Also right after time ran out, if nobody took over. */
+export function nameTeam(game: Game, playerId: PlayerId, name: string, now: number, animal?: Animal): GameResult {
   const { room } = game;
   const team = room.players[playerId]?.team;
   if (!team) return { ok: false, error: "not_in_game" };
@@ -62,6 +63,10 @@ export function nameTeam(game: Game, playerId: PlayerId, name: string, now: numb
   if (isTakenByOther(room, team, playerId, now)) return { ok: false, error: "name_in_use" };
   const error = checkTeamName(room, team, name);
   if (error) return { ok: false, error };
+  const { teamAnimals } = room;
+  if (animal && animal === teamAnimals?.[otherTeam(team)]) return { ok: false, error: "icon_taken" };
   const teamNames = { ...room.teamNames, [team]: name.trim() };
-  return { ok: true, game: { ...game, room: { ...room, teamNames, naming: { ...room.naming, [team]: null } } } };
+  // Games from before teams had animals keep the plain icon.
+  const animals = animal && teamAnimals ? { ...teamAnimals, [team]: animal } : teamAnimals;
+  return { ok: true, game: { ...game, room: { ...room, teamNames, teamAnimals: animals ?? null, naming: { ...room.naming, [team]: null } } } };
 }

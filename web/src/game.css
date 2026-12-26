@@ -4,13 +4,24 @@
 .top-bar div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
 .my-team { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; padding: 6px 12px; border-radius: 16px; color: var(--on-team); background: var(--team); font-size: 14px; font-weight: 600; }
 
-/* Your team's label where you can tap it. It looks like the label, plus a pencil. */
+/* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }
 button.team-label.my-team { min-height: 44px; border-radius: 22px; color: var(--on-team); background: var(--team); font-size: 14px; font-weight: 600; }
 .my-team span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
 .team-icon { flex: none; width: 20px; height: 20px; fill: currentColor; }
 button.team-label:disabled { color: inherit; background: none; }
 button.team-label.my-team:disabled { color: var(--on-team); background: var(--team); opacity: 0.7; }
+.teams h2 .team-icon { width: 24px; height: 24px; vertical-align: -5px; }
+/* Radio buttons that look like a grid of icons. */
+.animals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0; border: 0; }
+.animals legend { padding: 0 0 6px; font-weight: 600; }
+.animals label { position: relative; display: grid; place-items: center; height: 44px; border-radius: 12px; }
+.animals input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.animals .team-icon { width: 30px; height: 30px; }
+.animals label:has(:checked) { color: var(--on-team); background: var(--team); }
+.animals label:has(:disabled) { opacity: 0.25; }
+.animals label:has(:focus-visible) { outline: 3px solid var(--brand); outline-offset: 1px; }
+.credit { font-size: 13px; }
 dialog form { display: flex; flex-direction: column; gap: 14px; text-align: start; }
 
 .top-bar strong { white-space: nowrap; }

@@ -27,7 +27,8 @@ export function newGame(cardCount = 3, changes: Partial<GameRoom> = {}): Game {
   const cards = Array.from({ length: cardCount }, (_, i) => ({ title: `card ${i + 1}` }));
   const settings = defaultSettings(10);
   const game = unwrap(startGame(lobby(4), cards, settings, noShuffle));
-  return { ...game, room: { ...game.room, ...changes } };
+  // Without random names, so tests can say "Team A".
+  return { ...game, room: { ...game.room, teamNames: null, teamAnimals: null, ...changes } };
 }
 
 /** What comes back after saving: the database drops nulls and empty objects and lists. */

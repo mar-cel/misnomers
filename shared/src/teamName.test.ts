@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
+import { ANIMAL_NAMES, ANIMALS, pickAnimals } from "./animals";
 import type { Game, GameResult } from "./game";
 import { playAgain } from "./playAgain";
 import { removePlayer } from "./removePlayer";
-import { editTeamName, NAMING_MS, nameTeam, teamName, teamNamer } from "./teamName";
+import { editTeamName, MAX_TEAM_NAME_LENGTH, NAMING_MS, nameTeam, teamName, teamNamer } from "./teamName";
 import { shuffleTeams } from "./teams";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { startTurn } from "./turn";
@@ -70,4 +71,21 @@ it("starts the next game without names", () => {
   const named = unwrap(nameTeam(newGame(), "p2", "Frogs", NOW));
   const again = playAgain({ ...named, room: { ...named.room, screen: "results" } }, "p1");
   expect(again.ok && "teamNames" in again.lobby.room).toBe(false);
+});
+
+it("gives each team another animal, with a name that fits", () => {
+  for (let i = 0; i < 100; i++) {
+    const { A, B } = pickAnimals(Math.random).teamAnimals;
+    expect(A).not.toBe(B);
+  }
+  expect(ANIMALS).toHaveLength(20);
+  for (const name of Object.values(ANIMAL_NAMES)) expect(name.length).toBeLessThanOrEqual(MAX_TEAM_NAME_LENGTH);
+});
+
+it("changes the icon, unless the other team has it", () => {
+  const start = newGame(3, { teamAnimals: { A: "jellyfish", B: "starfish" } });
+  expect(nameTeam(start, "p1", "Frogs", NOW, "starfish")).toEqual({ ok: false, error: "icon_taken" });
+  expect(load(nameTeam(start, "p1", "Frogs", NOW, "firefly")).room.teamAnimals).toEqual({ A: "firefly", B: "starfish" });
+  expect(load(nameTeam(start, "p1", "Frogs", NOW)).room.teamAnimals).toEqual(start.room.teamAnimals);
+  expect(load(nameTeam(newGame(), "p1", "Frogs", NOW, "firefly")).room.teamAnimals).toBeUndefined(); // an older game
 });

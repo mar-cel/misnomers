@@ -1,5 +1,5 @@
 import { battingOrder, type GameRoom, type Team, teamName } from "@misnomers/shared";
-import { ClueRule, TopBar } from "./GameParts";
+import { ClueRule, TeamIcon, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { NameTeam, NamingStatus } from "./NameTeam";
 import { StartOrWait } from "./StartOrWait";
@@ -26,7 +26,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
       <button type="button" disabled={busy} onClick={() => void send(() => service.shuffleTeams())}>
         Shuffle teams
       </button>
-      <p>{teamName(room, first.team)} goes first.</p>
+      <p>{teamName(room, first.team)} will go first.</p>
       <ClueRule room={room} />
       <strong className="up-next">
         {isFirst ? "You give the first clues" : `Waiting for ${first.name}`}
@@ -39,7 +39,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
 function TeamList({ service, room, team }: { service: GameService; room: GameRoom; team: Team }) {
   return (
     <section data-team={team}>
-      <h2>{teamName(room, team)}</h2>
+      <h2><TeamIcon room={room} team={team} /> {teamName(room, team)}</h2>
       <ol>
         {battingOrder(room.players, team).map((id) => (
           <li key={id}>

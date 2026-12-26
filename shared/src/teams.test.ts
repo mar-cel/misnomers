@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { ANIMAL_NAMES } from "./animals";
 import { battingOrder, type GameRoom } from "./game";
 import { nameTeam } from "./teamName";
 import { shuffleTeams } from "./teams";
@@ -27,11 +28,12 @@ it("can give anyone any of the other teams", () => {
   expect(seen.size).toBe(2); // Four people can split three ways, and one of those is the old one.
 });
 
-it("starts over with names and turn order, but keeps the cards", () => {
+it("picks new names and starts over with the turn order, but keeps the cards", () => {
   const named = unwrap(nameTeam(newGame(), "p2", "Frogs", 1000));
   const skipped = unwrap(skipPlayer(named, "p1", "p3"));
   const after = saveAndLoad(unwrap(shuffleTeams(skipped, "p4", Math.random)));
-  expect(after.room.teamNames).toBeUndefined();
+  const { teamNames, teamAnimals } = after.room;
+  expect(teamNames).toEqual({ A: ANIMAL_NAMES[teamAnimals!.A], B: ANIMAL_NAMES[teamAnimals!.B] });
   expect(after.room.nextUp).toEqual({ A: 0, B: 0 });
   expect(after.deck).toEqual(named.deck);
 });

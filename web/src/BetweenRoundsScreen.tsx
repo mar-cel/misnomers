@@ -23,7 +23,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
       <p>
         {leader(room) === "tie"
           ? `It's tied. ${starter} didn't start the last round, so they start.`
-          : `${starter} has fewer points, so they start.`}
+          : `${starter} scored fewer points, so they start.`}
       </p>
       <section className="next-round">
         <p>Round {room.round} of {room.settings.rounds.length}</p>

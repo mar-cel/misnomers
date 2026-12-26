@@ -169,7 +169,7 @@ it("plays every round through to the results", async () => {
   expect(screen.getByRole("heading", { name: "Cards guessed in round 1" })).toBeTruthy();
   expect(screen.getByRole("region", { name: "Team A's cards" }).textContent).toBe("Team ANone");
   expect(screen.getByRole("region", { name: "Team B's cards" }).textContent).toBe("Team Bcard 1");
-  expect(screen.getByText("Team A has fewer points, so they start.")).toBeTruthy();
+  expect(screen.getByText("Team A scored fewer points, so they start.")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "One word" })).toBeTruthy();
 
   for (let round = 2; round <= 3; round++) {
@@ -178,7 +178,7 @@ it("plays every round through to the results", async () => {
     await act(() => giver.startTurn());
     await act(() => giver.gotIt(turn.step));
   }
-  expect(screen.getByText("Team B wins")).toBeTruthy();
+  expect(screen.getByText("Team B won")).toBeTruthy();
   expect(screen.getByText("2 to 1")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Cards guessed in round 3" })).toBeTruthy();
 });
@@ -218,7 +218,8 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("you");
   await wait(60_000);
   expect(screen.getByText("Guessing for Team A:").parentElement!.textContent).toContain("Player 2");
-  expect(topBarTeam()).toBe("Team B ✎"); // you can tap it now
+  expect(topBarTeam()).toBe("Team B");
+  expect(isDisabled(/^Your team/)).toBe(false); // you can tap it now
   expect(screen.getByText(/Team B \(you\)/)).toBeTruthy();
 });
 
@@ -262,7 +263,7 @@ it("lets one teammate at a time name the team, and shows the name everywhere", a
   type("Frogs");
   await tap("Save");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Tap to change the name")).toBeTruthy();
+  expect(screen.getByText("Tap to change the name or icon")).toBeTruthy();
 
   await act(() => game.phone("p3").startTurn());
   expect(topBarTeam()).toBe("Frogs");
@@ -273,6 +274,28 @@ it("lets one teammate at a time name the team, and shows the name everywhere", a
   expect(isDisabled("Player 2 is typing")).toBe(true);
   await act(() => game.phone("p2").nameTeam("Toads"));
   expect(isDisabled(/Toads/)).toBe(false);
+});
+
+it("changes the team's icon, and its name too if nobody typed one", async () => {
+  const names = { teamNames: { A: "Jellyfish", B: "Starfish" }, teamAnimals: { A: "jellyfish", B: "starfish" } } as const;
+  open("p1", newGame(3, names));
+  const icon = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+  await tap("You're on Jellyfish");
+  expect(icon("Jellyfish").checked).toBe(true);
+  expect(icon("Starfish").disabled).toBe(true);
+  fireEvent.click(icon("Fireflies"));
+  await tap("Save");
+  expect(screen.getByRole("button", { name: "You're on Fireflies" })).toBeTruthy();
+
+  await tap("You're on Fireflies");
+  fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Frogs" } });
+  fireEvent.click(icon("Koala Bears"));
+  await act(() => game.phone("p3").nameTeam("Starfish", "koala_bear"));
+  await tap("Save");
+  expect(screen.getByRole("alert").textContent).toBe("The other team just took that icon.");
+  fireEvent.click(icon("Bald Eagles"));
+  await tap("Save");
+  expect(screen.getByRole("button", { name: "You're on Frogs" })).toBeTruthy();
 });
 
 it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn ends (%s)", async (id) => {
@@ -302,8 +325,8 @@ it("takes back a tap, and tells everyone else", async () => {
   await tap("Start my turn");
   expect(isDisabled("Undo")).toBe(true);
   await tap("Got it");
-  await wait(1000);
-  await tap("Undo Got it");
+  await tap("Undo Got it"); // no need to wait a second
+  expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
   expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
   expect(screen.getByText("0 this turn")).toBeTruthy();
   expect(isDisabled("Undo")).toBe(true);
@@ -479,7 +502,6 @@ it("counts down the skips when there's a limit", async () => {
   expect(screen.getByText("No skips left this turn")).toBeTruthy();
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, true]);
   await tap("Undo Skip");
-  await wait(1000);
   expect(isDisabled("Skip")).toBe(false);
 });
 
@@ -502,4 +524,17 @@ it("shows guessed cards without a veto when vetoes are off", async () => {
   expect(screen.getByText("card 1")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
   expect(screen.queryByRole("timer")).toBeNull();
+});
+
+it("waits with Undo until the last tap has arrived", async () => {
+  const service = open("p3");
+  await tap("Start my turn");
+  await tap("Got it");
+  let arrive = () => {};
+  vi.spyOn(service, "gotIt").mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+  await wait(1000);
+  await tap("Got it");
+  expect(isDisabled("Undo Got it")).toBe(true);
+  await act(async () => arrive());
+  expect(isDisabled("Undo Got it")).toBe(false);
 });

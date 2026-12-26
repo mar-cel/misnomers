@@ -66,7 +66,7 @@ export function createFakeGame(game: Game): FakeGame {
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       shuffleTeams: () => save(shuffleTeams(game, playerId, Math.random)),
       editTeamName: (editing) => save(editTeamName(game, playerId, editing, Date.now())),
-      nameTeam: (name) => save(nameTeam(game, playerId, name, Date.now())),
+      nameTeam: (name, animal) => save(nameTeam(game, playerId, name, Date.now(), animal)),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
       removePlayer: async (removedId) => {
         const result = removePlayer(game, playerId, removedId);

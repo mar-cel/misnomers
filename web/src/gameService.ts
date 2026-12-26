@@ -1,4 +1,4 @@
-import type { Card, GameRoom, PlayerId, RecapCard, Vote } from "@misnomers/shared";
+import type { Animal, Card, GameRoom, PlayerId, RecapCard, Vote } from "@misnomers/shared";
 
 /**
  * What the turn screens need from the backend, like a repository interface.
@@ -41,8 +41,8 @@ export interface GameService {
   shuffleTeams(): Promise<void>;
   /** Keeps teammates out while this player types a name, or lets them back in. */
   editTeamName(editing: boolean): Promise<void>;
-  /** Names this player's team, unless a teammate is typing. */
-  nameTeam(name: string): Promise<void>;
+  /** Changes the name and icon of this player's team, unless a teammate is typing. */
+  nameTeam(name: string, animal?: Animal): Promise<void>;
   /** Passes over a clue giver who isn't there. */
   skipPlayer(missingId: PlayerId): Promise<void>;
   /** Takes someone out of the game, between turns. */
