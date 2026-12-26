@@ -57,8 +57,9 @@ function takeBack(game: Game, { cardId }: Undo): Game {
   const turn = { ...room.turn, step, cardsLeft: order.length + 1, lastTap: "undo" as const, lastGuessed: null };
   const back = { ...game, undo: null, currentCard: { id: cardId, ...deck.cards[cardId]! } };
   if (room.turn.lastTap === "skip") {
+    const skipped = (deck.skipped ?? []).slice(0, -1);
     const skips = Math.max(0, (turn.skips ?? 0) - 1);
-    return { ...back, deck: { ...deck, order }, room: { ...room, turn: { ...turn, skips } } };
+    return { ...back, deck: { ...deck, order, skipped }, room: { ...room, turn: { ...turn, skips } } };
   }
 
   const { team } = room.players[room.turn.clueGiver]!;
@@ -81,8 +82,9 @@ function reopenRound(game: Game, { cardId, roundEnd }: Undo, now: number): Game 
   return {
     ...game,
     undo: null,
+    recap: null,
     currentCard: { id: cardId, ...game.deck.cards[cardId]! },
-    deck: { cards: game.deck.cards, order: [], ...(guessed && { guessed }) },
+    deck: { cards: game.deck.cards, order: [], skipped: game.deck.skipped ?? null, ...(guessed && { guessed }) },
     room: {
       ...game.room,
       ...pickRoundEnd(saved),

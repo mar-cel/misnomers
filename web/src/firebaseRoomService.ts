@@ -145,10 +145,17 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
           (snapshot) => onChange(snapshot.val()),
           () => onChange(null), // The turn ended, so this phone may no longer read it.
         ),
+      watchMissedCards: (onChange) =>
+        watch(
+          `games/${code}/recap`,
+          (snapshot) => onChange(snapshot.val()?.cards ?? []),
+          () => onChange([]), // The next turn started.
+        ),
       startTurn: () => tap("startTurn", { code }),
       gotIt: (step) => tap("gotIt", { code, step }),
       skipCard: (step) => tap("skipCard", { code, step }),
       undoTap: (step) => tap("undoTap", { code, step }),
+      setScored: (cardId, scored) => tap("setScored", { code, cardId, scored }),
       endTurn: () => tap("endTurn", { code }),
       shuffleTeams: () => tap("shuffleTeams", { code }),
       nameTeam: (name) => tap("nameTeam", { code, name }),

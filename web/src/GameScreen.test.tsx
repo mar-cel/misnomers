@@ -326,6 +326,27 @@ it("shuffles the teams until the first turn starts", async () => {
   expect(screen.queryByRole("button", { name: "Shuffle teams" })).toBeNull();
 });
 
+it("lets the last clue giver correct their turn, and shows everyone else only the guessed cards", async () => {
+  open("p3");
+  await tap("Start my turn");
+  await tap("Got it");
+  await wait(1000);
+  await tap("Skip");
+  await wait(60_000);
+  expect(screen.getByText("Not guessed. Only you can see these.")).toBeTruthy();
+  await tap("Take back: card 1");
+  expect(screen.getByText("Player 3 got 0 for Team B")).toBeTruthy();
+  await tap("Got it: card 2");
+  expect(screen.getByText("Player 3 got 1 for Team B")).toBeTruthy();
+  cleanup();
+
+  render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
+  expect(screen.getByText("card 1").parentElement!.textContent).toBe("card 1 Not scored");
+  expect(screen.getByText("card 2")).toBeTruthy();
+  expect(screen.queryByText("card 3")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Take back|Count it|Got it/ })).toBeNull();
+});
+
 /** A new game with some settings changed. */
 function gameWith(changes: Partial<GameSettings>): Game {
   const start = newGame();

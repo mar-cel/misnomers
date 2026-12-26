@@ -10,6 +10,7 @@ import {
   type Random,
   type Team,
 } from "./game";
+import { withRecap } from "./recap";
 import type { PlayerId } from "./room";
 import { undoRoundEnd, withoutUndo } from "./undo";
 
@@ -20,9 +21,15 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
   if (!isWaiting(game.room)) return { ok: false, error: "wrong_screen" };
   if (playerId !== game.room.turn.clueGiver) return { ok: false, error: "not_your_turn" };
 
-  const { room } = game;
-  const started = { ...room, screen: "turn" as const, turn: { ...room.turn, startedAt: now, points: 0, skips: 0 } };
-  return { ok: true, game: drawCard(withoutUndo({ ...game, room: started })) };
+  const { room, deck } = game;
+  const started = {
+    ...room,
+    screen: "turn" as const,
+    turn: { ...room.turn, startedAt: now, points: 0, skips: 0 },
+    lastTurn: room.lastTurn ? { ...room.lastTurn, cards: null } : null,
+  };
+  const ready = { ...game, recap: null, deck: { ...deck, skipped: null, finished: null }, room: started };
+  return { ok: true, game: drawCard(withoutUndo(ready)) };
 }
 
 /** The team guessed the card. The last card in the deck also ends the round. */
@@ -61,13 +68,13 @@ export function skipCard(game: Game, playerId: PlayerId, step: number, now: numb
   const error = checkTap(game, playerId, step, now);
   if (error) return { ok: false, error };
 
-  const { room } = game;
+  const { room, deck } = game;
   if (skipsLeft(room) <= 0) return { ok: false, error: "no_skips_left" };
   const { step: lastStep, skips = 0 } = room.turn;
   const turn = { ...room.turn, step: lastStep + 1, skips: skips + 1, lastTap: "skip" as const, lastGuessed: null };
-  const skipped = { ...room, turn };
-  const undo = { cardId: game.currentCard!.id };
-  return { ok: true, game: drawCard(returnCard({ ...game, undo, room: skipped })) };
+  const cardId = game.currentCard!.id;
+  const passed = { ...deck, skipped: [...(deck.skipped ?? []), cardId] };
+  return { ok: true, game: drawCard(returnCard({ ...game, undo: { cardId }, deck: passed, room: { ...room, turn } })) };
 }
 
 /** Infinity without a limit. */
@@ -82,11 +89,9 @@ export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult
   if (!isTimeUp(game.room, now)) return { ok: false, error: "time_left" };
 
   const team = clueGiverTeam(game.room);
-  const room = finishTurn(game.room);
-  return {
-    ok: true,
-    game: withoutUndo(returnCard({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) })),
-  };
+  const finished = finishTurn(game);
+  const room = upNextAfter({ ...finished.room, screen: "between_turns" }, team);
+  return { ok: true, game: withoutUndo(returnCard({ ...finished, room })) };
 }
 
 /**
@@ -117,14 +122,19 @@ export function checkTap(game: Game, playerId: PlayerId, step: number, now: numb
   return null;
 }
 
-/** Every card is guessed: go to the results, or reshuffle all the cards for the next round. */
+/** The clue giver guessed the last card. */
 export function endRound(game: Game, random: Random): Game {
-  const { guessed = {}, ...deck } = game.deck;
+  return closeRound(finishTurn(game), random);
+}
+
+/** Every card is guessed: go to the results, or reshuffle all the cards for the next round. */
+export function closeRound(game: Game, random: Random): Game {
+  const { guessed = {}, ...rest } = game.deck;
+  const deck = { ...rest, finished: { guessed, roundStarter: game.room.roundStarter } };
   const titles = (team: Team) => (guessed[team] ?? []).map((id) => deck.cards[id]!.title);
   // Safe to show now: every card has been played.
   const lastRoundCards = { A: titles("A"), B: titles("B") };
-  const finished = finishTurn(game.room);
-  const room = finished.settings.roundCards ? { ...finished, lastRoundCards } : finished;
+  const room = game.room.settings.roundCards ? { ...game.room, lastRoundCards } : game.room;
   if (room.round === room.settings.rounds.length) {
     const results: GameRoom = { ...room, screen: "results", turn: { ...room.turn, cardsLeft: 0 } };
     return { ...game, currentCard: null, deck, room: results };
@@ -173,18 +183,20 @@ function returnCard(game: Game): Game {
   return { ...game, currentCard: null, deck: { ...game.deck, order } };
 }
 
-function finishTurn(room: GameRoom): GameRoom {
-  const { clueGiver, points } = room.turn;
-  return {
-    ...advanceOrder(room, clueGiverTeam(room)),
-    lastTurn: { clueGiver, points },
-    turn: { ...room.turn, startedAt: null },
-  };
+function finishTurn(game: Game): Game {
+  const listed = withRecap(game);
+  const room = advanceOrder(listed.room, clueGiverTeam(listed.room));
+  return { ...listed, room: { ...room, turn: { ...room.turn, startedAt: null } } };
 }
 
 function advanceOrder(room: GameRoom, team: Team): GameRoom {
   const size = battingOrder(room.players, team).length;
   return { ...room, nextUp: { ...room.nextUp, [team]: (room.nextUp[team] + 1) % size } };
+}
+
+/** After a team's turn, the other team is up. */
+export function upNextAfter(room: GameRoom, team: Team): GameRoom {
+  return upNext(room, otherTeam(team));
 }
 
 function upNext(room: GameRoom, team: Team): GameRoom {
