@@ -236,30 +236,37 @@ it("removes a missing clue giver, and the next one is up", async () => {
   expect(screen.queryByText("Player 4")).toBeNull();
 });
 
-it("lets one person name the team, and shows the name everywhere", async () => {
+it("lets one teammate at a time name the team, and shows the name everywhere", async () => {
   open("p1");
-  expect(screen.getByText("Player 2 can name your team.")).toBeTruthy();
-  expect(screen.queryByLabelText("You name your team")).toBeNull();
-  cleanup();
+  await act(() => game.phone("p2").editTeamName(true));
+  expect(screen.getByText("Player 2 is naming your team")).toBeTruthy();
+  expect(isDisabled("You're on Team A")).toBe(true);
+  await wait(60_000); // Player 2 locked their phone
+  expect(isDisabled("You're on Team A")).toBe(false);
 
-  render(<GameScreen service={game.phone("p2")} onNewGame={() => {}} />);
+  await tap("You're on Team A");
   const type = (text: string) =>
-    fireEvent.change(screen.getByLabelText("You name your team"), { target: { value: text } });
+    fireEvent.change(screen.getByLabelText("Team name"), { target: { value: text } });
+  await tap("Cancel");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await tap("You're on Team A");
   type("Team B");
-  await tap("Save name");
+  await tap("Save");
   expect(screen.getByRole("alert").textContent).toBe("The other team has that name.");
   type("Frogs");
-  await tap("Save name");
-  expect(screen.getByText("You're on Frogs")).toBeTruthy();
-  expect(isDisabled("Change name")).toBe(true);
+  await tap("Save");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Tap to change the name")).toBeTruthy();
 
   await act(() => game.phone("p3").startTurn());
   expect(screen.getByText("You're Frogs")).toBeTruthy();
-  expect(screen.getByText(/Frogs \(you\)/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "You're Frogs" })).toBeNull();
   await wait(60_000);
   await act(() => game.phone("p1").endTurn());
-  expect(screen.getByText("Guessing for Frogs:")).toBeTruthy();
-  expect(screen.queryByLabelText("You name your team")).toBeNull();
+  await act(() => game.phone("p2").editTeamName(true));
+  expect(isDisabled("Player 2 is typing")).toBe(true);
+  await act(() => game.phone("p2").nameTeam("Toads"));
+  expect(isDisabled("You're Toads")).toBe(false);
 });
 
 it.each(["p1", "p2", "p3", "p4"])("vibrates once on every phone when the turn ends (%s)", async (id) => {

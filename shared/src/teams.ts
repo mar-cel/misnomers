@@ -37,6 +37,6 @@ export function shuffleTeams(game: Game, playerId: PlayerId, random: Random): Ga
   const roundStarter = pickStarter(players, random);
   const turn = { ...room.turn, clueGiver: battingOrder(players, roundStarter)[0]! };
   // The names belonged to the old teams.
-  const shuffled = { ...room, players, roundStarter, nextUp: { A: 0, B: 0 }, turn, teamNames: null };
+  const shuffled = { ...room, players, roundStarter, nextUp: { A: 0, B: 0 }, turn, teamNames: null, naming: null };
   return { ok: true, game: { ...game, room: shuffled } };
 }

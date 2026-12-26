@@ -1,6 +1,7 @@
 import { type GameRoom, leader, teamName } from "@misnomers/shared";
-import { Guessers, myTeam, RoundCards, ScoreBoard, TopBar } from "./GameParts";
+import { Guessers, RoundCards, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { NameTeam } from "./NameTeam";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
 import { UndoLastCard } from "./UndoLastCard";
@@ -14,7 +15,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
   const starter = teamName(room, room.roundStarter);
   return (
     <main>
-      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={myTeam(room, service.playerId)} />
+      <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={<NameTeam service={service} room={room} />} />
       <ScoreBoard room={room} team={team} />
       <RoundCards room={room} round={room.round - 1} />
       <p>

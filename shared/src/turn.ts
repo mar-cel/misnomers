@@ -21,7 +21,7 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
   if (playerId !== game.room.turn.clueGiver) return { ok: false, error: "not_your_turn" };
 
   const { room } = game;
-  const started = { ...room, screen: "turn" as const, turn: { ...room.turn, startedAt: now, points: 0 } };
+  const started = { ...room, screen: "turn" as const, naming: null, turn: { ...room.turn, startedAt: now, points: 0 } };
   return { ok: true, game: drawCard(withoutUndo({ ...game, room: started })) };
 }
 

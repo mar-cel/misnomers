@@ -1,4 +1,4 @@
-import { type Card, type GameRoom, type PlayerId, type Room, teamNamer, totalScores } from "@misnomers/shared";
+import { type Card, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -94,16 +94,21 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   expect(second.teamNames).toBeUndefined();
 });
 
-it("lets one person per team name it, for everyone to see", async () => {
+it("lets one teammate at a time name the team, when everyone taps it together", async () => {
   await phones[0]!.startGame(code);
-  const { players } = await readRoom();
-  const namer = teamNamer(await readRoom(), "A");
-  await Promise.all(Object.keys(players).map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
+  const ids = Object.keys((await readRoom()).players);
+  const everyone = (tap: (id: PlayerId) => Promise<void>) => Promise.all(ids.map(tap));
+  await everyone((id) => gameOf(id).editTeamName(true));
+  const { naming, players } = await readRoom();
+  const typing = [naming!.A!.playerId, naming!.B!.playerId];
+  expect(typing.map((id) => players[id]!.team)).toEqual(["A", "B"]);
+
+  await everyone((id) => (typing.includes(id) ? Promise.resolve() : gameOf(id).nameTeam("too late")));
+  expect((await readRoom()).teamNames).toBeUndefined();
+  await Promise.all(typing.map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
   const room = await readRoom();
-  expect(room.teamNames).toEqual({
-    A: `by ${players[namer]!.name}`,
-    B: `by ${players[teamNamer(room, "B")]!.name}`,
-  });
+  expect(room.teamNames).toEqual({ A: `by ${players[typing[0]!]!.name}`, B: `by ${players[typing[1]!]!.name}` });
+  expect(room.naming).toBeUndefined();
 });
 
 it("shuffles the teams, also when two people tap it with Start", async () => {

@@ -1,7 +1,7 @@
 import { type GameRoom, leader, teamName, totalScores } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { myTeam, RoundCards, TopBar } from "./GameParts";
+import { MyTeam, RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { UndoLastCard } from "./UndoLastCard";
@@ -21,7 +21,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
   const low = Math.min(totals.A, totals.B);
   return (
     <main>
-      <TopBar title="Game over" help="results" team={myTeam(room, service.playerId)} />
+      <TopBar title="Game over" help="results" team={<MyTeam room={room} playerId={service.playerId} />} />
       <div
         className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
         data-team={winner === "tie" ? undefined : winner}

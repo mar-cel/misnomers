@@ -43,6 +43,7 @@ export interface GameRoom {
   players: Record<PlayerId, GamePlayer>;
   settings: GameSettings;
   teamNames?: TeamNames | null;
+  naming?: Partial<Record<Team, { playerId: PlayerId; since: number } | null>> | null; // who is typing a name
   round: number; // from 1
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
@@ -82,7 +83,8 @@ export type GameError =
   | "time_left"
   | "name_required"
   | "name_too_long"
-  | "name_taken";
+  | "name_taken"
+  | "name_in_use";
 
 export type GameResult = { ok: true; game: Game } | { ok: false; error: GameError };
 

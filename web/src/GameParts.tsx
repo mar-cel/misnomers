@@ -1,4 +1,5 @@
 import { battingOrder, type GameRoom, type PlayerId, type Team, teamName, totalScores } from "@misnomers/shared";
+import type { ReactNode } from "react";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
 import { ROUND_TEXT } from "./roundText";
@@ -10,7 +11,7 @@ interface TopBarProps {
   detail?: string;
   help: HelpScreen;
   /** Your own team, so nobody has to remember it. */
-  team?: { side: Team; name: string };
+  team?: ReactNode;
   /** Set during turns, so the help panel starts with this round's rule. */
   room?: GameRoom;
 }
@@ -22,16 +23,16 @@ export function TopBar({ title, detail, help, team, room }: TopBarProps) {
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}
       </div>
-      {team && <span className="my-team" data-team={team.side}>You're {team.name}</span>}
+      {team}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
   );
 }
 
-/** This phone's own team, for the top bar. */
-export function myTeam(room: GameRoom, playerId: PlayerId) {
+/** This phone's own team, for the top bar. NameTeam is the same label, but you can tap it. */
+export function MyTeam({ room, playerId }: { room: GameRoom; playerId: PlayerId }) {
   const { team } = room.players[playerId]!;
-  return { side: team, name: teamName(room, team) };
+  return <span className="my-team" data-team={team}>You're {teamName(room, team)}</span>;
 }
 
 export function cardsLeft(room: GameRoom): string {

@@ -22,6 +22,7 @@ import {
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
+  editTeamName as holdTeamName,
   shuffleTeams as mixTeams,
   undoTap as takeBackTap,
   deleteCards as dropCards,
@@ -230,11 +231,18 @@ export const shuffleTeams = onCall((request) =>
   play(request, (saved, playerId) => mixTeams(saved as Game, playerId, Math.random)),
 );
 
-/** Names the caller's team, if they're the one picked for it. */
+/** Keeps teammates out while the caller types a name, or lets them back in. */
+export const editTeamName = onCall((request) => {
+  const { editing } = request.data ?? {};
+  if (typeof editing !== "boolean") throw new HttpsError("invalid-argument", "Expected true or false.");
+  return play(request, (saved, playerId, now) => holdTeamName(saved as Game, playerId, editing, now));
+});
+
+/** Names the caller's team, unless a teammate is typing. */
 export const nameTeam = onCall((request) => {
   const { name } = request.data ?? {};
   if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
-  return play(request, (saved, playerId) => saveTeamName(saved as Game, playerId, name));
+  return play(request, (saved, playerId, now) => saveTeamName(saved as Game, playerId, name, now));
 });
 
 export const skipPlayer = onCall((request) => {
