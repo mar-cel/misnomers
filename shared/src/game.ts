@@ -1,4 +1,5 @@
 import type { Lobby } from "./cards";
+import type { GameRecord } from "./history";
 import { removeFromLobby } from "./removePlayer";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
@@ -63,6 +64,7 @@ export interface Game {
     guessed?: TeamCards; // card IDs, this round only
   };
   undo?: Undo | null;
+  record?: GameRecord; // copied to the history, only our function can read
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];
   seatKeys?: Lobby["seatKeys"];
