@@ -339,7 +339,7 @@ it("shuffles the teams until the first turn starts", async () => {
   expect(screen.queryByRole("button", { name: "Shuffle teams" })).toBeNull();
 });
 
-it("lets the last clue giver correct their turn, and shows everyone else only the guessed cards", async () => {
+it("lets the last clue giver count a card they missed, and shows everyone else only the guessed cards", async () => {
   open("p3");
   await tap("Start my turn");
   await tap("Got it");
@@ -347,17 +347,15 @@ it("lets the last clue giver correct their turn, and shows everyone else only th
   await tap("Skip");
   await wait(60_000);
   expect(screen.getByText("Not guessed. Only you can see these.")).toBeTruthy();
-  await tap("Take back: card 1");
-  expect(screen.getByText("Player 3 got 0 for Team B")).toBeTruthy();
   await tap("Got it: card 2");
-  expect(screen.getByText("Player 3 got 1 for Team B")).toBeTruthy();
+  expect(screen.getByText("Player 3 got 2 for Team B")).toBeTruthy();
   cleanup();
 
   render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
-  expect(screen.getByText("card 1").parentElement!.textContent).toBe("card 1 Not scored");
+  expect(screen.getByText("card 1")).toBeTruthy();
   expect(screen.getByText("card 2")).toBeTruthy();
   expect(screen.queryByText("card 3")).toBeNull();
-  expect(screen.queryByRole("button", { name: /Take back|Count it|Got it/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Got it/ })).toBeNull();
 });
 
 it("vetoes a card during the turn, then everyone votes in the list before the game goes on", async () => {
@@ -398,31 +396,30 @@ it("vetoes a card during the turn, then everyone votes in the list before the ga
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
 });
 
-it("lets the clue giver veto their own card after the turn, next to Take back", async () => {
+it("lets the clue giver veto their own card after the turn", async () => {
   open("p3");
   await tap("Start my turn");
   await tap("Got it");
   expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
   await wait(60_000);
-  expect(screen.getByRole("button", { name: "Take back: card 1" })).toBeTruthy();
   await tap("Veto: card 1");
   expect(screen.getByRole("heading", { name: "Waiting for votes" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Take back/ })).toBeNull();
   await tap("Veto: card 1"); // cancels it
-  expect(screen.getByRole("button", { name: "Take back: card 1" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Waiting for Player 1" })).toBeTruthy();
 });
 
-it("lets the clue giver vote, but not correct cards during the vote", async () => {
+it("lets the clue giver vote, but not count cards during the vote", async () => {
   open("p3");
   await tap("Start my turn");
   await tap("Got it");
   await wait(60_000);
   await act(() => game.phone("p1").vetoCard("c1"));
-  expect(screen.queryByRole("button", { name: /Take back|Got it/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Got it/ })).toBeNull();
   await tap("Keep: card 1");
   expect(screen.getByText("2 of 4 have voted")).toBeTruthy();
   await wait(20_000); // One against one is a tie.
-  expect(screen.getByRole("button", { name: "Take back: card 1" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Kept by vote" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Got it: card 2" })).toBeTruthy();
 });
 
 it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list, and ends the vote when time runs out", async (_name, round) => {
@@ -439,7 +436,7 @@ it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list
   cleanup();
 
   render(<GameScreen service={giver} onNewGame={() => {}} />);
-  expect(screen.queryByRole("button", { name: /Count it|Veto/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Veto/ })).toBeNull();
 });
 
 it("lets the next clue giver start right away without a vote, and stops vetoes when time runs out", async () => {

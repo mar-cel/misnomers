@@ -55,7 +55,7 @@ export interface GameRoom {
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
   turn: Turn;
-  /** `cards` has every card that scored, even if the point was taken back. Gone once the next turn starts. */
+  /** `cards` has every card that scored, even if it was voted out later. Gone once the next turn starts. */
   lastTurn: { clueGiver: PlayerId; points: number; cards?: PlayedCard[] | null; endedAt?: number } | null;
   scores: Record<Team, number>[]; // one entry per round
   vetoes?: Vetoes | null; // for this turn or the last one
@@ -71,7 +71,7 @@ export interface Game {
     order: string[]; // cards still to play this round, without the current one
     guessed?: TeamCards; // card IDs, this round only
     skipped?: string[] | null; // card IDs, this turn only
-    /** The round that just ended, in case a correction reopens it. */
+    /** The round that just ended, in case a veto reopens it. */
     finished?: { guessed: TeamCards; roundStarter: Team } | null;
   };
   undo?: Undo | null;
@@ -98,7 +98,6 @@ export type GameError =
   | "time_up"
   | "time_left"
   | "vote_open"
-  | "voted_out"
   | "name_required"
   | "name_too_long"
   | "name_taken"

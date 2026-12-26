@@ -15,8 +15,7 @@ export type GameEventType =
   | "skip"
   | "undo" // takes back the got_it or skip before it
   | "end_turn" // time ran out
-  | "score_card" // corrected after the turn
-  | "unscore_card"
+  | "score_card" // counted after the turn
   | "veto" // voted out
   | "skip_player"
   | "remove_player";
@@ -70,7 +69,7 @@ export function startRecord(game: Game, lobby: Lobby, id: string, now: number): 
 /** What happened. The card and player are only needed where the game itself doesn't show them. */
 export type NewEvent = { type: GameEventType; card?: string; player?: PlayerId };
 
-const CORRECTIONS: GameEventType[] = ["score_card", "unscore_card", "veto"];
+const CORRECTIONS: GameEventType[] = ["score_card", "veto"];
 
 /** Adds what just happened. `before` and `after` are the game around that one change. */
 export function recordEvent(before: Game, after: Game, event: NewEvent, now: number): Game {

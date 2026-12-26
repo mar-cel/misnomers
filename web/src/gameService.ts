@@ -26,8 +26,8 @@ export interface GameService {
   skipCard(step: number): Promise<void>;
   /** Takes back the last Got it or Skip, even if it ended the round. */
   undoTap(step: number): Promise<void>;
-  /** Switches a card from this player's last turn between Got it and Not scored, until the next turn starts. */
-  setScored(cardId: string, scored: boolean): Promise<void>;
+  /** Counts a card this player missed in their last turn, until the next turn starts. */
+  countCard(cardId: string): Promise<void>;
   /** Asks everyone to vote on a guessed card, once the turn is over. */
   vetoCard(cardId: string): Promise<void>;
   /** Takes back this player's veto, as long as nobody else has voted on that card. */

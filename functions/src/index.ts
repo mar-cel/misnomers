@@ -29,7 +29,7 @@ import {
   castVote as saveVote,
   endVote as reportVoteOver,
   editTeamName as holdTeamName,
-  setScored as correctCard,
+  countCard as countMissedCard,
   vetoCard as disputeCard,
   shuffleTeams as mixTeams,
   undoTap as takeBackTap,
@@ -250,15 +250,13 @@ export const undoTap = onCall((request) => {
   return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now), { type: "undo" });
 });
 
-/** Switches a card from the caller's last turn between Got it and Not scored. */
+/** Counts a card the caller missed in their last turn. */
 export const setScored = onCall((request) => {
   const cardId = requireCardId(request);
-  const { scored } = request.data;
-  if (typeof scored !== "boolean") throw new HttpsError("invalid-argument", "Expected whether it scored.");
   return play(
     request,
-    (saved, playerId) => correctCard(saved as Game, playerId, cardId, scored, Math.random),
-    { type: scored ? "score_card" : "unscore_card", card: cardId },
+    (saved, playerId) => countMissedCard(saved as Game, playerId, cardId, Math.random),
+    { type: "score_card", card: cardId },
   );
 });
 

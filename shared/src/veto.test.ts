@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameResult } from "./game";
 import { playAgain } from "./playAgain";
-import { setScored } from "./recap";
+import { countCard } from "./recap";
 import { removePlayer } from "./removePlayer";
 import { takeSeatBack } from "./seat";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
@@ -143,7 +143,7 @@ describe("the vote", () => {
     expect((game.deck.order ?? []).includes("c1")).toBe(isVetoed);
     // Nobody can veto it again, and the clue giver can't overrule the group.
     expect(veto(game).ok).toBe(false);
-    if (isVetoed) expect(setScored(game, "p3", "c1", true, noShuffle)).toEqual({ ok: false, error: "voted_out" });
+    if (isVetoed) expect(countCard(game, "p3", "c1", noShuffle)).toEqual({ ok: false, error: "stale_tap" });
   });
 
   it("counts only the votes that are in when time runs out", () => {
@@ -158,7 +158,7 @@ describe("the vote", () => {
   it("holds the game until it's over", () => {
     const game = voting();
     expect(startTurn(game, "p1", OVER)).toEqual({ ok: false, error: "vote_open" });
-    expect(setScored(game, "p3", "c2", false, noShuffle)).toEqual({ ok: false, error: "vote_open" });
+    expect(countCard(game, "p3", "c3", noShuffle)).toEqual({ ok: false, error: "vote_open" });
     expect(skipPlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
     expect(removePlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
     const results = load(veto(got(playing(1, 3))));
