@@ -1,11 +1,22 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
+import { playConfettiSound, playSlimeSound } from "./resultSounds";
+import { readyAudio } from "./turnOverAlert";
 
 const PIECES = 80;
 
 /** For the winners. Falls once, behind the page's cards and texts. */
 export function Confetti() {
   const [pieces] = useState(() => Array.from({ length: PIECES }, randomPiece));
+  useSound(playConfettiSound);
   return <div className="effect confetti" aria-hidden="true">{pieces.map((style, i) => <i key={i} style={style} />)}</div>;
+}
+
+/** Once, when the effect starts. Silent until the first tap, like the beeps. */
+function useSound(play: (audio: AudioContext) => void) {
+  useEffect(() => {
+    const audio = readyAudio();
+    if (audio) play(audio);
+  }, [play]);
 }
 
 function randomPiece(): CSSProperties {
@@ -25,6 +36,7 @@ const FRONT_DRIPS = [70, 150, 50, 110, 40, 130, 60, 90, 45];
 
 /** For the losers. Drips from the top once, behind the page's cards and texts, and goes back up. */
 export function Slime() {
+  useSound(playSlimeSound);
   return (
     <div className="effect slime" aria-hidden="true">
       <svg viewBox="0 0 400 200" preserveAspectRatio="none"><path d={drips(BACK_DRIPS)} /></svg>

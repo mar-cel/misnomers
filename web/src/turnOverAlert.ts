@@ -17,11 +17,16 @@ function unlockSound() {
   if (audio.state !== "running") void audio.resume();
 }
 
+/** Undefined while sound is off. A sound started then would wait and play on a later tap. */
+export function readyAudio(): AudioContext | undefined {
+  return audio?.state === "running" ? audio : undefined;
+}
+
 /** Two short beeps and buzzes. iPhones can't vibrate from a website, and stay silent in silent mode. */
 export function alertTurnOver() {
   navigator.vibrate?.([300, 100, 300]);
-  // While it's paused, a beep would wait and play on a later tap.
-  if (audio?.state !== "running") return;
+  const audio = readyAudio();
+  if (!audio) return;
   for (const delay of [0, 0.25]) {
     const beep = audio.createOscillator();
     const volume = audio.createGain();
