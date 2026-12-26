@@ -1,6 +1,7 @@
 import { type GameRoom, otherTeam, type Team, teamName, totalScores } from "@misnomers/shared";
 import { Guessers, TeamIcon } from "./GameParts";
 import type { GameService } from "./gameService";
+import { CautionIcon } from "./Icons";
 import { NameTeam } from "./NameTeam";
 
 interface Props {
@@ -24,7 +25,7 @@ export function TeamCards({ service, room }: Props) {
       </h2>
       {room.screen === "turn" && giver.team === team && (
         <div className="turn-info">
-          {team !== mine && <p className="warning">Don't help your opponents</p>}
+          {team !== mine && <p className="warning"><CautionIcon />Don't help your opponents</p>}
           <p className="giver"><i className="dot" role="img" aria-label="Giving clues" />{giver.name}</p>
           <Guessers room={room} playerId={service.playerId} />
         </div>
