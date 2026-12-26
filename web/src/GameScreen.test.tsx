@@ -65,7 +65,7 @@ it("scores a Got it and shows the next card, locking both buttons for a second",
   await tap("Start my turn");
   await tap("Got it");
   expect(screen.getByText("card 2")).toBeTruthy();
-  expect(screen.getByText("1 this turn")).toBeTruthy();
+  expect(screen.getByText("1 card this turn")).toBeTruthy();
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([true, true]);
   await wait(1000);
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
@@ -76,7 +76,7 @@ it("skips a card without scoring", async () => {
   await tap("Start my turn");
   await tap("Skip");
   expect(screen.getByText("card 2")).toBeTruthy();
-  expect(screen.getByText("0 this turn")).toBeTruthy();
+  expect(screen.getByText("0 cards this turn")).toBeTruthy();
 });
 
 it("counts down, then moves on by itself", async () => {
@@ -349,7 +349,7 @@ it("takes back a tap, and tells everyone else", async () => {
   await tap("Undo Got it"); // no need to wait a second
   expect([isDisabled("Got it"), isDisabled("Skip")]).toEqual([false, false]);
   expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
-  expect(screen.getByText("0 this turn")).toBeTruthy();
+  expect(screen.getByText("0 cards this turn")).toBeTruthy();
   expect(isDisabled("Undo")).toBe(true);
   cleanup();
 

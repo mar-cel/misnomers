@@ -1,7 +1,9 @@
 /* The screens after the lobby. Builds on styles.css. */
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .top-bar > div { flex: none; margin-right: auto; }
-.top-bar > div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
+.top-bar p { display: flex; align-items: baseline; gap: 8px; line-height: 20px; white-space: nowrap; }
+.top-bar strong { color: var(--text); }
+.top-bar p span { padding-left: 8px; border-left: 1.5px solid var(--line); font-size: 14px; line-height: 16px; }
 
 /* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }

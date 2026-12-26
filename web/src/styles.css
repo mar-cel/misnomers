@@ -87,6 +87,12 @@ main {
 h1, h2, p, ul { margin: 0; }
 h1 { font-size: 28px; line-height: 1.15; }
 h2 { font-size: 16px; }
+.logo { display: block; align-self: start; height: 24px; fill: currentColor; }
+.row .logo { align-self: center; }
+.room-top .logo { height: 36px; }
+/* The same in both looks, like the home screen icon. */
+.logo .tile { fill: #6fdcb5; }
+.logo .wrong-letter { fill: #1b2549; }
 p { color: var(--muted); }
 
 .intro {
@@ -100,7 +106,7 @@ p { color: var(--muted); }
   background: var(--brand);
 }
 .intro p { color: inherit; }
-.intro h1 { font-size: 40px; }
+.intro .logo { height: auto; width: 100%; max-width: 280px; }
 
 form, .field { display: flex; flex-direction: column; gap: 14px; }
 .field { gap: 6px; }

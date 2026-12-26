@@ -3,6 +3,7 @@ import type { ReactNode, SVGProps } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
+import { Logo } from "./Logo";
 import { ROUND_TEXT } from "./roundText";
 
 // Small pieces that several game screens share.
@@ -21,8 +22,8 @@ export function TopBar({ title, detail, help, extra, room }: TopBarProps) {
   return (
     <header className="top-bar">
       <div>
-        <strong>{title}</strong>
-        {detail && <span>{detail}</span>}
+        <Logo />
+        <p><strong>{title}</strong>{detail && <span>{detail}</span>}</p>
       </div>
       {extra}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
@@ -54,8 +55,11 @@ export function AnimalIcon({ animal, ...svg }: { animal: Animal } & SVGProps<SVG
 }
 
 export function cardsLeft(room: GameRoom): string {
-  const count = room.turn.cardsLeft;
-  return `${count} ${count === 1 ? "card" : "cards"} left`;
+  return `${countCards(room.turn.cardsLeft)} left`;
+}
+
+export function countCards(count: number): string {
+  return `${count} ${count === 1 ? "card" : "cards"}`;
 }
 
 /** A team in clue order, without the current or next clue giver. */
