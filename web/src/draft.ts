@@ -1,14 +1,11 @@
-import type { Card } from "@misnomers/shared";
-
-/** What someone has typed but not submitted yet, including the card still in the form. */
+/** The card someone is typing. Saved cards come from the server. */
 export interface Draft {
-  cards: Card[];
   title: string;
   description: string;
-  editing?: number;
+  oldTitle?: string; // of the card they're editing
 }
 
-const key = (code: string) => `draft-${code}`;
+const key = (code: string) => `typing-${code}`;
 
 // Like SharedPreferences, it survives a refresh. Some private windows refuse it, so every call may fail.
 
@@ -21,10 +18,11 @@ export function loadDraft(code: string): Draft | undefined {
 }
 
 export function saveDraft(code: string, draft: Draft) {
+  if (!draft.title && !draft.description) return clearDraft(code);
   try {
     localStorage.setItem(key(code), JSON.stringify(draft));
   } catch {
-    // The cards are still on the screen.
+    // The text is still on the screen.
   }
 }
 

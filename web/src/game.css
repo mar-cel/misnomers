@@ -109,6 +109,9 @@ main > .warning { margin-bottom: -4px; }
 main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
 :is(section, .team-cards, .room-top) + .section-title { margin-top: 8px; }
 .section-title span { font-weight: 400; }
+.cards-title { display: flex; align-items: baseline; gap: 10px; }
+.cards-title .counts { color: var(--muted); font-size: 18px; font-weight: 400; }
+.cards-title .counts .icon { width: 20px; height: 20px; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }

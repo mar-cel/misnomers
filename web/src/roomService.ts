@@ -1,4 +1,4 @@
-import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SettingsChange, StartOptions } from "@misnomers/shared";
+import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SaveCardResult, SettingsChange, StartOptions } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
@@ -17,15 +17,17 @@ export interface RoomService {
    */
   findRoom(code: string): Promise<Room | GameRoom | null>;
   joinRoom(code: string, name: string): Promise<JoinResult>;
-  /** Replaces this player's cards and marks them done, unless someone already wrote one of them. */
+  /** Adds a card, or replaces the one called oldTitle, unless someone already wrote it. The watched room shows who's done. */
+  saveCard(code: string, card: Card, oldTitle?: string): Promise<SaveCardResult>;
+  /** Replaces all of this player's cards at once. For debug mode. */
   submitCards(code: string, cards: Card[]): Promise<SubmitResult>;
-  /** A description AI wrote for this title, or null if it has none. */
+  /** A description AI wrote for this card, or null if it has none. It's saved too, unless the card has changed. */
   suggestDescription(code: string, title: string): Promise<string | null>;
-  /** Deletes some of this player's submitted cards. With too few left, the watched room shows them as writing. */
+  /** Deletes some of this player's cards. With too few left, the watched room shows them as writing. */
   deleteCards(code: string, titles: string[]): Promise<void>;
   /** Changes only the settings given. If the rules say no, this resolves and the watched room shows why. */
   changeSettings(code: string, change: SettingsChange): Promise<void>;
-  /** The cards this player submitted. Nobody can read anyone else's. */
+  /** The cards this player saved. Nobody can read anyone else's. */
   myCards(code: string): Promise<Card[]>;
   /**
    * Calls onChange now and after every change, and onClosed if the room is gone.

@@ -1,6 +1,5 @@
 import type { GameSettings } from "@misnomers/shared";
 import { HelpButton } from "./HelpButton";
-import type { HelpScreen } from "./helpText";
 import { CardsIcon, ClockIcon, PencilIcon, RoundsIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { RoomCode } from "./RoomCode";
@@ -9,17 +8,16 @@ import { settingsText } from "./settingsText";
 interface Props {
   code: string;
   settings: GameSettings;
-  help: HelpScreen;
   onOpenSettings: () => void;
 }
 
-/** The top of both screens before the game: the name, the room and its settings. */
-export function RoomTop({ code, settings, help, onOpenSettings }: Props) {
+/** The top of the lobby: the name, the room and its settings. */
+export function RoomTop({ code, settings, onOpenSettings }: Props) {
   return (
     <header className="room-top">
       <div className="row">
         <h1><Logo /></h1>
-        <HelpButton screen={help} />
+        <HelpButton screen="lobby" />
       </div>
       <RoomCode code={code} />
       <button

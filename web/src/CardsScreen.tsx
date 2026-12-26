@@ -7,17 +7,20 @@ import {
   type GameSettings,
 } from "@misnomers/shared";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { clearDraft, loadDraft, saveDraft } from "./draft";
-import { CautionIcon, CrossIcon, PencilIcon } from "./Icons";
+import { loadDraft, saveDraft } from "./draft";
+import { HelpButton } from "./HelpButton";
+import { CardsIcon, CautionIcon, CrossIcon, PencilIcon } from "./Icons";
+import { Logo } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
-import { RoomTop } from "./RoomTop";
 import { TextField } from "./TextField";
 
-const ERROR_TEXT: Record<Exclude<CardsError, "wrong_card_count" | "title_too_long">, string> = {
+const ERROR_TEXT: Record<Exclude<CardsError, "title_too_long">, string> = {
   game_started: "This game has already started.",
   not_in_room: "You're not in this room any more. Join again.",
-  title_required: "One of your cards is blank.",
+  wrong_card_count: "You have too many cards. Delete one first.",
+  title_required: "Write something on this card.",
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
 };
 
@@ -28,145 +31,107 @@ interface Props {
   code: string;
   settings: GameSettings;
   savedCards: Card[];
-  onOpenSettings: () => void;
-  onSubmitted: () => void;
+  onBack: () => void;
 }
 
-/** Cards stay on this phone until the player submits them all. */
-export function CardsScreen({ service, code, settings, savedCards, onOpenSettings, onSubmitted }: Props) {
+/** Every card is saved right away, so there's nothing to submit. */
+export function CardsScreen({ service, code, settings, savedCards, onBack }: Props) {
   const cardCount = settings.cardsPerPlayer;
   const [draft] = useState(() => loadDraft(code));
   const [firstCount] = useState(cardCount);
-  const [cards, setCards] = useState(draft?.cards ?? savedCards);
-  const [editing, setEditing] = useState(draft?.editing); // which card is in the form, if not a new one
+  const [cards, setCards] = useState(savedCards);
+  const [oldTitle, setOldTitle] = useState(draft?.oldTitle); // of the card in the form, if it's not a new one
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [titleError, setTitleError] = useState<string>();
-  const [submitError, setSubmitError] = useState<string>();
-  const [takenTitles, setTakenTitles] = useState<string[]>([]); // someone else wrote these first
-  const [submitted, setSubmitted] = useState(savedCards); // what our function has
-  const [deleting, setDeleting] = useState<number>(); // which card the pop-up asks about
+  const [saveError, setSaveError] = useState<string>();
+  const [deleting, setDeleting] = useState<Card>(); // the one the pop-up asks about
   const [busy, setBusy] = useState(false);
   const [describing, setDescribing] = useState<string[]>([]); // titles AI is writing a description for
-  const suggestions = useRef(new Map<string, Promise<string | null>>()); // by title
   const aiDescriptions = useRef(new Set<string>());
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  // Saved on every change, so Settings, a refresh or a lost connection never costs anyone their cards.
-  useEffect(() => saveDraft(code, { cards, title, description, editing }), [code, cards, title, description, editing]);
+  // Saved on every change, so going back or a refresh never costs anyone a half-written card.
+  useEffect(() => saveDraft(code, { title, description, oldTitle }), [code, title, description, oldTitle]);
 
   const missing = cardCount - cards.length;
-  const needsMore = !draft && savedCards.length > 0 && savedCards.length < cardCount;
-  const countChanged = cardCount !== firstCount || needsMore;
-  const isFormOpen = missing > 0 || editing !== undefined;
+  const oldPlace = cards.findIndex((card) => card.title === oldTitle); // -1 for a new card
+  const isEditing = oldPlace >= 0;
+  const isFormOpen = missing > 0 || isEditing;
+  // Someone may turn the duplicate check off while this shows.
+  const shownError = titleError === TAKEN && !settings.duplicateCheck ? undefined : titleError;
 
-  const isTaken = (entry: Card) => settings.duplicateCheck && takenTitles.some((taken) => isSameTitle(taken, entry.title));
-
-  function openForm(index: number | undefined, entry: Card) {
-    setEditing(index);
-    setTitle(entry.title);
-    setDescription(entry.description ?? "");
+  function openForm(card?: Card) {
+    setOldTitle(card?.title);
+    setTitle(card?.title ?? "");
+    setDescription(card?.description ?? "");
     setTitleError(undefined);
+    setSaveError(undefined);
   }
 
-  /** Adds an AI description to a card without one. Nobody waits for it, except Submit. */
+  /** Has AI describe a card without a description. Our function saves it too, so nobody waits for it. */
   async function describe(cardTitle: string) {
-    const suggestion = service.suggestDescription(code, cardTitle).catch(() => null);
-    suggestions.current.set(cardTitle, suggestion);
     setDescribing((before) => [...before, cardTitle]);
-    const text = await suggestion;
+    const text = await service.suggestDescription(code, cardTitle).catch(() => null);
     setDescribing((before) => before.filter((other) => other !== cardTitle));
     if (!text) return;
     aiDescriptions.current.add(text);
     // The card may have changed or gone while AI was writing.
-    if (suggestions.current.get(cardTitle) !== suggestion) return;
-    setCards((now) => now.map((card) => withSuggestion(card, cardTitle, text)));
+    setCards((now) =>
+      now.map((card) => (card.title === cardTitle && !card.description ? { ...card, description: text } : card)),
+    );
   }
 
-  function saveCard(event: FormEvent) {
+  async function saveCard(event: FormEvent) {
     event.preventDefault();
+    if (busy || shownError) return;
     const entry = cleanCard({ title, description });
-    if (entry.title === "") {
-      setTitleError("Write something on this card.");
-      return;
+    if (entry.title === "") return setTitleError(ERROR_TEXT.title_required);
+    if (cards.some((other, i) => i !== oldPlace && isSameTitle(other.title, entry.title))) {
+      return setTitleError("You already wrote this one.");
     }
-    if (cards.some((other, i) => i !== editing && isSameTitle(other.title, entry.title))) {
-      setTitleError("You already wrote this one.");
-      return;
-    }
-    if (isTaken(entry)) {
-      setTitleError(TAKEN);
-      return;
-    }
-    const old = editing === undefined ? undefined : cards[editing];
+    const old = cards[oldPlace];
     const isRenamed = entry.title !== old?.title;
     // What AI wrote for the old title doesn't fit the new one.
     if (isRenamed && entry.description === old?.description && aiDescriptions.current.has(entry.description ?? "")) {
       delete entry.description;
     }
-    suggestions.current.delete(entry.title);
+
+    setBusy(true);
+    setSaveError(undefined);
+    titleInput.current?.focus(); // Now, because an iPhone only keeps its keyboard open during the tap.
+    const error = await service.saveCard(code, entry, old?.title).then(
+      (result) => (result.ok ? undefined : result.error),
+      () => "offline" as const,
+    );
+    setBusy(false);
+    if (error === "duplicate") return setTitleError(TAKEN);
+    if (error === "title_too_long") return setTitleError(`Keep each card to ${settings.maxTitleLength} characters.`);
+    if (error) return setSaveError(error === "offline" ? CONNECTION_ERROR : ERROR_TEXT[error]);
+
+    setCards((now) => (old ? now.map((card) => (card.title === old.title ? entry : card)) : [...now, entry]));
+    setOldTitle(undefined);
+    // Anything typed in the meantime is for the next card.
+    setTitle((now) => (now === title ? "" : now));
+    setDescription((now) => (now === description ? "" : now));
     // Clearing the description of a card keeps it blank.
     if (isRenamed && !entry.description) void describe(entry.title);
-
-    setSubmitError(undefined);
-    setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
-    openForm(undefined, { title: "" });
-    titleInput.current?.focus();
   }
 
-  async function deleteCard(index: number) {
-    const left = cards.filter((_, i) => i !== index);
-    // Compared with what's left, because a card may have been edited since it was submitted.
-    const gone = submitted.filter((old) => !left.some((entry) => isSameTitle(entry.title, old.title)));
-    if (gone.length > 0) await service.deleteCards(code, gone.map((entry) => entry.title));
-
-    setSubmitted(submitted.filter((old) => !gone.includes(old)));
-    setCards(left);
-    setSubmitError(undefined);
+  async function deleteCard(card: Card) {
+    await service.deleteCards(code, [card.title]);
+    setCards((now) => now.filter((other) => other.title !== card.title));
     setDeleting(undefined);
-    if (editing === index) openForm(undefined, { title: "" });
-    else if (editing !== undefined && editing > index) setEditing(editing - 1);
+    if (card.title === oldTitle) openForm();
   }
 
-  async function submit() {
-    setBusy(true);
-    setSubmitError(undefined);
-    try {
-      const described = await Promise.all(
-        cards.map(async (card) =>
-          withSuggestion(card, card.title, (await suggestions.current.get(card.title)) ?? undefined),
-        ),
-      );
-      const result = await service.submitCards(code, described);
-      // Stays busy, because the room update replaces this screen.
-      if (result.ok) {
-        clearDraft(code);
-        return onSubmitted();
-      }
-      if (result.error === "duplicate") {
-        const taken = result.duplicates.map((i) => cards[i]!.title);
-        setTakenTitles((before) => [...before, ...taken]);
-        setSubmitError(`Change the marked ${taken.length === 1 ? "card" : "cards"}, then submit again.`);
-      } else if (result.error === "title_too_long") {
-        setSubmitError(`Keep each card to ${settings.maxTitleLength} characters.`);
-      } else if (result.error !== "wrong_card_count") {
-        // The count can change just before this tap. The notice above already says so.
-        setSubmitError(ERROR_TEXT[result.error]);
-      }
-    } catch {
-      setSubmitError(CONNECTION_ERROR);
-    }
-    setBusy(false);
-  }
-
-  const cardRow = (entry: Card, i: number) => (
-    <li key={i}>
+  const cardRow = (entry: Card) => (
+    <li key={entry.title}>
       <span>
         <strong>{entry.title}</strong>
         {entry.description && <small>{entry.description}</small>}
         {!entry.description && describing.includes(entry.title) && <small>Writing a description…</small>}
-        {isTaken(entry) && <span className="error">{TAKEN}</span>}
       </span>
       <button
         type="button"
@@ -174,7 +139,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         aria-label={`Edit ${entry.title}`}
         disabled={busy}
         onClick={() => {
-          openForm(i, entry);
+          openForm(entry);
           titleInput.current?.focus();
         }}
       >
@@ -185,19 +150,29 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         className="plain"
         aria-label={`Delete ${entry.title}`}
         disabled={busy}
-        onClick={() => setDeleting(i)}
+        onClick={() => setDeleting(entry)}
       >
         <CrossIcon />
       </button>
     </li>
   );
 
+  const written = Math.min(cards.length, cardCount);
   return (
     <main>
-      <RoomTop code={code} settings={settings} help="cards" onOpenSettings={onOpenSettings} />
-      <h2 className="section-title">Your cards <span>{Math.min(cards.length, cardCount)} of {cardCount}</span></h2>
+      <div className="row">
+        <BackButton onClick={onBack} />
+        <Logo />
+        <HelpButton screen="cards" />
+      </div>
+      <h1 className="cards-title">
+        Your cards
+        <span className="counts">
+          <span role="img" aria-label={`${written} of ${cardCount}`}><CardsIcon />{written}/{cardCount}</span>
+        </span>
+      </h1>
       <p className="warning"><CautionIcon />Don't share with other players</p>
-      {countChanged && (
+      {cardCount !== firstCount && (
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}
 
@@ -206,7 +181,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         <section className="extra">
           <h2>Extra cards ({-missing})</h2>
           <p>Not in the game. If you delete a card above, the next extra one takes its place.</p>
-          <ol className="list">{cards.slice(cardCount).map((entry, i) => cardRow(entry, cardCount + i))}</ol>
+          <ol className="list">{cards.slice(cardCount).map(cardRow)}</ol>
         </section>
       )}
 
@@ -214,11 +189,11 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         <form className="card new-card" onSubmit={saveCard}>
           <TextField
             ref={titleInput}
-            label={`Card ${(editing ?? cards.length) + 1}`}
+            label={`Card ${(isEditing ? oldPlace : cards.length) + 1}`}
             placeholder="A person, place, thing or joke"
             maxLength={settings.maxTitleLength}
             value={title}
-            error={titleError}
+            error={shownError}
             onChange={(text) => {
               setTitle(text);
               setTitleError(undefined);
@@ -235,19 +210,16 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          <button className="primary">{editing === undefined ? "Create card" : "Save card"}</button>
+          {saveError && <p role="alert" className="error">{saveError}</p>}
+          <button className="primary" disabled={busy || shownError !== undefined}>
+            {busy ? "Saving…" : isEditing ? "Save card" : "Create card"}
+          </button>
         </form>
       )}
 
-      {!isFormOpen && (
-        <div className="sticky">
-          {submitError && <p role="alert" className="error">{submitError}</p>}
-          <button type="button" className="primary" disabled={busy} onClick={submit}>Submit</button>
-        </div>
-      )}
-      {deleting !== undefined && cards[deleting] && (
+      {deleting && (
         <ConfirmDialog
-          title={`Delete ${cards[deleting].title}?`}
+          title={`Delete ${deleting.title}?`}
           text={missing < 0 ? "You still have enough cards." : "You'll need to write another one before the game can start."}
           cancelLabel="Cancel"
           confirmLabel="Delete"
@@ -257,9 +229,4 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
       )}
     </main>
   );
-}
-
-/** The card with this description, if it has this title and no description yet. */
-function withSuggestion(card: Card, title: string, description: string | undefined): Card {
-  return description && card.title === title && !card.description ? { ...card, description } : card;
 }

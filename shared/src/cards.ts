@@ -23,12 +23,66 @@ export type CardsError =
   | "title_too_long"
   | "description_too_long";
 
+export type SaveCardResult = { ok: true } | { ok: false; error: CardsError | "duplicate" };
+
 export type CardsRejected =
   | { ok: false; error: CardsError }
   | { ok: false; error: "duplicate"; duplicates: number[] }; // places in the submitted list
 
 /**
+ * Adds one card, or replaces the one called `oldTitle`. Players are done once they have enough cards.
+ * Saving the same card again is fine, because a phone may not hear that the first time worked.
+ */
+export function saveCard(
+  lobby: Lobby,
+  playerId: PlayerId,
+  rawCard: Card,
+  oldTitle?: string,
+): { ok: true; lobby: Lobby } | { ok: false; error: CardsError | "duplicate" } {
+  const { room, myCards = {} } = lobby;
+  const player = room.players[playerId];
+  const { cardsPerPlayer, duplicateCheck } = room.settings;
+  const card = cleanCard(rawCard);
+
+  if (room.screen !== "lobby") return { ok: false, error: "game_started" };
+  if (!player) return { ok: false, error: "not_in_room" };
+  const error = checkCard(card, room);
+  if (error) return { ok: false, error };
+
+  const mine = myCards[playerId] ?? [];
+  const oldPlace = oldTitle === undefined ? -1 : mine.findIndex(({ title }) => isSameTitle(title, oldTitle));
+  const samePlace = mine.findIndex(({ title }) => isSameTitle(title, card.title));
+  if (oldPlace >= 0 && samePlace >= 0 && samePlace !== oldPlace) return { ok: false, error: "duplicate" };
+  // Only new titles, so a card from before the check was on can still get a description.
+  if (samePlace < 0 && duplicateCheck && findDuplicates([card], cardsOfOthers(lobby, playerId)).length > 0) {
+    return { ok: false, error: "duplicate" };
+  }
+
+  const place = oldPlace >= 0 ? oldPlace : samePlace;
+  const cards = place < 0 ? [...mine, card] : mine.map((old, i) => (i === place ? card : old));
+  if (cards.length > MAX_CARDS) return { ok: false, error: "wrong_card_count" };
+  return {
+    ok: true,
+    lobby: {
+      ...lobby,
+      room: { ...room, players: { ...room.players, [playerId]: { ...player, doneWriting: cards.length >= cardsPerPlayer } } },
+      myCards: { ...myCards, [playerId]: cards },
+    },
+  };
+}
+
+/** Adds what AI wrote, or returns null if the card is gone or got a description in the meantime. */
+export function addDescription(lobby: Lobby, playerId: PlayerId, title: string, description: string): Lobby | null {
+  const mine = lobby.myCards?.[playerId] ?? [];
+  const fits = (card: Card) => card.title === title && !card.description;
+  if (lobby.room.screen !== "lobby" || !mine.some(fits)) return null;
+  const cards = mine.map((card) => (fits(card) ? { ...card, description } : card));
+  return { ...lobby, myCards: { ...lobby.myCards, [playerId]: cards } };
+}
+
+/**
  * Saves all of a player's cards at once and marks them done. Submitting again replaces them.
+ * Only debug mode and the tests use it.
  * Extra cards, from before the card count went down, are kept but not played.
  */
 export function submitCards(
@@ -38,7 +92,6 @@ export function submitCards(
 ): { ok: true; lobby: Lobby } | CardsRejected {
   const { room } = lobby;
   const player = room.players[playerId];
-  const { maxTitleLength, duplicateCheck } = room.settings;
   const cards = rawCards.map(cleanCard);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
@@ -46,17 +99,10 @@ export function submitCards(
   if (cards.length < room.settings.cardsPerPlayer || cards.length > MAX_CARDS) {
     return { ok: false, error: "wrong_card_count" };
   }
-  if (cards.some(({ title }) => title === "")) return { ok: false, error: "title_required" };
-  if (cards.some(({ title }) => title.length > maxTitleLength)) return { ok: false, error: "title_too_long" };
-  if (cards.some(({ description = "" }) => description.length > MAX_DESCRIPTION_LENGTH)) {
-    return { ok: false, error: "description_too_long" };
-  }
+  const error = cards.map((card) => checkCard(card, room)).find(Boolean);
+  if (error) return { ok: false, error };
 
-  // Extra cards count too, because they're played once a card before them is deleted.
-  const otherCards = Object.entries(lobby.myCards ?? {})
-    .filter(([id]) => duplicateCheck && id !== playerId)
-    .flatMap(([, saved]) => saved);
-  const duplicates = findDuplicates(cards, otherCards);
+  const duplicates = findDuplicates(cards, room.settings.duplicateCheck ? cardsOfOthers(lobby, playerId) : []);
   if (duplicates.length > 0) return { ok: false, error: "duplicate", duplicates };
 
   return {
@@ -67,6 +113,18 @@ export function submitCards(
       myCards: { ...lobby.myCards, [playerId]: cards },
     },
   };
+}
+
+function checkCard({ title, description = "" }: Card, room: Room): CardsError | undefined {
+  if (title === "") return "title_required";
+  if (title.length > room.settings.maxTitleLength) return "title_too_long";
+  if (description.length > MAX_DESCRIPTION_LENGTH) return "description_too_long";
+  return undefined;
+}
+
+/** Extra cards count too, because they're played once a card before them is deleted. */
+function cardsOfOthers(lobby: Lobby, playerId: PlayerId): Card[] {
+  return Object.entries(lobby.myCards ?? {}).filter(([id]) => id !== playerId).flatMap(([, saved]) => saved);
 }
 
 /** Deletes some of a player's own cards. They stay done if they still have enough. */

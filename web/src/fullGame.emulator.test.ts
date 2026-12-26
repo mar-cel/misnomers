@@ -386,6 +386,22 @@ it("lets only one of two people submit the same card, even at the same moment", 
   expect(results).toContainEqual({ ok: false, error: "duplicate", duplicates: [0] });
 });
 
+it("saves one card at a time, and gives a card to only one of two people", async () => {
+  const [ana, ben] = phones as [RoomService, RoomService];
+  await ana.deleteCards(code, ["Ana 1"]);
+  await ben.deleteCards(code, ["Ben 1"]);
+  const isDone = async (phone: RoomService) => ((await phone.findRoom(code)) as Room).players[phone.playerId]!.doneWriting;
+  expect([await isDone(ana), await isDone(ben)]).toEqual([false, false]);
+
+  const results = await Promise.all([ana.saveCard(code, { title: "Hot Yoga" }), ben.saveCard(code, { title: "hot yogá" })]);
+  expect(results).toContainEqual({ ok: true });
+  expect(results).toContainEqual({ ok: false, error: "duplicate" });
+  expect([await isDone(ana), await isDone(ben)].sort()).toEqual([false, true]);
+
+  expect(await ana.saveCard(code, { title: "Cold yoga" }, "Ana 2")).toEqual({ ok: true });
+  expect((await ana.myCards(code))[0]).toEqual({ title: "Cold yoga" });
+});
+
 it("keeps extra cards out of the game, and deletes only your own", async () => {
   const [ana, ben] = phones as [RoomService, RoomService];
   await ana.changeSettings(code, { cardsPerPlayer: 3 });
