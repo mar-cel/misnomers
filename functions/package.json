@@ -8,7 +8,8 @@
     "node": "24"
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:firebase-admin --external:firebase-functions --outfile=lib/index.js"
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:firebase-admin --external:firebase-functions --outfile=lib/index.js",
+    "gcp-build": ""
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

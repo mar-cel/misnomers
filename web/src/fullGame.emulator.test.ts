@@ -2,7 +2,7 @@ import { type Card, CARDS_PER_PLAYER, type GameRoom, type PlayerId, totalScores 
 import { getApp } from "firebase/app";
 import { get, getDatabase, ref } from "firebase/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { connectToFirebase } from "./firebaseRoomService";
+import { connectToEmulators } from "./firebaseRoomService";
 import type { GameService } from "./gameService";
 import type { RoomService } from "./roomService";
 
@@ -12,7 +12,7 @@ let phones: RoomService[];
 let code: string;
 
 beforeAll(async () => {
-  phones = await Promise.all(NAMES.map((name) => connectToFirebase("127.0.0.1", name)));
+  phones = await Promise.all(NAMES.map((name) => connectToEmulators("127.0.0.1", name)));
 });
 
 /** Everyone joins and submits, so the lobby is ready to start. */
@@ -112,7 +112,7 @@ it("doesn't end a turn early, and skips a missing player once", async () => {
 
 it("rejects cards and new players once the game has started", async () => {
   await phones[0]!.startGame(code);
-  const late = await connectToFirebase("127.0.0.1", `late-${code}`);
+  const late = await connectToEmulators("127.0.0.1", `late-${code}`);
   expect(await late.joinRoom(code, "Late")).toEqual({ ok: false, error: "game_started" });
   const cards = Array.from({ length: CARDS_PER_PLAYER }, () => ({ title: "late" }));
   expect(await phones[0]!.submitCards(code, cards)).toEqual({ ok: false, error: "game_started" });

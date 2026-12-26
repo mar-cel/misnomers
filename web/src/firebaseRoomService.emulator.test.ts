@@ -2,7 +2,7 @@ import type { Room } from "@misnomers/shared";
 import { getApp } from "firebase/app";
 import { get, getDatabase, ref, set } from "firebase/database";
 import { beforeAll, expect, it, vi } from "vitest";
-import { connectToFirebase } from "./firebaseRoomService";
+import { connectToEmulators } from "./firebaseRoomService";
 import type { RoomService } from "./roomService";
 
 // Two apps in one process act as two phones, each with its own sign-in.
@@ -10,8 +10,8 @@ let ana: RoomService;
 let ben: RoomService;
 
 beforeAll(async () => {
-  ana = await connectToFirebase("127.0.0.1", "ana");
-  ben = await connectToFirebase("127.0.0.1", "ben");
+  ana = await connectToEmulators("127.0.0.1", "ana");
+  ben = await connectToEmulators("127.0.0.1", "ben");
 });
 
 function names(room: Room | undefined) {
