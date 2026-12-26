@@ -17,13 +17,14 @@ export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, 
     Object.fromEntries(Object.entries(byPlayer).map(([id, value]) => [rename(id), value]));
 
   const { room } = saved;
-  const { record, undo } = saved as Game;
+  const { record, undo, recap } = saved as Game;
   const inGame = "turn" in room && {
     turn: { ...room.turn, clueGiver: rename(room.turn.clueGiver) },
     lastTurn: room.lastTurn ? { ...room.lastTurn, clueGiver: rename(room.lastTurn.clueGiver) } : null,
   };
   const moved = {
     ...saved,
+    ...(recap && { recap: { ...recap, playerId: rename(recap.playerId) } }),
     room: { ...room, players: renameKeys(room.players), ...inGame },
     seatKeys: renameKeys(saved.seatKeys!),
     ...(saved.myCards && { myCards: renameKeys(saved.myCards) }),

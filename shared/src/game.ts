@@ -3,6 +3,7 @@ import type { GameRecord } from "./history";
 import { removeFromLobby } from "./removePlayer";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
+import type { PrivateRecap, RecapCard } from "./recap";
 import { pickStarter, splitTeams } from "./teams";
 import type { Undo } from "./undo";
 
@@ -49,9 +50,10 @@ export interface GameRoom {
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
   turn: Turn;
-  lastTurn: { clueGiver: PlayerId; points: number } | null;
+  /** `cards` has every card that scored, even if the point was taken back. Gone once the next turn starts. */
+  lastTurn: { clueGiver: PlayerId; points: number; cards?: (RecapCard & { scored: boolean })[] | null } | null;
   scores: Record<Team, number>[]; // one entry per round
-  lastRoundCards?: TeamCards; // titles, set when a round ends
+  lastRoundCards?: TeamCards | null; // titles, set when a round ends
 }
 
 /** The whole game, split by who can read it. Only our function sees all of it. */
@@ -62,8 +64,12 @@ export interface Game {
     cards: Record<string, Card>;
     order: string[]; // cards still to play this round, without the current one
     guessed?: TeamCards; // card IDs, this round only
+    skipped?: string[] | null; // card IDs, this turn only
+    /** The round that just ended, in case a correction reopens it. */
+    finished?: { guessed: TeamCards; roundStarter: Team } | null;
   };
   undo?: Undo | null;
+  recap?: PrivateRecap | null;
   record?: GameRecord; // copied to the history, only our function can read
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];

@@ -1,4 +1,4 @@
-import type { GameRoom, PlayerId, Card } from "@misnomers/shared";
+import type { Card, GameRoom, PlayerId, RecapCard } from "@misnomers/shared";
 
 /**
  * What the turn screens need from the backend, like a repository interface.
@@ -18,11 +18,16 @@ export interface GameService {
   /** Like watchGame, but only the clue giver may call it, and only during their turn. */
   watchCurrentCard(onChange: (card: Card | null) => void): () => void;
 
+  /** The cards that didn't score in this player's last turn. Nobody else may see them. */
+  watchMissedCards(onChange: (cards: RecapCard[]) => void): () => void;
+
   startTurn(): Promise<void>;
   gotIt(step: number): Promise<void>;
   skipCard(step: number): Promise<void>;
   /** Takes back the last Got it or Skip, even if it ended the round. */
   undoTap(step: number): Promise<void>;
+  /** Switches a card from this player's last turn between Got it and Not scored, until the next turn starts. */
+  setScored(cardId: string, scored: boolean): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
   /** New random teams, until the first turn starts. */

@@ -5,6 +5,7 @@ import {
   gotIt,
   nameTeam,
   editTeamName,
+  setScored,
   shuffleTeams,
   type PlayerId,
   removePlayer,
@@ -46,11 +47,14 @@ export function createFakeGame(game: Game): FakeGame {
       watchGame: (onChange) => watch(() => onChange(game.room)),
       watchCurrentCard: (onChange) =>
         watch(() => onChange(playerId === game.room.turn.clueGiver ? game.currentCard : null)),
+      watchMissedCards: (onChange) =>
+        watch(() => onChange(playerId === game.recap?.playerId ? (game.recap.cards ?? []) : [])),
 
       startTurn: () => save(startTurn(game, playerId, Date.now())),
       gotIt: (step) => save(gotIt(game, playerId, step, Date.now(), Math.random)),
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       undoTap: (step) => save(undoTap(game, playerId, step, Date.now())),
+      setScored: (cardId, scored) => save(setScored(game, playerId, cardId, scored, Math.random)),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       shuffleTeams: () => save(shuffleTeams(game, playerId, Math.random)),
       editTeamName: (editing) => save(editTeamName(game, playerId, editing, Date.now())),

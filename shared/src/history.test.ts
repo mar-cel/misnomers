@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Game } from "./game";
 import { type NewEvent, recordEvent, startRecord, toHistory } from "./history";
 import { playAgain } from "./playAgain";
+import { setScored } from "./recap";
 import { removePlayer } from "./removePlayer";
 import { takeSeatBack } from "./seat";
 import { lobby, newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
@@ -22,6 +23,10 @@ const got = (game: Game, at: number) =>
   apply(game, { type: "got_it" }, at, (g) => unwrap(gotIt(g, g.room.turn.clueGiver, g.room.turn.step, at, noShuffle)));
 const skip = (game: Game, at: number) =>
   apply(game, { type: "skip" }, at, (g) => unwrap(skipCard(g, g.room.turn.clueGiver, g.room.turn.step, at)));
+
+const correct = (game: Game, card: string, scored: boolean, at: number) =>
+  apply(game, { type: scored ? "score_card" : "unscore_card", card }, at, (g) =>
+    unwrap(setScored(g, g.room.lastTurn!.clueGiver, card, scored, noShuffle)));
 
 it("saves who gave the clues for each tap, and when, without names or titles", () => {
   let game = start(recorded(3), 2000);
@@ -54,14 +59,26 @@ it("keeps the tap that was undone, and gives the undo to the round it reopened",
   ]);
 });
 
+it("gives corrections to the turn that ended, also when they reopen or end a round", () => {
+  let game = got(start(recorded(1), 2000), 3000);
+  game = correct(game, "c1", false, 4000);
+  game = correct(game, "c1", true, 5000);
+  expect(game.room.round).toBe(2);
+  expect(toHistory(game)!.events.slice(2)).toEqual([
+    { at: 4000, type: "unscore_card", round: 1, clueGiver: "p3", card: "c1" },
+    { at: 5000, type: "score_card", round: 1, clueGiver: "p3", card: "c1" },
+  ]);
+});
+
 it("marks when a game finished, and links the next one after Play again", () => {
   const settings = { ...newGame().room.settings, rounds: ["charades" as const] };
   const game = got(start(recorded(1, { settings }), 2000), 3000);
   expect(toHistory(game)).toMatchObject({ finishedAt: 3000 });
 
-  // A correction after the results doesn't move the end.
-  const corrected = recordEvent(game, game, { type: "unscore_card", card: "c1" }, 9000);
-  expect(toHistory(corrected)).toMatchObject({ finishedAt: 3000 });
+  // Taking the last point back reopens the game, and counting it again ends it.
+  const reopened = correct(game, "c1", false, 9000);
+  expect(toHistory(reopened)!.finishedAt).toBeUndefined();
+  expect(toHistory(correct(reopened, "c1", true, 9500))).toMatchObject({ finishedAt: 9500 });
 
   const result = playAgain(game, "p1");
   if (!result.ok) throw new Error(result.error);

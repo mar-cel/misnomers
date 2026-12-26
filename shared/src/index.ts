@@ -6,6 +6,7 @@ export * from "./turn";
 export * from "./cards";
 export * from "./duplicates";
 export * from "./playAgain";
+export * from "./recap";
 export * from "./removePlayer";
 export * from "./seat";
 export * from "./teamName";
