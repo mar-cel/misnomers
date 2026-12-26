@@ -28,6 +28,8 @@
   --team-b: #6fdcb5;
   --on-team-b: #1b2549;
   --team-b-soft: #dbf6ec;
+  --slime: #a5dc4a;
+  --slime-back: #cdee92;
   /* The same in both looks: some scanners can't read a light code on a dark background. */
   --qr: #6fdcb5;
   --on-qr: #1b2549;
@@ -60,6 +62,8 @@
   --team-b: #6fdcb5;
   --on-team-b: #131a3a;
   --team-b-soft: #14493c;
+  --slime: #3f6b1c;
+  --slime-back: #2c4c18;
 }
 
 /* Everything inside can use --team without knowing which team it is. */

@@ -4,6 +4,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { TeamIcon, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { scrollToMiddle } from "./motion";
+import { Confetti, Slime } from "./ResultEffects";
 import { ROUND_TEXT } from "./roundText";
 import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
@@ -23,7 +24,9 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
   const voting = isVoting(room);
   const teams = [team, otherTeam(team)]; // yours first, as in the cards
   return (
-    <main>
+    <main className="results">
+      {!voting && leader(room) === team && <Confetti />}
+      {!voting && leader(room) === otherTeam(team) && <Slime />}
       <TopBar title="Game over" help="results" />
       <h1 className="outcome">{outcome(leader(room), team, voting)}</h1>
       <h2 className="section-title">Standings</h2>
