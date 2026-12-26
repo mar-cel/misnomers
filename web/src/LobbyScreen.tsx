@@ -28,7 +28,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
 
   return (
     <main>
-      <RoomTop code={room.code} settings={room.settings} help="lobby" onOpenSettings={onOpenSettings} />
+      <RoomTop code={room.code} settings={room.settings} onOpenSettings={onOpenSettings} />
       <h2 className="section-title">Players <span>{players.length}</span></h2>
       <ul className="list">
         {players.map(({ id, name, isYou, doneWriting }) => (
@@ -74,7 +74,9 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
         />
       )}
       <div className="sticky">
-        <StartGame service={service} room={room} writing={writing} />
+        {room.players[service.playerId]?.doneWriting
+          ? <StartGame service={service} room={room} writing={writing} />
+          : <button type="button" className="primary" onClick={onEditCards}>Write my cards</button>}
       </div>
     </main>
   );
@@ -95,7 +97,7 @@ function StartGame({ service, room, writing }: StartGameProps) {
   if (writing.length > 0) {
     const waiting = <strong>Waiting for {writing.length === 1 ? writing[0]!.name : people(writing.length)}.</strong>;
     const enoughDone = playerCount - writing.length >= MIN_PLAYERS;
-    if (!enoughDone || !room.players[service.playerId]?.doneWriting) return <div className="waiting">{waiting}</div>;
+    if (!enoughDone) return <div className="waiting">{waiting}</div>;
     // The key closes the pop-up when someone finishes or joins, because it names the people left out.
     return (
       <div className="waiting">

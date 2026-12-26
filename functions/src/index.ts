@@ -24,6 +24,9 @@ import {
   startRecord,
   startTurn as beginTurn,
   submitCards as saveCards,
+  saveCard as saveOneCard,
+  type SaveCardResult,
+  addDescription,
   isAnimal,
   nameTeam as saveTeamName,
   cancelVeto as dropVeto,
@@ -124,7 +127,42 @@ export const takeSeatBack = onCall(async (request): Promise<void> => {
   });
 });
 
-/** Saves the caller's cards and marks them done, together or not at all. */
+/** Adds or changes one of the caller's cards. */
+export const saveCard = onCall({ secrets: [AI_KEY] }, async (request): Promise<SaveCardResult> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const { card, oldTitle } = request.data;
+  if (!isCardList([card])) throw new HttpsError("invalid-argument", "Expected a card.");
+  // Firebase sends a missing field as null.
+  if (oldTitle != null && typeof oldTitle !== "string") throw new HttpsError("invalid-argument", "Expected a title.");
+  const save = (saved: Lobby) =>
+    saveOneCard({ ...saved, room: withPlayers(saved.room) }, playerId, card, oldTitle ?? undefined);
+
+  // Before the transaction, because that can run more than once and AI is slow.
+  const before: Lobby | null = (await gameRef(code).get()).val();
+  if (before && save(before).ok && (await isNearDuplicate(code, before, playerId, card))) {
+    return { ok: false, error: "duplicate" };
+  }
+
+  let result: ReturnType<typeof saveOneCard> | undefined;
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    result = save(saved);
+    return result.ok ? active(result.lobby) : undefined;
+  });
+  if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  // The lobby holds everyone's cards, so never send it back.
+  return result.ok ? { ok: true } : result;
+});
+
+/** Whether AI says someone else already wrote this card in other words. Saved cards have been checked already. */
+async function isNearDuplicate(code: string, { room, myCards = {} }: Lobby, playerId: PlayerId, card: Card): Promise<boolean> {
+  const { [playerId]: mine = [], ...others } = myCards;
+  if (!withPlayers(room).settings.duplicateCheck || mine.some((old) => isSameTitle(old.title, card.title))) return false;
+  return (await findNearDuplicates(code, [card], Object.values(others).flat())).length > 0;
+}
+
+/** Saves all of the caller's cards and marks them done, together or not at all. For debug mode. */
 export const submitCards = onCall({ secrets: [AI_KEY] }, async (request): Promise<{ ok: true } | CardsRejected> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
@@ -162,7 +200,7 @@ async function askAboutDuplicates(code: string, playerId: PlayerId, cards: Card[
   return found.map((i) => places[i]!);
 }
 
-/** Writes a description for a card, or returns null if AI has none. */
+/** Writes a description for a card and saves it on that card, or returns null if AI has none. */
 export const suggestDescription = onCall({ secrets: [AI_KEY] }, async (request): Promise<string | null> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
@@ -173,7 +211,14 @@ export const suggestDescription = onCall({ secrets: [AI_KEY] }, async (request):
   // Only for people writing cards, so nobody else can spend the budget.
   const room: Room | null = (await roomRef(code).get()).val();
   if (room?.screen !== "lobby" || !room.players?.[playerId]) return null;
-  return (await describeCard(code, title.trim())) ?? null;
+  const description = await describeCard(code, title.trim());
+  if (!description) return null;
+  // Saved here, so the card gets it even if the phone has moved on.
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    return addDescription(saved, playerId, title.trim(), description) ?? undefined;
+  });
+  return description;
 });
 
 /** Deletes some of the caller's own cards, before the game starts. */
