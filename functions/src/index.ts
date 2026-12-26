@@ -1,9 +1,19 @@
 import {
   createRoom as newRoom,
+  endTurn as reportTimeUp,
+  type Game,
+  type GameError,
+  type GameResult,
+  gotIt as scoreCard,
   joinRoom as addPlayer,
   type JoinResult,
   type Lobby,
+  type PlayerId,
   type Room,
+  skipCard as passCard,
+  skipPlayer as passOver,
+  startFromLobby,
+  startTurn as beginTurn,
   submitCards as saveCards,
   type Card,
   type CardsError,
@@ -72,6 +82,68 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: 
   // The lobby holds everyone's cards, so never send it back.
   return result.ok ? { ok: true } : result;
 });
+
+/** Turns the lobby into a game. The new game replaces everyone's saved cards. */
+export const startGame = onCall((request) =>
+  play(request, (saved, playerId) => startFromLobby(saved as Lobby, playerId, Math.random)),
+);
+
+export const startTurn = onCall((request) =>
+  play(request, (saved, playerId, now) => beginTurn(saved as Game, playerId, now)),
+);
+
+export const gotIt = onCall((request) => {
+  const step = requireStep(request);
+  return play(request, (saved, playerId, now) =>
+    scoreCard(saved as Game, playerId, step, now, Math.random),
+  );
+});
+
+export const skipCard = onCall((request) => {
+  const step = requireStep(request);
+  return play(request, (saved, playerId, now) => passCard(saved as Game, playerId, step, now));
+});
+
+export const endTurn = onCall((request) =>
+  play(request, (saved, playerId, now) => reportTimeUp(saved as Game, playerId, now)),
+);
+
+export const skipPlayer = onCall((request) => {
+  const { missingId } = request.data ?? {};
+  if (typeof missingId !== "string") throw new HttpsError("invalid-argument", "Expected a player.");
+  return play(request, (saved, playerId) => passOver(saved as Game, playerId, missingId));
+});
+
+type TapResult = { ok: true } | { ok: false; error: GameError };
+
+/**
+ * Loads the game, applies one rule and saves the result, all as one transaction.
+ * Every rule checks the screen first, so a lobby or a game is safe to pass to any of them.
+ */
+async function play(
+  request: CallableRequest,
+  rule: (saved: Lobby | Game, playerId: PlayerId, now: number) => GameResult,
+): Promise<TapResult> {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const now = Date.now(); // When the tap arrived, so a slow save can't make it late.
+
+  let result: GameResult | undefined;
+  await gameRef(code).transaction((saved: Lobby | Game | null) => {
+    if (saved === null) return null;
+    result = rule({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, now);
+    return result.ok ? result.game : undefined;
+  });
+  if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  // The game holds the deck, so never send it back.
+  return result.ok ? { ok: true } : result;
+}
+
+function requireStep(request: CallableRequest): number {
+  const step: unknown = request.data?.step;
+  if (typeof step !== "number") throw new HttpsError("invalid-argument", "Expected a step.");
+  return step;
+}
 
 function isCardList(value: unknown): value is Card[] {
   return (

@@ -2,7 +2,7 @@
 
 A party game for friends in the same room, played on everyone's own phone. Players write the cards themselves, so every game is full of inside jokes. It's based on the classic party game Fishbowl, also called Salad Bowl.
 
-**Status:** planning is done and the first version is in progress. It isn't playable yet.
+**Status:** a full game works locally, on the Firebase emulators. It isn't online yet.
 
 ## How it plays
 

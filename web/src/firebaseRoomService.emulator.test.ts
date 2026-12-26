@@ -46,8 +46,8 @@ it("gives a name to only one of two players who send it at once", async () => {
 
 it("knows which rooms exist", async () => {
   const code = await ana.createRoom();
-  expect(await ben.roomExists(code)).toBe(true);
-  expect(await ben.roomExists("ZZZZ")).toBe(false);
+  expect((await ben.findRoom(code))?.code).toBe(code);
+  expect(await ben.findRoom("ZZZZ")).toBeNull();
   await expect(ben.joinRoom("ZZZZ", "Ben")).rejects.toThrow("No room ZZZZ");
 });
 

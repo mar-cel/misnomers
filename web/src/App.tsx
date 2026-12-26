@@ -1,32 +1,56 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NameScreen } from "./NameScreen";
+import { OpenLinkScreen } from "./OpenLinkScreen";
 import { RoomScreen } from "./RoomScreen";
 import type { RoomService } from "./roomService";
 import { StartScreen } from "./StartScreen";
 
 type Step =
   | { screen: "start" }
+  | { screen: "link"; code: string }
   | { screen: "name"; code: string }
   | { screen: "room"; code: string };
 
 export function App({ service }: { service: RoomService }) {
-  const [step, setStep] = useState<Step>({ screen: "start" });
+  const [step, setStep] = useState<Step>(firstStep);
+
+  // Keeps the code in the address (…/#FROG), like SavedStateHandle: it survives a refresh.
+  const code = step.screen === "start" ? undefined : step.code;
+  useEffect(() => {
+    history.replaceState(null, "", code ? `#${code}` : location.pathname);
+  }, [code]);
+
+  const openRoom = (code: string, joined: boolean) =>
+    setStep({ screen: joined ? "room" : "name", code });
+  const goToStart = () => setStep({ screen: "start" });
 
   switch (step.screen) {
     case "start":
+      return <StartScreen service={service} onRoomFound={openRoom} />;
+    case "link":
       return (
-        <StartScreen service={service} onRoomFound={(code) => setStep({ screen: "name", code })} />
+        <OpenLinkScreen
+          service={service}
+          code={step.code}
+          onRoomFound={openRoom}
+          onBack={goToStart}
+        />
       );
     case "name":
       return (
         <NameScreen
           service={service}
           code={step.code}
-          onBack={() => setStep({ screen: "start" })}
-          onJoined={() => setStep({ screen: "room", code: step.code })}
+          onBack={goToStart}
+          onJoined={() => openRoom(step.code, true)}
         />
       );
     case "room":
       return <RoomScreen service={service} code={step.code} />;
   }
+}
+
+function firstStep(): Step {
+  const code = location.hash.slice(1).toUpperCase();
+  return /^[A-Z]{4}$/.test(code) ? { screen: "link", code } : { screen: "start" };
 }

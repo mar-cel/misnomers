@@ -93,3 +93,18 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
   border-radius: 12px;
 }
 .cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.buttons { display: flex; gap: 12px; }
+.buttons button { flex: 1; }
+
+dialog {
+  width: min(326px, calc(100% - 48px));
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: #222;
+}
+dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
+dialog p { color: #222; }
