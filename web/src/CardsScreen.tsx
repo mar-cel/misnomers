@@ -8,6 +8,7 @@ import {
   type GameSettings,
 } from "@misnomers/shared";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { HelpButton } from "./HelpButton";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
@@ -46,6 +47,8 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const [titleError, setTitleError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [takenTitles, setTakenTitles] = useState<string[]>([]); // someone else wrote these first
+  const [submitted, setSubmitted] = useState(savedCards); // what our function has
+  const [deleting, setDeleting] = useState<number>(); // which card the pop-up asks about
   const [busy, setBusy] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
@@ -54,7 +57,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   useEffect(() => saveDraft(code, { cards, title, description, editing }), [code, cards, title, description, editing]);
 
   const missing = cardCount - cards.length;
-  const needsMore = savedCards.length > 0 && savedCards.length < cardCount;
+  const needsMore = !draft && savedCards.length > 0 && savedCards.length < cardCount;
   const countChanged = cardCount !== firstCount || needsMore;
   const isFormOpen = missing > 0 || editing !== undefined;
 
@@ -88,11 +91,25 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     titleInput.current?.focus();
   }
 
+  async function deleteCard(index: number) {
+    const left = cards.filter((_, i) => i !== index);
+    // Compared with what's left, because a card may have been edited since it was submitted.
+    const gone = submitted.filter((old) => !left.some((entry) => isSameTitle(entry.title, old.title)));
+    if (gone.length > 0) await service.deleteCards(code, gone.map((entry) => entry.title));
+
+    setSubmitted(submitted.filter((old) => !gone.includes(old)));
+    setCards(left);
+    setSubmitError(undefined);
+    setDeleting(undefined);
+    if (editing === index) openForm(undefined, { title: "" });
+    else if (editing !== undefined && editing > index) setEditing(editing - 1);
+  }
+
   async function submit() {
     setBusy(true);
     setSubmitError(undefined);
     try {
-      const result = await service.submitCards(code, cards.slice(0, cardCount));
+      const result = await service.submitCards(code, cards);
       // Stays busy, because the room update replaces this screen.
       if (result.ok) {
         clearDraft(code);
@@ -112,11 +129,41 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     setBusy(false);
   }
 
+  const cardRow = (entry: Card, i: number) => (
+    <li key={i}>
+      <span>
+        {i + 1}. <strong>{entry.title}</strong>
+        {isTaken(entry) && <span className="error">{TAKEN}</span>}
+      </span>
+      <button
+        type="button"
+        className="small"
+        aria-label={`Edit ${entry.title}`}
+        disabled={busy}
+        onClick={() => {
+          openForm(i, entry);
+          titleInput.current?.focus();
+        }}
+      >
+        Edit
+      </button>
+      <button
+        type="button"
+        className="delete"
+        aria-label={`Delete ${entry.title}`}
+        disabled={busy}
+        onClick={() => setDeleting(i)}
+      >
+        ×
+      </button>
+    </li>
+  );
+
   return (
     <main>
       <div className="row">
         <h1>Your cards</h1>
-        <span className="count">{cards.length} of {cardCount}</span>
+        <span className="count">{Math.min(cards.length, cardCount)} of {cardCount}</span>
         <HelpButton screen="cards" />
       </div>
       <p>Room <strong>{code}</strong>. Only you can see these until the game starts.</p>
@@ -132,29 +179,13 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         <p role="status" className="notice">Everyone now writes <strong>{cardCount} cards</strong>. Yours are still here.</p>
       )}
 
-      {cards.length > 0 && (
-        <ol className="cards">
-          {cards.map((entry, i) => (
-            <li key={i}>
-              <span>
-                {i + 1}. <strong>{entry.title}</strong>
-                {isTaken(entry) && <span className="error">{TAKEN}</span>}
-              </span>
-              <button
-                type="button"
-                className="small"
-                aria-label={`Edit ${entry.title}`}
-                disabled={busy}
-                onClick={() => {
-                  openForm(i, entry);
-                  titleInput.current?.focus();
-                }}
-              >
-                Edit
-              </button>
-            </li>
-          ))}
-        </ol>
+      {cards.length > 0 && <ol className="cards">{cards.slice(0, cardCount).map(cardRow)}</ol>}
+      {missing < 0 && (
+        <section className="extra">
+          <h2>Extra cards ({-missing})</h2>
+          <p>Not in the game. If you delete a card above, the next extra one takes its place.</p>
+          <ol className="cards">{cards.slice(cardCount).map((entry, i) => cardRow(entry, cardCount + i))}</ol>
+        </section>
       )}
 
       {isFormOpen && (
@@ -190,9 +221,18 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
         {submitError && <p role="alert" className="error">{submitError}</p>}
         <button type="button" className="primary" disabled={busy || isFormOpen} onClick={submit}>Submit</button>
         {missing > 0 && <p>Add {missing} more {missing === 1 ? "card" : "cards"} to submit.</p>}
-        {missing < 0 && <p>Only your first {cardCount} will be used.</p>}
         {missing <= 0 && editing !== undefined && <p>Save this card to submit.</p>}
       </div>
+      {deleting !== undefined && cards[deleting] && (
+        <ConfirmDialog
+          title={`Delete ${cards[deleting].title}?`}
+          text={missing < 0 ? "You still have enough cards." : "You'll need to write another one before the game can start."}
+          cancelLabel="Cancel"
+          confirmLabel="Delete"
+          onConfirm={() => deleteCard(deleting)}
+          onClose={() => setDeleting(undefined)}
+        />
+      )}
     </main>
   );
 }

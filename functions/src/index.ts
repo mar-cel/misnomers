@@ -21,6 +21,7 @@ import {
   startFromLobby,
   startTurn as beginTurn,
   submitCards as saveCards,
+  deleteCards as dropCards,
   takeSeatBack as giveSeat,
   type Card,
   type CardsRejected,
@@ -110,6 +111,25 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | CardsR
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   // The lobby holds everyone's cards, so never send it back.
   return result.ok ? { ok: true } : result;
+});
+
+/** Deletes some of the caller's own cards, before the game starts. */
+export const deleteCards = onCall(async (request): Promise<void> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const titles: unknown = request.data.titles;
+  if (!Array.isArray(titles) || !titles.every((title) => typeof title === "string")) {
+    throw new HttpsError("invalid-argument", "Expected a list of titles.");
+  }
+
+  let found = false;
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    found = true;
+    const result = dropCards({ ...saved, room: withPlayers(saved.room) }, playerId, titles);
+    return result.ok ? result.lobby : undefined;
+  });
+  if (!found) throw new HttpsError("not-found", `No room ${code}.`);
 });
 
 /** Changes only the settings that were sent. */

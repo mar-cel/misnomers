@@ -109,7 +109,7 @@ select {
 }
 
 .players :is(span, strong) { min-width: 0; }
-.players button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: #555; background: none; font-size: 22px; }
+:is(.players button, .cards .delete) { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; color: #555; background: none; font-size: 22px; }
 
 .cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .cards li {
@@ -122,6 +122,10 @@ select {
 }
 .cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cards .error { display: block; }
+.cards .delete { margin-left: -8px; }
+.extra { display: flex; flex-direction: column; gap: 8px; }
+.extra li { border-color: #ddd; color: #6b6b6b; background: #f2f2f2; }
+.extra strong { font-weight: 400; }
 
 .buttons { display: flex; gap: 12px; }
 .buttons button { flex: 1; }

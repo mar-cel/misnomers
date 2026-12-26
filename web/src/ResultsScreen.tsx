@@ -43,7 +43,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
         </tfoot>
       </table>
       <RoundCards room={room} round={room.round} />
-      <div className="bottom footer">
+      <div className="bottom sticky">
         <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>
         <button type="button" onClick={onNewGame}>New game</button>
       </div>
