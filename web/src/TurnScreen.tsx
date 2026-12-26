@@ -2,6 +2,7 @@ import { canUndo, type Card, type GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { cardsLeft, ClueRule, Guessers, myTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { TapFlash } from "./TapFlash";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
@@ -68,18 +69,19 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
         <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
-        <button className="skip" disabled={disabled} onClick={skip}>Skip</button>
-        <button className="primary got-it" disabled={disabled} onClick={() => tap("gotIt")}>
-          Got it
+        <button
+          className="undo"
+          aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
+          disabled={disabled || !canUndo(room, service.playerId)}
+          onClick={() => tap("undoTap")}
+        >
+          <UndoIcon />
         </button>
+        <button className="primary got-it" aria-label="Got it" disabled={disabled} onClick={() => tap("gotIt")}>
+          <CheckIcon />
+        </button>
+        <button className="skip" aria-label="Skip" disabled={disabled} onClick={skip}><SkipIcon /></button>
       </div>
-      <button
-        className="undo"
-        disabled={disabled || !canUndo(room, service.playerId)}
-        onClick={() => tap("undoTap")}
-      >
-        Undo{room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}
-      </button>
     </main>
   );
 }

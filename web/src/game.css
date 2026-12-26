@@ -76,7 +76,7 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
 .current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
 .current-card p { font-size: 18px; overflow-wrap: anywhere; }
 /* Just above the buttons, so it never hides the card. */
-.turn .buttons { position: relative; }
+.turn .buttons { position: relative; justify-content: center; align-items: center; gap: 28px; }
 .toast {
   position: absolute;
   bottom: calc(100% + 12px);
@@ -109,14 +109,14 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
   background: var(--page);
 }
 
-.turn .buttons button { min-height: 96px; }
-.turn .buttons .got-it { flex: 2; font-size: 24px; }
+.turn .buttons button { flex: none; width: 72px; min-height: 72px; padding: 0; border-radius: 50%; }
+.turn .buttons .got-it { width: 100px; min-height: 100px; }
+.icon { display: block; width: 32px; height: 32px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.got-it .icon { width: 52px; height: 52px; }
 .turn .got-it:enabled { border-color: var(--got-it); color: var(--on-got-it); background: var(--got-it); }
-.turn .skip:enabled { border-color: var(--skip); color: var(--on-skip); background: var(--skip); }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
-button.undo { min-height: 44px; font-size: 15px; }
 button.start { min-height: 72px; font-size: 20px; }
 button.link {
   min-height: 48px;
@@ -146,7 +146,8 @@ tfoot td { font-weight: 700; }
   .turn .current-card h1 { font-size: 30px; }
   .turn .current-card p { font-size: 16px; }
   .turn .clue-rule { padding: 10px 12px; font-size: 14px; }
-  .turn .buttons button { min-height: 80px; }
+  .turn .buttons button { width: 64px; min-height: 64px; }
+  .turn .buttons .got-it { width: 84px; min-height: 84px; }
   .headline { padding: 14px 0; }
 }
 
@@ -175,8 +176,8 @@ tfoot td { font-weight: 700; }
 .tap-message:has(span) strong { font-size: 16px; }
 .tap-message span { font-size: 20px; }
 .tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
-.tap-flash.skipped { --flash: var(--skip); --on-flash: var(--on-skip); }
-.tap-flash.undone { --flash: var(--brand); --on-flash: var(--on-brand); }
+.tap-flash.skipped { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
+.tap-flash.undone { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { display: flex; flex-direction: column; gap: 8px; }

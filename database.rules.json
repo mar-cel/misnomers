@@ -1,6 +1,7 @@
 {
   "rules": {
     "games": {
+      ".indexOn": "lastActive",
       "$code": {
         "room": {
           ".read": "auth != null"

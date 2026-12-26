@@ -39,6 +39,10 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
         <br />
         You can change this until the game starts.
       </p>
+      <details>
+        <summary>How long does a game stay open?</summary>
+        <p>It closes after 12 hours without a tap. After that, its code stops working.</p>
+      </details>
       <div className="footer">
         {error && <p role="alert" className="error">{error}</p>}
         <button
