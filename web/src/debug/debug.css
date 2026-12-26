@@ -6,7 +6,7 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 6px;
-  background: #ffe9a8;
+  background: var(--notice);
 }
 .debug-bar > * { min-width: 0; min-height: 36px; font-size: 14px; }
 .debug-bar select { flex: 1; }

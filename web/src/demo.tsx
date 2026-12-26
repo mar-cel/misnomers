@@ -64,7 +64,7 @@ function Demo() {
 
 const style = document.createElement("style");
 style.textContent = `
-  .demo-bar { display: flex; gap: 6px; height: 44px; padding: 6px; background: #ffe9a8; }
+  .demo-bar { display: flex; gap: 6px; height: 44px; padding: 6px; background: var(--notice); }
   .demo-bar button { flex: 1; min-height: 32px; border-width: 1px; font-size: 13px; }
   main { min-height: calc(100dvh - 44px); }
 `;

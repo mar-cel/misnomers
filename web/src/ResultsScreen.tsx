@@ -21,25 +21,28 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
   return (
     <main>
       <TopBar title="Game over" help="results" team={team} />
-      <div className="headline results">
+      <div
+        className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
+        data-team={winner === "tie" ? undefined : winner}
+      >
         <h1>{winner === "tie" ? "It's a tie" : `Team ${winner} wins`}</h1>
         <p>{high} to {low}</p>
       </div>
       <table>
         <thead>
-          <tr><th scope="col">Round</th><th scope="col">Team A</th><th scope="col">Team B</th></tr>
+          <tr><th scope="col">Round</th><th scope="col" data-team="A">Team A</th><th scope="col" data-team="B">Team B</th></tr>
         </thead>
         <tbody>
           {room.scores.map((score, i) => (
             <tr key={i}>
               <th scope="row">{i + 1}. {ROUND_TEXT[room.settings.rounds[i]!].name}</th>
-              <td>{score.A}</td>
-              <td>{score.B}</td>
+              <td data-team="A">{score.A}</td>
+              <td data-team="B">{score.B}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr><th scope="row">Total</th><td>{totals.A}</td><td>{totals.B}</td></tr>
+          <tr><th scope="row">Total</th><td data-team="A">{totals.A}</td><td data-team="B">{totals.B}</td></tr>
         </tfoot>
       </table>
       <RoundCards room={room} round={room.round} />

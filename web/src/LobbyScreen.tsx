@@ -25,8 +25,8 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
   const done = players.filter((player) => player.doneWriting);
   const writing = players.filter((player) => !player.doneWriting);
 
-  const list = (group: typeof players) => (
-    <ul className="players">
+  const list = (group: typeof players, isDone: boolean) => (
+    <ul className={isDone ? "players done" : "players"}>
       {group.map(({ id, name, isYou }) => (
         <li key={id}>
           {isYou ? <strong>{name} (you)</strong> : <span>{name}</span>}
@@ -59,11 +59,11 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
         <h2>Done ({done.length})</h2>
         <button type="button" className="small" onClick={onEditCards}>Edit my cards</button>
       </div>
-      {list(done)}
+      {list(done, true)}
       {writing.length > 0 && (
         <>
           <h2>Still writing ({writing.length})</h2>
-          {list(writing)}
+          {list(writing, false)}
         </>
       )}
       {removing && (

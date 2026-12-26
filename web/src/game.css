@@ -1,20 +1,23 @@
 /* The screens after the lobby. Builds on styles.css. */
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .top-bar div { min-width: 0; margin-right: auto; }
-.top-bar div span { display: block; white-space: nowrap; color: #555; font-size: 14px; }
-.my-team { flex: none; padding: 6px 12px; border-radius: 16px; color: #fff; background: #333; font-size: 14px; font-weight: 600; }
+.top-bar div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
+.my-team { flex: none; padding: 6px 12px; border-radius: 16px; color: var(--on-team); background: var(--team); font-size: 14px; font-weight: 600; }
 
 .guessers { overflow-wrap: anywhere; }
 .last-turn { text-align: center; overflow-wrap: anywhere; }
-/* The people who should be shouting see it at a glance. */
-.my-turn { padding-inline: 14px; border-radius: 16px; background: #ffe9a8; }
-.my-turn p { color: #222; }
+/* Whose turn it is. Solid for that team, so the people who should be shouting see it at a glance. */
+.headline[data-team] { padding-inline: 14px; border-radius: 16px; background: var(--team-soft); }
+.headline[data-team] p { color: inherit; }
+.headline.solid { color: var(--on-team); background: var(--team); }
 
 .headline { display: flex; flex-direction: column; gap: 8px; padding: 28px 0; text-align: center; }
 .headline h1 { font-size: 36px; overflow-wrap: anywhere; }
 .headline p { font-size: 18px; }
 .turn .headline h1 { font-size: 32px; }
 .headline.results h1 { font-size: 44px; }
+.headline.tie { border-radius: 16px; color: var(--on-brand); background: var(--brand); }
+.headline.tie p { color: inherit; }
 .headline.results p { font-size: 24px; }
 
 .scores, .teams { display: flex; gap: 12px; }
@@ -22,17 +25,26 @@
   flex: 1;
   min-width: 0;
   padding: 12px;
-  border: 1.5px solid #999;
+  border: 2px solid var(--team);
   border-radius: 12px;
+  background: var(--team-soft);
 }
-.scores > div { color: #555; text-align: center; }
-.scores strong { display: block; color: #222; font-size: 32px; line-height: 1.2; }
+.scores > div { text-align: center; }
+.scores strong { display: block; font-size: 32px; line-height: 1.2; }
+.teams :is(h2, h3) {
+  margin: -12px -12px 0;
+  padding: 8px 12px;
+  border-radius: 9px 9px 0 0;
+  color: var(--on-team);
+  background: var(--team);
+}
 .teams h2 { font-size: 20px; }
 .teams ol { margin: 10px 0 0; padding-left: 22px; }
 .teams li { padding: 4px 0; overflow-wrap: anywhere; }
 .round-cards { margin-top: 8px; }
-.round-cards h3 { margin: 0; font-size: 16px; }
-.round-cards ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.round-cards h3 { font-size: 16px; }
+.round-cards :is(ul, p) { margin: 8px 0 0; color: inherit; }
+.round-cards ul { padding: 0; list-style: none; }
 
 
 .clock {
@@ -42,13 +54,16 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+/* The last seconds. The shape changes too, not only the color. */
+.clock.urgent { align-self: center; padding: 0 28px; border-radius: 24px; color: var(--on-urgent); background: var(--urgent); }
 .current-card, .next-round {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  border: 2px solid #333;
+  border: 3px solid var(--brand);
   border-radius: 16px;
+  background: var(--surface);
 }
 .current-card { flex: 1; justify-content: center; text-align: center; }
 .current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
@@ -62,13 +77,14 @@
   transform: translateX(-50%);
   padding: 10px 18px;
   border-radius: 20px;
-  color: #fff;
-  background: #333;
+  color: var(--page);
+  background: var(--text);
   white-space: nowrap;
 }
 .toast:empty { visibility: hidden; }
 .next-round h1 { font-size: 36px; }
-.next-round h1 + p { color: #222; font-size: 18px; }
+.next-round h1 { color: var(--brand); }
+.next-round h1 + p { color: var(--text); font-size: 18px; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .up-next { margin-top: auto; text-align: center; }
@@ -83,11 +99,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #fff;
+  background: var(--page);
 }
 
 .turn .buttons button { min-height: 96px; }
 .turn .buttons .got-it { flex: 2; font-size: 24px; }
+.turn .got-it:enabled { border-color: var(--got-it); color: var(--on-got-it); background: var(--got-it); }
+.turn .skip:enabled { border-color: var(--skip); color: var(--on-skip); background: var(--skip); }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
@@ -95,18 +113,20 @@ button.start { min-height: 72px; font-size: 20px; }
 button.link {
   min-height: 48px;
   border: 0;
-  color: #444;
+  color: var(--brand);
   background: none;
   font-weight: 400;
   font-size: 16px;
   text-decoration: underline;
 }
 
-table { width: 100%; border: 1.5px solid #999; border-spacing: 0; border-radius: 12px; }
+table { width: 100%; overflow: hidden; border: 1.5px solid var(--line); border-spacing: 0; border-radius: 12px; background: var(--surface); }
+thead [data-team] { color: var(--on-team); background: var(--team); }
+td[data-team] { background: var(--team-soft); }
 th, td { padding: 12px; text-align: right; }
 th:first-child { text-align: left; }
 tbody th { font-weight: 400; }
-tbody :is(th, td), tfoot :is(th, td) { border-top: 1px solid #999; }
+tbody :is(th, td), tfoot :is(th, td) { border-top: 1px solid var(--line); }
 tfoot td { font-weight: 700; }
 
 /* Short phones: keep Got it on screen without scrolling. */
