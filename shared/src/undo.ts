@@ -53,7 +53,8 @@ function takeBack(game: Game, { cardId }: Undo): Game {
   const { room, deck, currentCard } = game;
   // After a skip the card is at the bottom of the deck. After a Got it, it isn't in there.
   const order = [currentCard!.id, ...(deck.order ?? [])].filter((id) => id !== cardId);
-  const turn = { ...room.turn, step: room.turn.step + 1, cardsLeft: order.length + 1, lastTap: "undo" as const };
+  const step = room.turn.step + 1;
+  const turn = { ...room.turn, step, cardsLeft: order.length + 1, lastTap: "undo" as const, lastGuessed: null };
   const back = { ...game, undo: null, currentCard: { id: cardId, ...deck.cards[cardId]! } };
   if (room.turn.lastTap === "skip") return { ...back, deck: { ...deck, order }, room: { ...room, turn } };
 
@@ -79,11 +80,16 @@ function reopenRound(game: Game, { cardId, roundEnd }: Undo, now: number): Game 
     undo: null,
     currentCard: { id: cardId, ...game.deck.cards[cardId]! },
     deck: { cards: game.deck.cards, order: [], ...(guessed && { guessed }) },
-    room: { ...game.room, ...pickRoundEnd(saved), screen: "turn", turn: { ...saved.turn, startedAt, step, lastTap: "undo" } },
+    room: {
+      ...game.room,
+      ...pickRoundEnd(saved),
+      screen: "turn",
+      turn: { ...saved.turn, startedAt, step, lastTap: "undo", lastGuessed: null },
+    },
   };
 }
 
 /** Once the game moves on, or someone's place changes, the round can't be reopened. */
 export function withoutUndo<G extends Game>(game: G): G {
-  return { ...game, undo: null, room: { ...game.room, turn: { ...game.room.turn, lastTap: null } } };
+  return { ...game, undo: null, room: { ...game.room, turn: { ...game.room.turn, lastTap: null, lastGuessed: null } } };
 }

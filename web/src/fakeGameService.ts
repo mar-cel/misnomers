@@ -4,6 +4,7 @@ import {
   type GameResult,
   gotIt,
   nameTeam,
+  shuffleTeams,
   type PlayerId,
   removePlayer,
   skipPlayer,
@@ -50,6 +51,7 @@ export function createFakeGame(game: Game): FakeGame {
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       undoTap: (step) => save(undoTap(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
+      shuffleTeams: () => save(shuffleTeams(game, playerId, Math.random)),
       nameTeam: (name) => save(nameTeam(game, playerId, name)),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
       removePlayer: async (removedId) => {

@@ -1,6 +1,7 @@
 import type { Lobby } from "./cards";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
+import { pickStarter, splitTeams } from "./teams";
 import type { Undo } from "./undo";
 
 export const MIN_PLAYERS = 4;
@@ -25,6 +26,7 @@ export interface Turn {
   points: number;
   cardsLeft: number; // includes the card being played
   lastTap?: "got_it" | "skip" | "undo" | null; // so other phones can show it, and for undo
+  lastGuessed?: string | null; // the card's title, only right after a Got it. Skipped cards stay secret.
 }
 
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
@@ -39,7 +41,7 @@ export interface GameRoom {
   screen: "teams" | "turn" | "between_turns" | "between_rounds" | "results";
   players: Record<PlayerId, GamePlayer>;
   settings: GameSettings;
-  teamNames?: TeamNames;
+  teamNames?: TeamNames | null;
   round: number; // from 1
   roundStarter: Team;
   nextUp: Record<Team, number>; // each team's place in its batting order
@@ -114,28 +116,13 @@ export function startGame(
   settings: GameSettings,
   random: Random,
 ): GameResult {
-  const ids = shuffle(Object.keys(room.players ?? {}), random);
-
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
-  if (ids.length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
+  if (Object.keys(room.players).length < MIN_PLAYERS) return { ok: false, error: "too_few_players" };
   if (cards.length === 0) return { ok: false, error: "no_cards" };
   if (settings.rounds.length === 0) return { ok: false, error: "no_rounds" };
 
-  // After Play again people keep their team. New people even the teams out.
-  const newIds = ids.filter((id) => !room.players[id]!.team);
-  const keptA = ids.filter((id) => room.players[id]!.team === "A").length;
-  const newOnA = new Set(newIds.slice(0, Math.max(0, Math.ceil(ids.length / 2) - keptA)));
-
-  // The IDs are shuffled, so new teams and every batting order are random.
-  const players: Record<PlayerId, GamePlayer> = {};
-  const size = { A: 0, B: 0 };
-  for (const id of ids) {
-    const team = room.players[id]!.team ?? (newOnA.has(id) ? "A" : "B");
-    players[id] = { ...room.players[id]!, team, order: size[team]++ };
-  }
-
-  // The smaller team starts.
-  const starter: Team = size.A === size.B ? (random() < 0.5 ? "A" : "B") : size.A < size.B ? "A" : "B";
+  const players = splitTeams(room.players, random);
+  const starter = pickStarter(players, random);
   const deckCards = Object.fromEntries(cards.map((card, i) => [`c${i + 1}`, card]));
 
   return {
@@ -146,7 +133,6 @@ export function startGame(
         screen: "teams",
         players,
         settings,
-        ...(room.teamNames && { teamNames: room.teamNames }),
         round: 1,
         roundStarter: starter,
         nextUp: { A: 0, B: 0 },

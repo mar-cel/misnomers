@@ -31,7 +31,7 @@ it("can't be done during a turn", () => {
   expect(nameTeam(newGame(3, { screen: "turn" }), "p2", "Frogs")).toEqual({ ok: false, error: "wrong_screen" });
 });
 
-it("passes to a teammate when the picked person leaves, and keeps the name for the next game", () => {
+it("passes to a teammate when the picked person leaves, and the next game starts without names", () => {
   const start = newGame();
   start.room.players.p5 = { name: "Player 5", team: "A", order: 2 };
   expect(teamNamer(start.room, "A")).toBe("p5");
@@ -40,5 +40,5 @@ it("passes to a teammate when the picked person leaves, and keeps the name for t
   const named = unwrap(nameTeam(removed.saved as Game, "p2", "Frogs"));
 
   const again = playAgain({ ...named, room: { ...named.room, screen: "results" } }, "p1");
-  expect(again.ok && again.lobby.room.teamNames).toEqual({ A: "Frogs" });
+  expect(again.ok && "teamNames" in again.lobby.room).toBe(false);
 });

@@ -37,6 +37,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
+    "Not happy with them? Anyone can shuffle the teams until the first turn starts.",
     "The game picks one person on each team who can name it.",
     "Teams take turns, and the order stays the same all game.",
   ],
@@ -60,7 +61,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
-    "Play again keeps this group, the teams and the code, and everyone writes new cards. New people can join with the code, and they even out the teams.",
+    "Play again keeps this group and the code. Everyone writes new cards, and you get new random teams. New people can join with the code.",
     "New game takes only you back to the start, to create or join another game.",
   ],
 };

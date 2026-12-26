@@ -1,11 +1,11 @@
 import { isSameTitle } from "./duplicates";
 import { battingOrder, otherTeam, type Game, type GameResult, type GameRoom, type Team } from "./game";
-import type { PlayerId, Room } from "./room";
+import type { PlayerId } from "./room";
 
 export const MAX_TEAM_NAME_LENGTH = 20;
 
 /** What to call a team on screen. */
-export function teamName(room: Room | GameRoom, team: Team): string {
+export function teamName(room: GameRoom, team: Team): string {
   return room.teamNames?.[team] ?? `Team ${team}`;
 }
 

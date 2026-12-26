@@ -120,7 +120,7 @@ it("says it's the last card instead of skipping it", async () => {
   expect(screen.getByRole("status").textContent).toBe("");
 });
 
-it("flashes Got it or Skipped for everyone else, without the card", async () => {
+it("flashes Got it or Skipped for everyone else, and names only a guessed card", async () => {
   open("p1");
   const giver = game.phone("p3");
   const status = () => screen.getByRole("status").textContent;
@@ -129,8 +129,11 @@ it("flashes Got it or Skipped for everyone else, without the card", async () => 
   await act(() => giver.skipCard(0));
   expect(status()).toBe("Skipped");
   await act(() => giver.gotIt(1));
-  expect(status()).toBe("Got it");
-  await wait(1200);
+  expect(status()).toBe("Got itcard 2");
+  await act(() => giver.skipCard(2));
+  expect(status()).toBe("Skipped");
+  await act(() => giver.gotIt(3));
+  await wait(2000);
   expect(status()).toBe("");
 });
 
@@ -310,4 +313,13 @@ it("lets the clue giver undo a last card that ended the round", async () => {
   cleanup();
   render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
   expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+});
+
+it("shuffles the teams until the first turn starts", async () => {
+  open("p2");
+  await tap("Shuffle teams");
+  const { players } = game.current().room;
+  expect(players.p1!.team).not.toBe(players.p2!.team);
+  await act(() => game.phone(game.current().room.turn.clueGiver).startTurn());
+  expect(screen.queryByRole("button", { name: "Shuffle teams" })).toBeNull();
 });
