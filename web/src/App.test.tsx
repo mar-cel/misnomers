@@ -472,8 +472,10 @@ it("marks a card someone else already wrote, until you change it", async () => {
 });
 
 it("fills in a missing description, but never one you wrote or cleared", async () => {
+  service.hasAi = true;
   service.suggestDescription = async (_code, title) => `About ${title}`;
   await openCardsScreen();
+  expect(screen.getByPlaceholderText(/let AI write it/)).toBeTruthy();
   type("Card 1", "Van");
   type("Description (optional)", "Mine");
   tap("Create card");
@@ -493,8 +495,19 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   expect(screen.queryByText("About Mars")).toBeNull();
 });
 
+it("doesn't mention or ask AI while it's off", async () => {
+  service.hasAi = false;
+  service.suggestDescription = vi.fn(async () => "From AI");
+  await openCardsScreen();
+  expect(document.body.textContent).not.toMatch(/\bAI\b/);
+  expect(screen.queryByPlaceholderText(/\bAI\b/)).toBeNull();
+  addCards(1);
+  expect(service.suggestDescription).not.toHaveBeenCalled();
+});
+
 it("waits for descriptions on submit, and submits without them if AI fails", async () => {
   let finish = (_text: string) => {};
+  service.hasAi = true;
   service.suggestDescription = (_code, title) =>
     title === "my card 1" ? new Promise((resolve) => (finish = resolve)) : Promise.reject(new Error("offline"));
   await openCardsScreen();

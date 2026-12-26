@@ -1,4 +1,4 @@
-import { type Card, MAX_DESCRIPTION_LENGTH } from "@misnomers/shared";
+import { AI_ON, type Card, MAX_DESCRIPTION_LENGTH } from "@misnomers/shared";
 import { getDatabase, ServerValue } from "firebase-admin/database";
 import { defineSecret } from "firebase-functions/params";
 import { reserve, type Spending } from "./budget";
@@ -12,8 +12,11 @@ const OUTPUT_PRICE = 0.5;
 const MAX_OUTPUT_TOKENS = 1000; // includes any thinking
 const TIMEOUT_MS = 6000;
 
-/** Only the functions that list this can read it. */
-export const AI_KEY = defineSecret("ANTHROPIC_API_KEY");
+/** Not even named while AI is off, because a deploy fails if the secret doesn't exist. */
+const AI_KEY = AI_ON ? defineSecret("ANTHROPIC_API_KEY") : undefined;
+
+/** Only the functions that list this can read the key. */
+export const AI_SECRETS = AI_KEY ? [AI_KEY] : [];
 
 const DESCRIBE = `You help with a party game where people guess each other's cards.
 Write a short description of the card in the user's message, for a clue giver who doesn't know what it is.
@@ -110,7 +113,7 @@ async function ask<T>(code: string, instructions: string, text: string, schema: 
 /** Without a key, AI is off. The emulator tests use a fake Claude. */
 async function connect() {
   const fakeUrl = process.env.FUNCTIONS_EMULATOR === "true" ? process.env.FAKE_AI_URL : undefined;
-  const apiKey = fakeUrl ? "fake" : AI_KEY.value();
+  const apiKey = fakeUrl ? "fake" : AI_KEY?.value();
   if (!apiKey) return undefined;
 
   // Loaded here, so taps during a game don't wait for it.

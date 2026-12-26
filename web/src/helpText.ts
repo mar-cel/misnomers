@@ -1,4 +1,4 @@
-import { MIN_PLAYERS } from "@misnomers/shared";
+import { AI_ON, MIN_PLAYERS } from "@misnomers/shared";
 
 export type HelpScreen =
   | "start" | "create" | "name" | "cards" | "lobby" | "settings"
@@ -17,11 +17,11 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   name: ["Use a name your friends will recognise. Two people can't have the same one."],
   cards: [
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
-    "The description helps a clue giver who doesn't know what your card means. If you leave it blank, AI writes one when it can, and you can edit it.",
+    `The description helps a clue giver who doesn't know what your card means.${AI_ON ? " If you leave it blank, AI writes one when it can, and you can edit it." : ""}`,
     "Only you can see your cards until the game starts.",
     "Everyone's cards go into one deck, and the whole group plays with it.",
     "Tap × to delete a card, until the game starts. Extra cards aren't played.",
-    "If someone else already wrote the same card, even in other words, you'll be asked to change yours.",
+    `If someone else already wrote the same card${AI_ON ? ", even in other words" : ""}, you'll be asked to change yours.`,
     "Not enough cards, or too many? Anyone can tap the gray line to pick another number. The cards you've typed stay on your phone.",
   ],
   lobby: [

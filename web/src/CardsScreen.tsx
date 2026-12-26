@@ -107,7 +107,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     }
     suggestions.current.delete(entry.title);
     // Clearing the description of a card keeps it blank.
-    if (isRenamed && !entry.description) void describe(entry.title);
+    if (service.hasAi && isRenamed && !entry.description) void describe(entry.title);
 
     setSubmitError(undefined);
     setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
@@ -229,7 +229,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
             <label htmlFor={descriptionId}>Description (optional)</label>
             <textarea
               id={descriptionId}
-              placeholder="Description, or let AI write it"
+              placeholder={service.hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={description}
               onChange={(event) => setDescription(event.target.value)}

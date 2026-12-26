@@ -9,6 +9,8 @@ export type SubmitResult = { ok: true } | CardsRejected;
 export interface RoomService {
   /** This phone's player. */
   playerId: PlayerId;
+  /** Whether AI writes missing descriptions. */
+  hasAi: boolean;
   /** Creates an empty room with settings for about this many people, and returns its code. */
   createRoom(groupSize: number, maxTitleLength?: number): Promise<string>;
   /**

@@ -1,4 +1,4 @@
-import { type JoinResult, type GameRoom, type Room, type Card, withPlayers } from "@misnomers/shared";
+import { AI_ON, type JoinResult, type GameRoom, type Room, type Card, withPlayers } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -112,6 +112,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
 
   return {
     playerId: user.uid,
+    hasAi: AI_ON,
     createRoom: async (groupSize, maxTitleLength) => (await callCreateRoom({ groupSize, ...(maxTitleLength && { maxTitleLength }) })).data,
     findRoom: async (code) => {
       const room = await readRoom(code);
