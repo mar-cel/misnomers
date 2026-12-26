@@ -9,21 +9,26 @@ export const MIN_TEAM_SIZE = 2;
 
 export type RemoveResult = { ok: true; saved: Lobby | Game } | { ok: false; error: GameError };
 
-/** Anyone can take someone out, in the lobby or between turns. */
+/** Anyone can take someone out, in the lobby or between turns. After the game, people can only leave themselves. */
 export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId: PlayerId): RemoveResult {
   const { room } = saved;
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!room.players[removedId]) return { ok: false, error: "stale_tap" }; // Someone else was faster.
 
   if (room.screen === "lobby") return { ok: true, saved: removeFromLobby(saved as Lobby, removedId) };
-  if (room.screen === "turn" || room.screen === "results") return { ok: false, error: "wrong_screen" };
+  const isLeavingResults = room.screen === "results" && playerId === removedId;
+  if (room.screen === "turn" || (room.screen === "results" && !isLeavingResults)) return { ok: false, error: "wrong_screen" };
 
   const gameRoom = room as GameRoom;
   if (isVoting(gameRoom)) return { ok: false, error: "vote_open" };
-  if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
+  const isTeamTooSmall = !canRemove(gameRoom, removedId);
+  if (isTeamTooSmall && !isLeavingResults) return { ok: false, error: "team_too_small" };
   const seatKeys = withoutSeatKey(saved, removedId);
   // Their cards stay in the deck, because they may already be scored.
-  const removed = { ...saved, seatKeys, room: removeFromGame(gameRoom, removedId) } as Game;
+  const newRoom = removeFromGame(gameRoom, removedId);
+  // Without the last turn, no veto can reopen a game that's short of people.
+  if (isTeamTooSmall) newRoom.lastTurn = null;
+  const removed = { ...saved, seatKeys, room: newRoom } as Game;
   return { ok: true, saved: withoutUndo(removed) };
 }
 
@@ -51,13 +56,13 @@ function removeFromGame(room: GameRoom, removedId: PlayerId): GameRoom {
 
   // nextUp is a place in the order, so it moves up when someone before it leaves.
   const oldNext = room.nextUp[team];
-  const next = (place < oldNext ? oldNext - 1 : oldNext) % order.length;
+  const next = (place < oldNext ? oldNext - 1 : oldNext) % Math.max(1, order.length);
   const wasUp = room.turn.clueGiver === removedId;
   return {
     ...room,
     players,
     nextUp: { ...room.nextUp, [team]: next },
-    turn: wasUp ? { ...room.turn, clueGiver: order[next]! } : room.turn,
+    turn: wasUp ? { ...room.turn, clueGiver: order[next] ?? removedId } : room.turn,
     lastTurn: room.lastTurn?.clueGiver === removedId ? null : (room.lastTurn ?? null),
   };
 }

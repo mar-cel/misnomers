@@ -343,7 +343,7 @@ it("shows a QR code for the room", async () => {
   expect(screen.queryByText("Scan to join FROG")).toBeNull();
 });
 
-it("leaves a finished game for good with New game", async () => {
+it("leaves the room after a finished game, once you confirm", async () => {
   open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
   const finished = { ...newGame().room, screen: "results" as const };
   service.openGame = () => ({
@@ -357,7 +357,11 @@ it("leaves a finished game for good with New game", async () => {
   tap("Start game");
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: /^Start/ }).at(-1)!));
 
-  await act(async () => tap("New game"));
+  const removePlayer = vi.spyOn(service, "removePlayer").mockResolvedValueOnce();
+  tap("Leave room");
+  expect(removePlayer).not.toHaveBeenCalled();
+  await act(async () => tap("Leave"));
+  expect(removePlayer).toHaveBeenCalledWith("FROG", "me");
   expect(screen.getByLabelText("Game code")).toBeTruthy();
   expect(location.hash).toBe("");
   refresh();

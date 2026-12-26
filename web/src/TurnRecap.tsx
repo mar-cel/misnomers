@@ -1,7 +1,8 @@
 import { canCancelVeto, type GameRoom, isVoting, type PlayedCard, type RecapCard, teamName, vetoTimerStart, type Vote } from "@misnomers/shared";
 import { useEffect, useState } from "react";
+import { TeamIcon } from "./GameParts";
 import type { GameService } from "./gameService";
-import { CheckIcon, CrossIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
+import { CheckIcon, CrossIcon, SkipIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
@@ -73,6 +74,7 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
     <ul aria-label={title}>
       {items.map((card) => (
         <li key={card.id} className={card.vote === "veto" ? "voted-out" : undefined}>
+          {title === "Scored" ? <CheckIcon /> : <SkipIcon />}
           <span>{card.vote === "veto" && !card.skipped ? <s>{card.title}</s> : card.title}</span>
           {actions(card, ask)}
         </li>
@@ -83,23 +85,19 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
   // Without a card to vote on, there's nothing to wait for.
   const showsTimer = voting || (canAsk && (hidden.length > 0 || scored.some((card) => !card.vote)));
   return (
-    <section className="recap">
-      <div className="recap-row">
-        <p className="last-turn">{giver.name} got {lastTurn.points} for {teamName(room, giver.team)}</p>
-        {showsTimer && <span>Vote <strong role="timer">0:{String(secondsLeft).padStart(2, "0")}</strong></span>}
-      </div>
-      {scored.length > 0 && <><h2>Scored</h2>{list("Scored", scored, "veto")}</>}
-      {skipped.length > 0 && (
-        <>
-          <div className="recap-row">
-            <h2>Skipped</h2>
-            {hidden.length > 0 && <small>Hidden from others until you tap one</small>}
-          </div>
-          {list("Skipped", skipped, "keep")}
-        </>
-      )}
-      {error && <p role="alert" className="error">{error}</p>}
-    </section>
+    <>
+      <h2 className="section-title">Last turn</h2>
+      <section className="recap">
+        <h2>
+          <TeamIcon room={room} team={giver.team} label={teamName(room, giver.team)} />
+          <span>{lastTurn.clueGiver === service.playerId ? "You" : giver.name} <strong>+{lastTurn.points}</strong></span>
+          {showsTimer && <small>Vote <strong role="timer">0:{String(secondsLeft).padStart(2, "0")}</strong></small>}
+        </h2>
+        {scored.length > 0 && list("Scored", scored, "veto")}
+        {skipped.length > 0 && list("Skipped", skipped, "keep")}
+        {error && <p role="alert" className="error">{error}</p>}
+      </section>
+    </>
   );
 }
 

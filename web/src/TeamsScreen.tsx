@@ -18,7 +18,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
       <TopBar title="Teams" help="teams" extra={shuffle} />
       <TeamCards service={service} room={room} />
       {error && <p role="alert" className="error">{error}</p>}
-      <StartOrWait service={service} room={room} startLabel="Start my turn" showWaiting />
+      <StartOrWait service={service} room={room} startLabel="Start my turn" />
     </main>
   );
 }

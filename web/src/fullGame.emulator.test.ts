@@ -304,6 +304,20 @@ it("removes a player from the lobby, who can come back on another phone with the
   expect(Object.keys((await readRoom()).players)).toHaveLength(4);
 });
 
+it("lets someone leave after the game, so Play again doesn't wait for them", async () => {
+  await phones[0]!.startGame(code);
+  await writeAsAdmin(`games/${code}/room/screen`, "results"); // Playing to the end is slow.
+  const leaver = phones[3]!;
+  await phones[0]!.openGame(code).removePlayer(leaver.playerId); // Only they can do this now.
+  expect(Object.keys((await readRoom()).players)).toHaveLength(4);
+  await leaver.removePlayer(code, leaver.playerId);
+  expect(Object.keys((await readRoom()).players)).toHaveLength(3);
+
+  await phones[0]!.openGame(code).playAgain();
+  expect(Object.keys((await phones[0]!.findRoom(code))!.players)).toHaveLength(3);
+  expect((await leaver.joinRoom(code, NAMES[3]!)).ok).toBe(true);
+});
+
 it("starts without someone who never submits", async () => {
   const slow = await connectToEmulators("127.0.0.1", `slow-${code}`);
   await slow.joinRoom(code, "Slow");

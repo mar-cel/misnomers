@@ -1,4 +1,4 @@
-import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team, teamName } from "@misnomers/shared";
+import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team } from "@misnomers/shared";
 import type { ReactNode, SVGProps } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
@@ -27,17 +27,6 @@ export function TopBar({ title, detail, help, extra, room }: TopBarProps) {
       {extra}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
-  );
-}
-
-/** This phone's own team, for the top bar. */
-export function MyTeam({ room, playerId }: { room: GameRoom; playerId: PlayerId }) {
-  const { team } = room.players[playerId]!;
-  return (
-    <span className="my-team" data-team={team}>
-      <TeamIcon room={room} team={team} label="Your team" />
-      <span>{teamName(room, team)}</span>
-    </span>
   );
 }
 
@@ -74,31 +63,8 @@ export function Teammates({ room, playerId, team }: { room: GameRoom; playerId: 
   const { clueGiver } = room.turn;
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
-    .map((id) => (id === playerId ? "you" : room.players[id]!.name));
+    .map((id) => (id === playerId ? "You" : room.players[id]!.name));
   return <p className="teammates"><PeopleIcon role="img" aria-label="Teammates" /><span>{names.join(", ")}</span></p>;
-}
-
-/** Which cards each team guessed in the round that just ended. */
-export function RoundCards({ room, round }: { room: GameRoom; round: number }) {
-  const cards = room.lastRoundCards;
-  if (!cards) return null; // The game started before we kept these.
-  return (
-    <section>
-      <h2>Cards guessed in round {round}</h2>
-      <div className="teams round-cards">
-        {(["A", "B"] as const).map((team) => (
-          <section key={team} data-team={team} aria-label={`${teamName(room, team)}'s cards`}>
-            <h3>{teamName(room, team)}</h3>
-            {cards[team]?.length ? (
-              <ul>{cards[team].map((title, i) => <li key={i}>{title}</li>)}</ul>
-            ) : (
-              <p>None</p>
-            )}
-          </section>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 export function ClueRule({ room }: { room: GameRoom }) {
