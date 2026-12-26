@@ -1,5 +1,6 @@
 import type { Lobby } from "./cards";
 import type { Game, Team } from "./game";
+import { lastTurnRound } from "./recap";
 import type { PlayerId } from "./room";
 import type { GameSettings } from "./settings";
 
@@ -75,14 +76,16 @@ export function recordEvent(before: Game, after: Game, event: NewEvent, now: num
 
   // An undo can bring back a round and clue giver that were already over.
   const { room, currentCard } = event.type === "undo" ? after : before;
+  // A correction belongs to the turn that just ended, not to the player up next.
+  const isCorrection = event.type === "score_card" || event.type === "unscore_card";
   const card = event.card ?? currentCard?.id;
   // Saving undefined would fail the tap itself.
   const numberOf = (id: PlayerId) => record.numbers[id] ?? "unknown";
   const added: GameEvent = {
     at: now,
     type: event.type,
-    round: room.round,
-    clueGiver: numberOf(room.turn.clueGiver),
+    round: isCorrection ? lastTurnRound(room) : room.round,
+    clueGiver: numberOf(isCorrection ? room.lastTurn!.clueGiver : room.turn.clueGiver),
     ...(card && { card }),
     ...(event.player && { player: numberOf(event.player) }),
   };
@@ -101,11 +104,11 @@ export function toHistory(game: Game): GameHistory | null {
   const { record, room, deck } = game;
   if (!record) return null;
   const { numbers: _ids, events = [], ...rest } = record;
-  // A game always ends with a Got it. Corrections can come after it.
-  const lastGotIt = events.filter(({ type }) => type === "got_it").at(-1);
+  // The last card to score ends the game, with a Got it or a correction.
+  const lastScored = events.filter(({ type }) => type === "got_it" || type === "score_card").at(-1);
   return {
     ...rest,
-    ...(room.screen === "results" && lastGotIt && { finishedAt: lastGotIt.at }),
+    ...(room.screen === "results" && lastScored && { finishedAt: lastScored.at }),
     settings: room.settings,
     cardCount: Object.keys(deck.cards).length,
     scores: room.scores,

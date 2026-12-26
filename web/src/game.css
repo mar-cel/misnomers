@@ -179,3 +179,11 @@ tfoot td { font-weight: 700; }
 .tap-flash.skipped { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
 .tap-flash.undone { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
+
+.recap { display: flex; flex-direction: column; gap: 8px; }
+.recap ul { margin: 0; padding: 0 12px; list-style: none; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+.recap li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; }
+.recap li + li { border-top: 1px solid var(--line); }
+.recap li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.recap .not-scored { color: var(--muted); }
+.recap button { flex: none; min-height: 44px; padding: 0 14px; font-size: 15px; }

@@ -9,6 +9,9 @@
         "currentCard": {
           ".read": "auth.uid === data.parent().child('room/turn/clueGiver').val()"
         },
+        "recap": {
+          ".read": "auth.uid === data.child('playerId').val()"
+        },
         "myCards": {
           "$playerId": {
             ".read": "auth.uid === $playerId"
