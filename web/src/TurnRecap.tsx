@@ -21,10 +21,10 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
   const { busy, error, send } = useTap();
   const { vetoes } = room;
   const voting = isVoting(room);
-  const secondsLeft = useSecondsLeft(service, vetoTimerStart(room), room.settings.vetoSeconds, voting ? "endVote" : null);
+  const secondsLeft = useSecondsLeft(service, voting ? vetoTimerStart(room) : null, room.settings.vetoSeconds, voting ? "endVote" : null);
   const missed = useMissedCards(service, lastTurn.clueGiver === service.playerId);
 
-  const canAsk = room.settings.vetoes && secondsLeft > 0;
+  const canAsk = room.settings.vetoes && (!voting || secondsLeft > 0);
   const giver = room.players[lastTurn.clueGiver]!;
   const cards = lastTurn.cards ?? [];
   const scored = cards.filter((card) => !card.skipped);
@@ -82,8 +82,6 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
     </ul>
   );
 
-  // Without a card to vote on, there's nothing to wait for.
-  const showsTimer = voting || (canAsk && (hidden.length > 0 || scored.some((card) => !card.vote)));
   return (
     <>
       <h2 className="section-title">Last turn</h2>
@@ -91,7 +89,7 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
         <h2>
           <TeamIcon room={room} team={giver.team} label={teamName(room, giver.team)} />
           <span>{lastTurn.clueGiver === service.playerId ? "You" : giver.name} <strong>+{lastTurn.points}</strong></span>
-          {showsTimer && <small>Vote <strong role="timer">0:{String(secondsLeft).padStart(2, "0")}</strong></small>}
+          {voting && <small>Vote <strong role="timer">0:{String(secondsLeft).padStart(2, "0")}</strong></small>}
         </h2>
         {scored.length > 0 && list("Scored", scored, "veto")}
         {skipped.length > 0 && list("Skipped", skipped, "keep")}

@@ -45,7 +45,7 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
         disabled={disabled}
         onChange={(on) => onChange({ vetoes: on })}
       />
-      <AdvancedRow title="Veto time" hint="After each turn. Each new vote starts it again.">
+      <AdvancedRow title="Veto time" hint="Starts again with each new vote.">
         {(id) => (
           <select
             id={id}

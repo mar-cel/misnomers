@@ -55,9 +55,18 @@ describe("vetoing", () => {
     const withSettings = (changes: object): Game =>
       ({ ...over, room: { ...over.room, settings: { ...over.room.settings, ...changes } } });
     expect(veto(withSettings({ vetoes: false }), "c1", "p1")).toEqual({ ok: false, error: "stale_tap" });
-    const long = withSettings({ vetoSeconds: 60 });
-    expect(veto(long, "c1", "p1", OVER + 59_999).ok).toBe(true);
-    expect(veto(long, "c1", "p1", OVER + 60_000)).toEqual({ ok: false, error: "time_up" });
+    const long = load(veto(withSettings({ vetoSeconds: 60 })));
+    expect(endVote(long, "p1", OVER + 59_999)).toEqual({ ok: false, error: "time_left" });
+    expect(endVote(long, "p1", OVER + 60_000).ok).toBe(true);
+  });
+
+  it("has no time limit until someone asks for a vote", () => {
+    const over = timeUp(got(got(playing())));
+    const game = load(veto(over, "c1", "p1", OVER + 600_000));
+    expect(vetoTimerStart(game.room)).toBe(OVER + 600_000);
+    expect(veto(game, "c2", "p2", OVER + 620_000)).toEqual({ ok: false, error: "time_up" });
+    const done = load(endVote(game, "p1", OVER + 620_000));
+    expect(veto(done, "c2", "p2", OVER + 900_000).ok).toBe(true);
   });
 
   it("starts the timer again, but not for a second person on the same card, or a vote", () => {
@@ -69,7 +78,6 @@ describe("vetoing", () => {
     expect(vetoTimerStart(game.room)).toBe(OVER + 15_000);
     game = load(veto(game, "c2", "p2", OVER + 30_000));
     expect(vetoTimerStart(game.room)).toBe(OVER + 30_000);
-    expect(veto(over, "c1", "p1", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
   });
 
   it("puts the timer back when it's cancelled, even if that time is already over", () => {
@@ -81,8 +89,8 @@ describe("vetoing", () => {
     expect(vetoTimerStart(back.room)).toBe(OVER + 10_000);
     expect(endVote(back, "p1", OVER + 30_000).ok).toBe(true);
     const none = load(cancelVeto(back, "p1", "c1"));
-    expect(vetoTimerStart(none.room)).toBe(OVER);
-    expect(veto(none, "c1", "p1", OVER + 26_000)).toEqual({ ok: false, error: "time_up" });
+    expect(isVoting(none.room)).toBe(false);
+    expect(veto(none, "c1", "p1", OVER + 26_000).ok).toBe(true);
   });
 
   it("can be cancelled until someone else votes on that card", () => {
@@ -226,10 +234,11 @@ describe("a skipped card", () => {
     expect(game.room.scores[0]).toEqual({ A: 0, B: 1 });
   });
 
-  it("is only for the clue giver, after the turn, in time, and once per card", () => {
+  it("is only for the clue giver, after the turn, and once per card", () => {
     expect(claim(over(), "c1", OVER, "p4")).toEqual({ ok: false, error: "not_your_turn" });
     expect(claim(skip(playing()), "c1")).toEqual({ ok: false, error: "wrong_screen" });
-    expect(claim(over(), "c1", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
+    expect(claim(over(), "c1", OVER + 600_000).ok).toBe(true);
+    expect(claim(load(veto(over(), "c2")), "c1", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
     expect(claim(over(), "c2")).toEqual({ ok: false, error: "stale_tap" });
     expect(claim(over(), "c4")).toEqual({ ok: false, error: "stale_tap" });
     expect(veto(over(), "c1")).toEqual({ ok: false, error: "stale_tap" });

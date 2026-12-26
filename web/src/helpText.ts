@@ -58,7 +58,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
-    "The list shows the cards from the last turn. Until the timer runs out, anyone can veto a scored card with the thumbs down, and that clue giver can ask for the point of a skipped one with the thumbs up. Nobody else sees the skipped cards until then. Each new card starts the timer again. Tap your thumb again to cancel it, as long as nobody else has voted on that card.",
+    "The list shows the cards from the last turn. Until the next turn starts, anyone can veto a scored card with the thumbs down, and that clue giver can ask for the point of a skipped one with the thumbs up. Nobody else sees the skipped cards until then. The first card starts a timer, and each new one starts it again. Tap your thumb again to cancel it, as long as nobody else has voted on that card.",
     "Then everyone votes on that card with the thumbs. A tie, or a vote from only one person, changes nothing. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],

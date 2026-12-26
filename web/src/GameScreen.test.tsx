@@ -493,26 +493,25 @@ it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list
   expect(screen.queryByRole("button", { name: /Thumbs/ })).toBeNull();
 });
 
-it("lets the next clue giver start right away without a vote, and stops vetoes when time runs out", async () => {
+it("starts the timer only when someone asks for a vote, however long after the turn", async () => {
   open("p1");
   const giver = game.phone("p3");
   await act(() => giver.startTurn());
   await act(() => giver.gotIt(0));
   await wait(60_000);
-  expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
-  await wait(19_000);
-  expect(screen.getByRole("timer").textContent).toBe("0:01");
-  await tap("Thumbs down: card 1");
-  await wait(200);
-  expect(screen.getByRole("timer").textContent).toBe("0:20");
-  await tap("Thumbs down: card 1");
-  await wait(200);
-  expect(screen.getByRole("timer").textContent).toBe("0:01");
-  expect(screen.getByRole("button", { name: "Thumbs down: card 1" })).toBeTruthy();
-  await wait(1000);
   expect(screen.queryByRole("timer")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Thumbs down: card 1" })).toBeNull();
+  await wait(300_000);
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
+  await tap("Thumbs down: card 1");
+  expect(screen.getByRole("timer").textContent).toBe("0:20");
+  await wait(5000);
+  expect(screen.getByRole("timer").textContent).toBe("0:15");
+  await tap("Thumbs down: card 1"); // cancels it
+  expect(screen.queryByRole("timer")).toBeNull();
+  expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
+  await wait(60_000);
+  await tap("Thumbs down: card 1");
+  expect(screen.getByRole("timer").textContent).toBe("0:20");
 });
 
 /** A new game with some settings changed. */
