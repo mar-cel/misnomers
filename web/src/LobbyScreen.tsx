@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CardCountSuggestion } from "./CardCountSuggestion";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CheckIcon, ClockIcon, CrossIcon, PencilIcon } from "./Icons";
+import { people } from "./people";
 import type { RoomService } from "./roomService";
 import { RoomTop } from "./RoomTop";
 
@@ -145,8 +146,4 @@ function StartWithout({ service, room, writing }: StartGameProps) {
       )}
     </>
   );
-}
-
-function people(count: number, before = "") {
-  return `${count} ${before}${count === 1 ? "person" : "people"}`;
 }
