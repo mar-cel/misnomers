@@ -135,7 +135,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
     <form className="one-card new-card" onSubmit={saveCard}>
       <TextField
         ref={titleInput}
-        label={`Card ${(isEditing ? oldPlace : cards.length) + 1}`}
+        label="Title"
         placeholder="A person, place, thing or joke"
         maxLength={settings.maxTitleLength}
         value={title}
@@ -149,8 +149,8 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       />
       <TextField
         multiline
-        label="Description (optional)"
-        placeholder={hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
+        label="Description"
+        placeholder={hasAi ? "Optional, or let AI write it" : "Optional, if not everyone knows it"}
         maxLength={MAX_DESCRIPTION_LENGTH}
         value={description}
         onChange={setDescription}

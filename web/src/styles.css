@@ -265,7 +265,6 @@ li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-b
 .add-card { align-self: center; }
 .form-buttons { display: flex; justify-content: flex-end; gap: 12px; }
 .new-card { gap: 10px; }
-.new-card label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .buttons { display: flex; gap: 12px; }
 .buttons button { flex: 1; }

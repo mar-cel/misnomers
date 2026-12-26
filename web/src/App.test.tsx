@@ -55,19 +55,19 @@ async function openCardsScreen() {
   await openNameScreen();
   type("Your name", "Marcel");
   tap("Continue");
-  await screen.findByLabelText("Card 1");
+  await screen.findByLabelText("Title");
 }
 
 /** Opens the form first, unless it's open already, as it is for the first card. */
-function typeNewCard(number: number, title: string) {
-  if (!screen.queryByLabelText(`Card ${number}`)) tap("Add a card");
-  type(`Card ${number}`, title);
+function typeNewCard(title: string) {
+  if (!screen.queryByLabelText("Title")) tap("Add a card");
+  type("Title", title);
 }
 
 /** Each card is saved before the next one. */
 async function addCards(count: number) {
   for (let i = 1; i <= count; i++) {
-    typeNewCard(i, `my card ${i}`);
+    typeNewCard(`my card ${i}`);
     await save("Create card");
   }
 }
@@ -94,38 +94,38 @@ it("saves every card right away, and lets you go back before you have enough", a
   expect(screen.getByRole("alert").textContent).toBe("Write something on this card.");
   await addCards(2);
   expect(await service.myCards("FROG")).toHaveLength(2);
-  typeNewCard(3, "half a card");
+  typeNewCard("half a card");
   tap("Back");
   expect(playerRows()[0]).toBe("Still writing: Marcel");
   expect(screen.queryByText(/^Waiting for/)).toBeNull();
   tap("Write my cards");
   expect(await countShown("2 of 4")).toBeTruthy();
-  expect(screen.getByLabelText<HTMLInputElement>("Card 3").value).toBe("half a card");
+  expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("half a card");
 });
 
 it("opens the form with the plus, and closes it after a card, on Cancel, and once you have enough", async () => {
   await openCardsScreen();
-  const isOpen = () => screen.queryByLabelText("Description (optional)") !== null;
+  const isOpen = () => screen.queryByLabelText("Description") !== null;
   const canAdd = () => screen.queryByRole("button", { name: "Add a card" }) !== null;
   expect([isOpen(), canAdd()]).toEqual([true, false]);
   expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull(); // nothing to go back to
   await addCards(1);
   expect([isOpen(), canAdd()]).toEqual([false, true]);
   tap("Add a card");
-  expect(document.activeElement).toBe(screen.getByLabelText("Card 2"));
-  type("Card 2", "never mind");
+  expect(document.activeElement).toBe(screen.getByLabelText("Title"));
+  type("Title", "never mind");
   tap("Cancel");
   expect([isOpen(), canAdd()]).toEqual([false, true]);
   tap("Add a card");
-  expect(screen.getByLabelText<HTMLTextAreaElement>("Card 2").value).toBe("");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Title").value).toBe("");
 
   tap("Edit my card 1"); // in place of that card
-  expect(screen.getAllByRole("listitem")[0]!.contains(screen.getByLabelText("Card 1"))).toBe(true);
+  expect(screen.getAllByRole("listitem")[0]!.contains(screen.getByLabelText("Title"))).toBe(true);
   expect(canAdd()).toBe(false);
   tap("Cancel");
   expect(screen.getByText("my card 1")).toBeTruthy();
   for (const number of [2, 3, 4]) {
-    typeNewCard(number, `card ${number}`);
+    typeNewCard(`card ${number}`);
     await save("Create card");
   }
   expect([isOpen(), canAdd()]).toEqual([false, false]);
@@ -136,8 +136,8 @@ it("edits a saved card", async () => {
   tap("Edit my cards");
   await screen.findByText("my card 2");
   tap("Edit my card 2");
-  type("Card 2", "Hot yoga");
-  type("Description (optional)", "Sweaty");
+  type("Title", "Hot yoga");
+  type("Description", "Sweaty");
   await save("Save card");
   expect((await service.myCards("FROG"))[1]).toEqual({ title: "Hot yoga", description: "Sweaty" });
 });
@@ -146,11 +146,11 @@ it("keeps what you typed when saving fails, so you can try again", async () => {
   await openCardsScreen();
   const { saveCard } = service;
   service.saveCard = () => Promise.reject(new Error("offline"));
-  type("Card 1", "Hot yoga");
+  type("Title", "Hot yoga");
   await save("Create card");
   expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
   expect(screen.queryAllByRole("listitem")).toEqual([]);
-  expect(screen.getByLabelText<HTMLTextAreaElement>("Card 1").value).toBe("Hot yoga");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Title").value).toBe("Hot yoga");
   service.saveCard = saveCard;
   await save("Create card");
   expect(screen.getByText("Hot yoga")).toBeTruthy();
@@ -164,7 +164,7 @@ it("creates a room", async () => {
   await screen.findByLabelText("Your name");
   type("Your name", "Marcel");
   tap("Continue");
-  expect(await screen.findByLabelText("Card 1")).toBeTruthy();
+  expect(await screen.findByLabelText("Title")).toBeTruthy();
   expect(await countShown("0 of 5")).toBeTruthy();
   tap("Back");
   expect(screen.getByText("MOON")).toBeTruthy();
@@ -195,7 +195,7 @@ it("shows a rejected name, then accepts another", async () => {
   type("Your name", "Gustav");
   expect(screen.queryByRole("alert")).toBeNull();
   tap("Continue");
-  expect(await screen.findByLabelText("Card 1")).toBeTruthy();
+  expect(await screen.findByLabelText("Title")).toBeTruthy();
 });
 
 it("says when it can't connect, then lets you try again", async () => {
@@ -207,7 +207,7 @@ it("says when it can't connect, then lets you try again", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe(CONNECTION_ERROR);
   service.joinRoom = joinRoom;
   tap("Continue");
-  expect(await screen.findByLabelText("Card 1")).toBeTruthy();
+  expect(await screen.findByLabelText("Title")).toBeTruthy();
 });
 
 /** Writes enough cards, then goes to the lobby. */
@@ -311,7 +311,7 @@ it("asks before raising the card count, then has you add the missing card", asyn
   tap("Done");
   tap("Write my cards");
   expect(await countShown("4 of 5")).toBeTruthy();
-  typeNewCard(5, "one more");
+  typeNewCard("one more");
   await save("Create card");
   expect(await service.myCards("FROG")).toHaveLength(5);
 });
@@ -445,7 +445,7 @@ it("plays again with the same group, writing new cards", async () => {
   await act(async () => tap("Play again"));
   expect(screen.getByText("Play again with this group?")).toBeTruthy();
   await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Play again" }).at(-1)!));
-  expect(await screen.findByLabelText("Card 1")).toBeTruthy();
+  expect(await screen.findByLabelText("Title")).toBeTruthy();
   expect(await countShown("0 of 4")).toBeTruthy();
   await addCards(4);
   tap("Back");
@@ -477,11 +477,11 @@ it("keeps a half-written card after a refresh, but not for the next game", async
   await openCardsScreen();
   await addCards(4);
   tap("Edit my card 2");
-  type("Card 2", "half a card");
+  type("Title", "half a card");
   refresh();
   await screen.findByText("Marcel");
   tap("Edit my cards");
-  expect((await screen.findByLabelText<HTMLInputElement>("Card 2")).value).toBe("half a card");
+  expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("half a card");
   await act(() => service.startGame("FROG"));
   expect(localStorage).toHaveLength(0);
 });
@@ -492,14 +492,14 @@ it("turns the button off while someone else has this card, until you change it",
   await openCardsScreen();
   const { saveCard } = service;
   service.saveCard = async () => ({ ok: false, error: "duplicate" });
-  type("Card 1", "Hot yoga");
+  type("Title", "Hot yoga");
   expect(createButton().disabled).toBe(false);
   await save("Create card");
   expect(screen.getByText(TAKEN)).toBeTruthy();
   expect(createButton().disabled).toBe(true);
   expect(await service.myCards("FROG")).toEqual([]);
 
-  type("Card 1", "Cold yoga");
+  type("Title", "Cold yoga");
   expect(screen.queryByText(TAKEN)).toBeNull();
   expect(createButton().disabled).toBe(false);
   await save("Create card");
@@ -516,20 +516,20 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   service.suggestDescription = async (_code, title) => `About ${title}`;
   await openCardsScreen();
   expect(screen.getByPlaceholderText(/let AI write it/)).toBeTruthy();
-  type("Card 1", "Van");
-  type("Description (optional)", "Mine");
+  type("Title", "Van");
+  type("Description", "Mine");
   await save("Create card");
-  typeNewCard(2, "Moon");
+  typeNewCard("Moon");
   await save("Create card");
   expect(await screen.findByText("About Moon")).toBeTruthy();
   expect(screen.getByText("Mine")).toBeTruthy();
 
   tap("Edit Moon");
-  type("Card 2", "Mars");
+  type("Title", "Mars");
   await save("Save card");
   expect(await screen.findByText("About Mars")).toBeTruthy(); // the old one no longer fits
   tap("Edit Mars");
-  type("Description (optional)", "");
+  type("Description", "");
   await save("Save card");
   expect(screen.queryByText("About Mars")).toBeNull();
 });
@@ -589,27 +589,27 @@ it("counts past half of the limit, and turns red at the limit", async () => {
   expect(name.getAttribute("aria-invalid")).toBe("false"); // 20 is still fine
 
   tap("Continue");
-  const description = await screen.findByLabelText<HTMLTextAreaElement>("Description (optional)");
+  const description = await screen.findByLabelText<HTMLTextAreaElement>("Description");
   expect([description.tagName, description.maxLength]).toEqual(["TEXTAREA", 200]);
-  type("Description (optional)", "a".repeat(101));
+  type("Description", "a".repeat(101));
   expect(screen.getByText("101/200")).toBeTruthy();
 });
 
 it("submits a card title with Enter, but starts a new line in a description", async () => {
   await openCardsScreen();
-  type("Card 1", "Hot\nyoga"); // pasted
-  type("Description (optional)", "Sweaty\nand slow");
+  type("Title", "Hot\nyoga"); // pasted
+  type("Description", "Sweaty\nand slow");
   const enter = (label: string) => act(async () => fireEvent.keyDown(screen.getByLabelText(label), { key: "Enter" }));
-  expect(await enter("Description (optional)")).toBe(true); // not stopped
+  expect(await enter("Description")).toBe(true); // not stopped
   expect(await service.myCards("FROG")).toEqual([]);
-  await enter("Card 1");
+  await enter("Title");
   expect(await service.myCards("FROG")).toEqual([{ title: "Hot yoga", description: "Sweaty\nand slow" }]);
 });
 
 it("doesn't let you add the same card twice", async () => {
   await openCardsScreen();
   await addCards(1);
-  typeNewCard(2, "My Card 1 ");
+  typeNewCard("My Card 1 ");
   await save("Create card");
   expect(screen.getByText("You already wrote this one.")).toBeTruthy();
   expect(await countShown("1 of 4")).toBeTruthy();
@@ -646,7 +646,7 @@ it("needs a new card after you delete one you can't spare", async () => {
   expect(((await service.findRoom("FROG")) as Room).players.me!.doneWriting).toBe(false);
   expect(screen.queryByText(/Everyone now writes/)).toBeNull();
 
-  typeNewCard(4, "a replacement");
+  typeNewCard("a replacement");
   await save("Create card");
   tap("Back");
   expect(playerRows()).toContain("Done: Marcel");
@@ -739,5 +739,5 @@ it("sets the longest card title when creating a game", async () => {
   await screen.findByLabelText("Your name");
   type("Your name", "Marcel");
   tap("Continue");
-  expect((await screen.findByLabelText<HTMLInputElement>("Card 1")).maxLength).toBe(70);
+  expect((await screen.findByLabelText<HTMLInputElement>("Title")).maxLength).toBe(70);
 });
