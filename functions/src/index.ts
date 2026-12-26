@@ -2,7 +2,11 @@ import {
   createRoom as newRoom,
   joinRoom as addPlayer,
   type JoinResult,
+  type Lobby,
   type Room,
+  submitWords as saveWords,
+  type WordEntry,
+  type WordsError,
   withPlayers,
 } from "@misnomers/shared";
 import { initializeApp } from "firebase-admin/app";
@@ -16,7 +20,8 @@ setGlobalOptions({ maxInstances: 10 }); // Caps the bill if something goes wrong
 
 const CODE_ATTEMPTS = 20;
 
-const roomRef = (code: string) => getDatabase().ref(`games/${code}/room`);
+const gameRef = (code: string) => getDatabase().ref(`games/${code}`);
+const roomRef = (code: string) => gameRef(code).child("room");
 
 /** Creates an empty room and returns its code. */
 export const createRoom = onCall(async (request): Promise<string> => {
@@ -35,11 +40,9 @@ export const createRoom = onCall(async (request): Promise<string> => {
 /** Adds the caller to a room, or says why they can't join. */
 export const joinRoom = onCall(async (request): Promise<JoinResult> => {
   const playerId = requirePlayerId(request);
-  const { code, name } = (request.data ?? {}) as Record<string, unknown>;
-  // The code becomes part of a database path, so check it strictly.
-  if (typeof code !== "string" || !/^[A-Z]{4}$/.test(code) || typeof name !== "string") {
-    throw new HttpsError("invalid-argument", "Expected a 4-letter code and a name.");
-  }
+  const code = requireCode(request);
+  const { name } = request.data;
+  if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
 
   let result: JoinResult | undefined;
   await roomRef(code).transaction((saved: Room | null) => {
@@ -51,6 +54,44 @@ export const joinRoom = onCall(async (request): Promise<JoinResult> => {
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result;
 });
+
+/** Saves the caller's words and marks them done, together or not at all. */
+export const submitWords = onCall(async (request): Promise<{ ok: true } | { ok: false; error: WordsError }> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const { words } = request.data;
+  if (!isWordList(words)) throw new HttpsError("invalid-argument", "Expected a list of words.");
+
+  let result: ReturnType<typeof saveWords> | undefined;
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    result = saveWords({ ...saved, room: withPlayers(saved.room) }, playerId, words);
+    return result.ok ? result.lobby : undefined;
+  });
+  if (!result) throw new HttpsError("not-found", `No room ${code}.`);
+  // The lobby holds everyone's words, so never send it back.
+  return result.ok ? { ok: true } : result;
+});
+
+function isWordList(value: unknown): value is WordEntry[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        typeof entry?.word === "string" &&
+        (entry.description === undefined || typeof entry.description === "string"),
+    )
+  );
+}
+
+/** The code becomes part of a database path, so check it strictly. */
+function requireCode(request: CallableRequest): string {
+  const code: unknown = request.data?.code;
+  if (typeof code !== "string" || !/^[A-Z]{4}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "Expected a 4-letter code.");
+  }
+  return code;
+}
 
 /** The ID comes from the verified sign-in token, never from the request data. */
 function requirePlayerId(request: CallableRequest): string {

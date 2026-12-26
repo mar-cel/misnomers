@@ -4,6 +4,7 @@ export type PlayerId = string;
 
 export interface Player {
   name: string;
+  doneWriting?: boolean;
 }
 
 export interface Room {
@@ -36,10 +37,10 @@ export function joinRoom(room: Room, playerId: PlayerId, rawName: string): JoinR
   if (name.length > MAX_NAME_LENGTH) return { ok: false, error: "name_too_long" };
   if (isNameTaken(room, playerId, name)) return { ok: false, error: "name_taken" };
 
-  // Same ID joining again (e.g. a retry) updates the name instead of adding a player.
+  // Same ID joining again (e.g. a retry) updates the name and keeps the rest of the player.
   return {
     ok: true,
-    room: { ...room, players: { ...room.players, [playerId]: { name } } },
+    room: { ...room, players: { ...room.players, [playerId]: { ...room.players?.[playerId], name } } },
   };
 }
 
