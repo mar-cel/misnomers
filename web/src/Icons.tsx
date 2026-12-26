@@ -42,3 +42,4 @@ export const QrIcon = () => (
 );
 export const CrossIcon = () => <Icon><path d="m6 6 12 12m0-12L6 18" /></Icon>;
 export const CrownIcon = () => <Icon><path d="M4 18.5 2.8 7.5 8 11.5 12 5l4 6.5 5.2-4L20 18.5z" fill="currentColor" /></Icon>;
+export const PlusIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;
