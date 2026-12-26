@@ -1,8 +1,11 @@
 import { expect, it } from "vitest";
+import { ANIMAL_NAMES } from "./animals";
 import { type Lobby, submitCards } from "./cards";
 import { type Game, startFromLobby } from "./game";
 import { playAgain } from "./playAgain";
+import { removeFromLobby } from "./removePlayer";
 import { joinRoom } from "./room";
+import { shuffleTeams } from "./teams";
 import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 
 const CARDS = Array.from({ length: 4 }, (_, i) => ({ title: `old ${i + 1}` }));
@@ -44,11 +47,35 @@ it("goes back to the lobby with the same people, and everyone writing", () => {
   expect(myCards).toBeUndefined();
 });
 
-it("always splits people differently from last time", () => {
-  for (const random of [noShuffle, () => 0, ...Array(50).fill(Math.random)]) {
-    const { p1, p2, p3, p4 } = teams(start(again(), random));
-    expect(p1).not.toBe(p2);
-    expect(p3).not.toBe(p4);
+it("keeps the teams, their names and icons, until someone shuffles", () => {
+  const looks = { teamNames: { A: "Frogs", B: "Starfish" }, teamAnimals: { A: "jellyfish", B: "starfish" } } as const;
+  const last = finished();
+  for (let i = 0; i < 50; i++) {
+    const game = start(again({ ...last, room: { ...last.room, ...looks } }), Math.random);
+    expect(teams(game)).toEqual({ p1: "A", p2: "A", p3: "B", p4: "B" });
+    expect(game.room).toMatchObject(looks);
+    expect(teams(unwrap(shuffleTeams(game, "p1", Math.random)))).not.toEqual(teams(game));
+  }
+});
+
+it("names teams from before they had names", () => {
+  const { teamNames, teamAnimals } = start(again()).room;
+  expect(teamNames).toEqual({ A: ANIMAL_NAMES[teamAnimals!.A], B: ANIMAL_NAMES[teamAnimals!.B] });
+});
+
+it("puts new people on the smaller team", () => {
+  const lobby = removeFromLobby(again(), "p4");
+  for (let i = 0; i < 50; i++) {
+    expect(teams(start(join(lobby, "p5"), Math.random))).toEqual({ p1: "A", p2: "A", p3: "B", p5: "B" });
+  }
+});
+
+it("evens out the teams when a whole team leaves", () => {
+  const lobby = ["p3", "p4"].reduce(removeFromLobby, join(join(again(), "p5"), "p6"));
+  lobby.room.players.p5!.team = "A";
+  lobby.room.players.p6!.team = "A";
+  for (let i = 0; i < 50; i++) {
+    expect(Object.values(teams(start(lobby, Math.random))).sort()).toEqual(["A", "A", "B", "B"]);
   }
 });
 

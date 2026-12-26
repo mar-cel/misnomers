@@ -1,4 +1,5 @@
-import type { GameRoom, Team } from "./game";
+import type { Animal } from "./animals";
+import type { GameRoom, Team, TeamNames } from "./game";
 import { DEFAULT_ADVANCED, DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
 
 export const MAX_NAME_LENGTH = 20;
@@ -17,6 +18,9 @@ export interface Room {
   players: Record<PlayerId, Player>;
   groupSize: number; // the creator's guess, for suggesting settings
   settings: GameSettings;
+  // From the last game, for playing again with the same teams.
+  teamNames?: TeamNames | null;
+  teamAnimals?: Record<Team, Animal> | null;
 }
 
 export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started";

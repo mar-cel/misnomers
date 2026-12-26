@@ -1,5 +1,5 @@
 import { pickAnimals } from "./animals";
-import { battingOrder, type Game, type GamePlayer, type GameResult, type Random, shuffle, type Team } from "./game";
+import { battingOrder, type Game, type GamePlayer, type GameResult, otherTeam, type Random, shuffle, type Team } from "./game";
 import type { Player, PlayerId } from "./room";
 
 /** Random teams and batting orders. Never the same split as before, so a shuffle always changes something. */
@@ -16,8 +16,30 @@ export function splitTeams(before: Record<PlayerId, Player>, random: Random): Re
     [teamA[a], teamB[b]] = [teamB[b]!, teamA[a]!];
   }
 
+  return withTeams(before, { A: teamA, B: teamB });
+}
+
+/** The lists are in batting order. */
+function withTeams(before: Record<PlayerId, Player>, { A, B }: Record<Team, PlayerId[]>): Record<PlayerId, GamePlayer> {
   const place = (team: Team) => (id: PlayerId, order: number) => [id, { ...before[id]!, team, order }];
-  return Object.fromEntries([...teamA.map(place("A")), ...teamB.map(place("B"))]);
+  return Object.fromEntries([...A.map(place("A")), ...B.map(place("B"))]);
+}
+
+/** Random teams for the first game. After that everyone stays on their team, and new people fill up the smaller one. */
+export function teamsForGame(before: Record<PlayerId, Player>, random: Random): Record<PlayerId, GamePlayer> {
+  const ids = shuffle(Object.keys(before), random);
+  if (!ids.some((id) => before[id]!.team)) return splitTeams(before, random);
+
+  const teams: Record<Team, PlayerId[]> = { A: [], B: [] };
+  const smaller = (): Team => (teams.A.length <= teams.B.length ? "A" : "B");
+  for (const id of ids) if (before[id]!.team) teams[before[id]!.team!].push(id);
+  for (const id of ids) if (!before[id]!.team) teams[smaller()].push(id);
+  // If too many people left one team, someone from the other has to switch.
+  while (Math.abs(teams.A.length - teams.B.length) > 1) {
+    const to = smaller();
+    teams[to].push(teams[otherTeam(to)].pop()!);
+  }
+  return withTeams(before, teams);
 }
 
 /** The smaller team starts. */
