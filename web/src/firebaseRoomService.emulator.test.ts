@@ -106,3 +106,28 @@ it("keeps both changes when two people change settings at once", async () => {
   await ana.changeSettings(code, { cardsPerPlayer: 99 });
   expect(await ana.findRoom(code)).toMatchObject({ settings });
 });
+
+it("notes when a room was last used, and tells phones when it's gone", async () => {
+  const code = await ana.createRoom(10);
+  const start = Date.now();
+  await ana.joinRoom(code, "Ana");
+  // Reads and writes as an admin, which skips the rules. Only the emulator accepts this.
+  const url = `http://127.0.0.1:9000/games/${code}`;
+  const admin = { headers: { Authorization: "Bearer owner" } };
+  const query = "?ns=demo-misnomers-default-rtdb";
+  const lastActive = await (await fetch(`${url}/lastActive.json${query}`, admin)).json();
+  expect(lastActive).toBeGreaterThanOrEqual(start);
+
+  const onClosed = vi.fn();
+  const onRoom = vi.fn();
+  const stop = ana.watchRoom(code, onRoom, onClosed);
+  await vi.waitFor(() => expect(onRoom).toHaveBeenCalled());
+  expect(onClosed).not.toHaveBeenCalled();
+  await fetch(`${url}.json${query}`, { ...admin, method: "DELETE" });
+  await vi.waitFor(() => expect(onClosed).toHaveBeenCalled());
+  stop();
+});
+
+it("keeps closed rooms secret", async () => {
+  await expect(get(ref(getDatabase(getApp("ana")), "oldGames"))).rejects.toThrow(/permission/i);
+});

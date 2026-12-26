@@ -27,8 +27,11 @@ export interface RoomService {
   changeSettings(code: string, change: Partial<GameSettings>): Promise<void>;
   /** The cards this player submitted. Nobody can read anyone else's. */
   myCards(code: string): Promise<Card[]>;
-  /** Calls onChange now and after every change. Returns a function that stops watching. */
-  watchRoom(code: string, onChange: (room: Room | GameRoom) => void): () => void;
+  /**
+   * Calls onChange now and after every change, and onClosed if the room is gone.
+   * Returns a function that stops watching.
+   */
+  watchRoom(code: string, onChange: (room: Room | GameRoom) => void, onClosed?: () => void): () => void;
   /** Takes someone out of the lobby. */
   removePlayer(code: string, removedId: PlayerId): Promise<void>;
   /** Anyone can start. If the rules say no, this resolves and the watched room shows why. */
