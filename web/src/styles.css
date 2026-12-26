@@ -133,7 +133,6 @@ button {
 }
 button.primary { border-color: var(--brand); color: var(--on-brand); background: var(--brand); }
 button:disabled { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }
-button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; background: none; font-size: 16px; }
 
 button.small { min-height: 44px; padding: 0 14px; font-size: 16px; }
 
@@ -257,7 +256,8 @@ dialog p { color: var(--text); }
 
 .row.end { justify-content: flex-end; }
 .count { margin-left: auto; }
-button.help { flex: none; width: 44px; min-height: 44px; border-radius: 50%; font-size: 18px; }
+button.round { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
+.round .icon { width: 24px; height: 24px; }
 
 /* The help panel slides up from the bottom. */
 dialog.sheet {

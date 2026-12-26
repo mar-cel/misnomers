@@ -1,4 +1,4 @@
-import { type Card, type GameHistory, type GameRoom, type PlayerId, type Room, teamNamer, totalScores } from "@misnomers/shared";
+import { type Card, type GameHistory, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -115,16 +115,21 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   await expect(get(ref(getDatabase(getApp(NAMES[0]!)), `history/${id}`))).rejects.toThrow(/permission/i);
 });
 
-it("lets one person per team name it, for everyone to see", async () => {
+it("lets one teammate at a time name the team, when everyone taps it together", async () => {
   await phones[0]!.startGame(code);
-  const { players } = await readRoom();
-  const namer = teamNamer(await readRoom(), "A");
-  await Promise.all(Object.keys(players).map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
+  const ids = Object.keys((await readRoom()).players);
+  const everyone = (tap: (id: PlayerId) => Promise<void>) => Promise.all(ids.map(tap));
+  await everyone((id) => gameOf(id).editTeamName(true));
+  const { naming, players } = await readRoom();
+  const typing = [naming!.A!.playerId, naming!.B!.playerId];
+  expect(typing.map((id) => players[id]!.team)).toEqual(["A", "B"]);
+
+  await everyone((id) => (typing.includes(id) ? Promise.resolve() : gameOf(id).nameTeam("too late")));
+  expect((await readRoom()).teamNames).toBeUndefined();
+  await Promise.all(typing.map((id) => gameOf(id).nameTeam(`by ${players[id]!.name}`)));
   const room = await readRoom();
-  expect(room.teamNames).toEqual({
-    A: `by ${players[namer]!.name}`,
-    B: `by ${players[teamNamer(room, "B")]!.name}`,
-  });
+  expect(room.teamNames).toEqual({ A: `by ${players[typing[0]!]!.name}`, B: `by ${players[typing[1]!]!.name}` });
+  expect(room.naming).toBeUndefined();
 });
 
 it("shuffles the teams, also when two people tap it with Start", async () => {
@@ -263,6 +268,19 @@ it("removes a player from the lobby, who can come back on another phone with the
   // Two against two is the smallest game, so nobody can be removed now.
   await phones[0]!.openGame(code).removePlayer(phones[1]!.playerId);
   expect(Object.keys((await readRoom()).players)).toHaveLength(4);
+});
+
+it("starts without someone who never submits", async () => {
+  const slow = await connectToEmulators("127.0.0.1", `slow-${code}`);
+  await slow.joinRoom(code, "Slow");
+  await phones[0]!.startGame(code);
+  expect((await phones[0]!.findRoom(code))!.screen).toBe("lobby");
+
+  await Promise.all(phones.map((phone) => phone.startGame(code, { withoutIds: [slow.playerId] })));
+  const room = await readRoom();
+  expect(room.screen).toBe("teams");
+  expect(Object.keys(room.players)).toHaveLength(4);
+  expect(room.turn.cardsLeft).toBe(NAMES.length * CARDS_PER_PLAYER);
 });
 
 it("puts a lost sign-in back, and keeps watching the room", async () => {

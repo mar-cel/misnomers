@@ -1,4 +1,4 @@
-import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SettingsChange } from "@misnomers/shared";
+import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SettingsChange, StartOptions } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
@@ -35,7 +35,7 @@ export interface RoomService {
   /** Takes someone out of the lobby. */
   removePlayer(code: string, removedId: PlayerId): Promise<void>;
   /** Anyone can start. If the rules say no, this resolves and the watched room shows why. */
-  startGame(code: string, options?: { shortTurns?: boolean; debug?: boolean }): Promise<void>;
+  startGame(code: string, options?: StartOptions & { debug?: boolean }): Promise<void>;
   /** The game being played in this room, once it has started. */
   openGame(code: string): GameService;
 }

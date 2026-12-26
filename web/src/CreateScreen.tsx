@@ -7,6 +7,7 @@ import {
   MIN_TITLE_LENGTH,
 } from "@misnomers/shared";
 import { useState } from "react";
+import { BackButton } from "./BackButton";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
 import { Stepper } from "./Stepper";
@@ -28,7 +29,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
   return (
     <main>
       <div className="row">
-        <button type="button" className="back" onClick={onBack}>← Back</button>
+        <BackButton onClick={onBack} />
         <HelpButton screen="create" />
       </div>
       <h1>New game</h1>

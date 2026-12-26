@@ -562,6 +562,25 @@ it("stays in the lobby when leaving can't connect", async () => {
   expect(screen.getByText("Marcel (you)")).toBeTruthy();
 });
 
+it("starts without people who are still writing, once four are done", async () => {
+  open({ p1: done("Gus"), p2: done("Ana"), p3: { name: "Hana" }, p4: { name: "Zoe" } });
+  await submitCards();
+  expect(screen.queryByRole("button", { name: /Start without/ })).toBeNull(); // three are done
+  cleanup();
+
+  open({ p1: done("Gus"), p2: done("Ana"), p3: done("Fay"), p4: { name: "Hana" }, p5: { name: "Zoe" } });
+  await submitCards();
+  tap("Start without 2 people");
+  expect(screen.getByText(/Still writing: Hana, Zoe\./)).toBeTruthy();
+  await act(() => service.removePlayer("FROG", "p5"));
+  expect(screen.queryByRole("dialog")).toBeNull(); // the list changed, so ask again
+
+  tap("Start without Hana");
+  await act(async () => tap("Start"));
+  expect(screen.getByRole("heading", { name: /^You.re on/ })).toBeTruthy();
+  expect(screen.queryByText("Hana")).toBeNull();
+});
+
 it("says so when the game was closed", async () => {
   open({ me: done("Ana") });
   let close = () => {};
