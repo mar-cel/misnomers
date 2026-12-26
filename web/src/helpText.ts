@@ -26,6 +26,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   lobby: [
     "People can join with the code until the game starts.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
+    `Someone never finishes? Once ${MIN_PLAYERS} people are done, any of them can start without the others.`,
     "Settings are open to everyone. Tap Change to see them.",
     "Tap × next to your own name to leave.",
     "If someone can't get back in, tap × next to their name. Then they can join again with the same name.",

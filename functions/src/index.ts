@@ -190,8 +190,12 @@ export const changeSettings = onCall(async (request): Promise<{ ok: true } | { o
 /** Turns the lobby into a game. */
 export const startGame = onCall((request) => {
   const shortTurns = request.data?.shortTurns === true;
+  const withoutIds: unknown = request.data?.withoutIds ?? [];
+  if (!Array.isArray(withoutIds) || !withoutIds.every((id) => typeof id === "string")) {
+    throw new HttpsError("invalid-argument", "Expected a list of players.");
+  }
   return play(request, (saved, playerId) =>
-    startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns }),
+    startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns, withoutIds }),
   );
 });
 

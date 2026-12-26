@@ -218,6 +218,19 @@ it("removes a player from the lobby, who can come back on another phone with the
   expect(Object.keys((await readRoom()).players)).toHaveLength(4);
 });
 
+it("starts without someone who never submits", async () => {
+  const slow = await connectToEmulators("127.0.0.1", `slow-${code}`);
+  await slow.joinRoom(code, "Slow");
+  await phones[0]!.startGame(code);
+  expect((await phones[0]!.findRoom(code))!.screen).toBe("lobby");
+
+  await Promise.all(phones.map((phone) => phone.startGame(code, { withoutIds: [slow.playerId] })));
+  const room = await readRoom();
+  expect(room.screen).toBe("teams");
+  expect(Object.keys(room.players)).toHaveLength(4);
+  expect(room.turn.cardsLeft).toBe(NAMES.length * CARDS_PER_PLAYER);
+});
+
 it("puts a lost sign-in back, and keeps watching the room", async () => {
   const phone = phones[1]!;
   let cardsPerPlayer: number | undefined;

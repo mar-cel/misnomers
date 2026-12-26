@@ -1,4 +1,5 @@
 import type { Lobby } from "./cards";
+import { removeFromLobby } from "./removePlayer";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
 import { pickStarter, splitTeams } from "./teams";
@@ -88,14 +89,21 @@ export type GameResult = { ok: true; game: Game } | { ok: false; error: GameErro
 /** Returns a number from 0 up to 1, like Math.random. Tests pass a fixed one. */
 export type Random = () => number;
 
-/** Anyone in the room can start, once everyone in it has submitted their cards. */
+export interface StartOptions {
+  shortTurns?: boolean; // for debug mode
+  withoutIds?: PlayerId[]; // people to leave out if they're still writing
+}
+
+/** Anyone who submitted their cards can start, once everyone else has too or is left out. */
 export function startFromLobby(
   lobby: Lobby,
   playerId: PlayerId,
   random: Random,
-  { shortTurns = false } = {}, // for debug mode
+  { shortTurns = false, withoutIds = [] }: StartOptions = {},
 ): GameResult {
-  const { room, myCards = {}, pastCards = [], seatKeys = {} } = lobby;
+  // Someone who submitted in the last moment still plays.
+  const lateIds = withoutIds.filter((id) => lobby.room.players[id] && !lobby.room.players[id].doneWriting);
+  const { room, myCards = {}, pastCards = [], seatKeys = {} } = lateIds.reduce(removeFromLobby, lobby);
   const ids = Object.keys(room.players);
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
