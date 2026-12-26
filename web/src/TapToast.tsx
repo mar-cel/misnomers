@@ -22,11 +22,11 @@ export function TapToast({ service, room }: Props) {
   const isVetoed = Boolean(card && vetoes?.[card.id]?.votes[service.playerId]);
   return (
     <>
-      {/* The key restarts the animation when the next tap comes quickly. */}
+      {/* The keys restart the animations when the next tap comes quickly. */}
       {isRecent && turn.lastTap && <div key={turn.step} className={`tint ${turn.lastTap}`} />}
       <div className="tap-toast" role="status">
         {card && (
-          <div className="guessed-card">
+          <div key={turn.step} className="guessed-card">
             <span role="img" aria-label="Got it"><CheckIcon /></span>
             <strong>{card.title}</strong>
             {room.settings.vetoes && (
@@ -43,8 +43,8 @@ export function TapToast({ service, room }: Props) {
             )}
           </div>
         )}
-        {isRecent && turn.lastTap === "skip" && <span role="img" aria-label="Skipped" className="tap-icon"><SkipIcon /></span>}
-        {isRecent && turn.lastTap === "undo" && <span role="img" aria-label="Undone" className="tap-icon"><UndoIcon /></span>}
+        {isRecent && turn.lastTap === "skip" && <span key={turn.step} role="img" aria-label="Skipped" className="tap-icon"><SkipIcon /></span>}
+        {isRecent && turn.lastTap === "undo" && <span key={turn.step} role="img" aria-label="Undone" className="tap-icon"><UndoIcon /></span>}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
     </>
