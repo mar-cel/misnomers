@@ -580,3 +580,20 @@ it("starts without people who are still writing, once four are done", async () =
   expect(screen.getByRole("heading", { name: /^You.re on/ })).toBeTruthy();
   expect(screen.queryByText("Hana")).toBeNull();
 });
+
+it("says so when the game was closed", async () => {
+  open({ me: done("Ana") });
+  let close = () => {};
+  const { watchRoom } = service;
+  service.watchRoom = (code, onChange, onClosed) => {
+    close = onClosed!;
+    return watchRoom(code, onChange);
+  };
+  history.replaceState(null, "", "/#FROG");
+  refresh();
+  await screen.findByText("Ana (you)");
+  act(() => close());
+  expect(screen.getByText("This game is closed")).toBeTruthy();
+  tap("Back to start");
+  expect(screen.getByRole("button", { name: "Join game" })).toBeTruthy();
+});
