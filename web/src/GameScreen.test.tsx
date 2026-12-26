@@ -239,6 +239,21 @@ it("holds the result while a vote is open, and shows the card to vote on", async
   expect(screen.getByRole("button", { name: "Leave room" })).toBeTruthy();
 });
 
+it("drops confetti for the winners and slime for the losers, but not before the votes are in", async () => {
+  const effect = () => document.querySelector(".effect")?.classList[1];
+  open("p4", newGame(1, { round: 3 }));
+  await act(() => game.phone("p3").startTurn());
+  await act(() => game.phone("p3").gotIt(0));
+  expect(effect()).toBe("confetti");
+  await act(() => game.phone("p1").vetoCard("c1"));
+  expect(effect()).toBeUndefined();
+  await wait(20_000); // one vote isn't enough
+  expect(effect()).toBe("confetti");
+  cleanup();
+  render(<GameScreen service={game.phone("p1")} onLeave={async () => {}} />);
+  expect(effect()).toBe("slime");
+});
+
 it("still shows the results after a whole team has left", async () => {
   open("p1", newGame(1, { round: 3 }));
   const giver = game.phone("p3");

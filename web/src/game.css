@@ -111,6 +111,16 @@ main p { overflow-wrap: anywhere; }
 .next-round h1 { color: var(--brand); font-size: 24px; }
 .next-round p { color: var(--text); font-size: 16px; }
 .outcome { padding: 10px 0; text-align: center; font-size: 44px; }
+.results { isolation: isolate; } /* keeps the effects above the page's own background */
+.effect { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; background: var(--team-a); animation: confetti-fall linear both; }
+.confetti i:nth-child(3n + 1) { background: var(--team-b); }
+.confetti i:nth-child(3n + 2) { width: 9px; height: 9px; border-radius: 50%; background: var(--tertiary); }
+@keyframes confetti-fall { to { transform: translate(var(--drift), calc(100vh + 40px)) rotate(var(--turn)); } }
+.slime svg { position: absolute; top: 0; width: 100%; height: 230px; fill: var(--slime-back); transform-origin: top; animation: slime-drip 3.5s ease-in-out both; }
+.slime svg:last-child { height: 200px; fill: var(--slime); animation-delay: 0.2s; }
+@keyframes slime-drip { from, to { transform: scaleY(0); } 45%, 70% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .effect { display: none; } }
 .section-title { margin-bottom: -6px; color: var(--muted); }
 main > .warning { margin-bottom: -4px; }
 main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
