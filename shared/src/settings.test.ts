@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Lobby, submitCards } from "./cards";
+import { type Lobby, saveCard, submitCards } from "./cards";
 import { changeSettings, DEFAULT_ADVANCED, defaultSettings, isTitleLength, type SettingsChange } from "./settings";
 import { lobby as roomWith } from "./testGame";
 
@@ -35,6 +35,14 @@ describe("changeSettings", () => {
     const lobby = change(lobbyWithOneDone(), { cardsPerPlayer: 5 });
     expect(lobby.room.players.p1?.doneWriting).toBe(false);
     expect(lobby.myCards?.p1).toHaveLength(4);
+  });
+
+  it("marks someone done when they already wrote enough for the new count", () => {
+    const { lobby } = saveCard({ room: roomWith(2) }, "p1", { title: "a" }) as { lobby: Lobby };
+    const two = (saveCard(lobby, "p1", { title: "b" }) as { lobby: Lobby }).lobby;
+    expect(two.room.players.p1?.doneWriting).toBe(false);
+    const changed = change(two, { cardsPerPlayer: 2 });
+    expect([changed.room.players.p1?.doneWriting, changed.room.players.p2?.doneWriting]).toEqual([true, undefined]);
   });
 
   it("leaves people done when they need fewer cards", () => {

@@ -85,11 +85,11 @@ export function changeSettings(
   if (!room.players[playerId]) return { ok: false, error: "not_in_room" };
   if (!isValid(settings)) return { ok: false, error: "bad_setting" };
 
-  // Anyone who now has too few cards goes back to writing. Their cards stay saved.
+  // Whoever now has too few cards goes back to writing, and whoever now has enough is done. All cards stay saved.
   const players = Object.fromEntries(
     Object.entries(room.players).map(([id, player]) => {
-      const needsMore = player.doneWriting && (myCards[id] ?? []).length < cardsPerPlayer;
-      return [id, needsMore ? { ...player, doneWriting: false } : player];
+      const doneWriting = (myCards[id] ?? []).length >= cardsPerPlayer;
+      return [id, doneWriting === Boolean(player.doneWriting) ? player : { ...player, doneWriting }];
     }),
   );
   return { ok: true, lobby: { ...lobby, room: { ...room, settings, players } } };

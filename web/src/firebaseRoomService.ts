@@ -1,4 +1,4 @@
-import { AI_ON, type JoinResult, type GameRoom, type Room, type Card, withPlayers } from "@misnomers/shared";
+import { AI_ON, type JoinResult, type GameRoom, type Room, type Card, type SaveCardResult, withPlayers } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -62,10 +62,11 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
   const callJoinRoom = httpsCallable<{ code: string; name: string; seatKey: string }, JoinResult>(functions, "joinRoom");
   const callTakeSeatBack = httpsCallable<{ code: string; seatKey: string }, void>(functions, "takeSeatBack");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
+  const callSaveCard = httpsCallable<{ code: string; card: Card; oldTitle?: string }, SaveCardResult>(functions, "saveCard");
   const callSuggestDescription = httpsCallable<{ code: string; title: string }, string | null>(
     functions,
     "suggestDescription",
-    { timeout: 10_000 }, // Submit may be waiting for it.
+    { timeout: 10_000 },
   );
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
 
@@ -128,6 +129,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       if (data.ok && isOwnPhone) saveSeat(code, seatKey);
       return data;
     },
+    saveCard: async (code, card, oldTitle) => (await callSaveCard({ code, card, ...(oldTitle !== undefined && { oldTitle }) })).data,
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     suggestDescription: async (code, title) => (await callSuggestDescription({ code, title })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],

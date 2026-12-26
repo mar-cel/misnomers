@@ -1,5 +1,6 @@
 import type { Card, GameRoom, Room } from "@misnomers/shared";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import { clearDraft } from "./draft";
 import { GameScreen } from "./GameScreen";
 import { LobbyScreen } from "./LobbyScreen";
 import { Logo } from "./Logo";
@@ -20,7 +21,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   const [room, setRoom] = useState<Room | GameRoom>();
   const [closed, setClosed] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [opened, setOpened] = useState<"cards" | "settings">(); // from the lobby
+  const [opened, setOpened] = useState<"cards" | "lobby" | "settings">();
 
   // Like collecting a Flow while the screen is visible. The returned function stops it.
   useEffect(() => service.watchRoom(code, setRoom, () => setClosed(true)), [service, code]);
@@ -51,6 +52,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   if (!room) return <main><p>Loading…</p></main>;
 
   if (!room.players[service.playerId]) {
+    if (opened) setOpened(undefined); // so joining again starts with the cards
     if (leaving) return <main><p>Leaving…</p></main>; // Nobody else removed them.
     return (
       <main>
@@ -78,17 +80,19 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   }
   const lobby = room as Room;
 
+  // Whoever still has cards to write starts there. After that, only their own taps change the screen.
+  if (!opened) setOpened(lobby.players[service.playerId]!.doneWriting ? "lobby" : "cards");
+
   if (opened === "settings") {
-    return <SettingsScreen service={service} room={lobby} onClose={() => setOpened(undefined)} />;
+    return <SettingsScreen service={service} room={lobby} onClose={() => setOpened("lobby")} />;
   }
-  if (opened === "cards" || !lobby.players[service.playerId]?.doneWriting) {
+  if (opened === "cards") {
     return (
       <SavedCards
         service={service}
         code={code}
         settings={lobby.settings}
-        onOpenSettings={() => setOpened("settings")}
-        onSubmitted={() => setOpened(undefined)}
+        onBack={() => setOpened("lobby")}
       />
     );
   }
@@ -103,7 +107,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   );
 }
 
-/** Loads any cards this player already submitted, then lets them write or edit. */
+/** Loads the cards this player already wrote, then lets them write or edit. */
 function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards">) {
   const { service, code } = props;
   const [cards, setCards] = useState<Card[]>();
@@ -133,5 +137,6 @@ function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards"
 
 function StartedGame({ service, code, onLeave }: Pick<Props, "service" | "code"> & { onLeave: () => Promise<void> }) {
   const game = useMemo(() => service.openGame(code), [service, code]);
+  useEffect(() => clearDraft(code), [code]); // A half-written card isn't for the next game.
   return <GameScreen service={game} onLeave={onLeave} />;
 }

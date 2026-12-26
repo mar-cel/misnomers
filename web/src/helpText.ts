@@ -20,9 +20,9 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "The description helps a clue giver who doesn't know what your card means.",
     "Only you can see your cards until the game starts.",
     "Everyone's cards go into one deck, and the whole group plays with it.",
-    "Tap × to delete a card, until the game starts. Extra cards aren't played.",
+    "Each card is saved right away. You can edit or delete it until the game starts. Extra cards aren't played.",
     "If someone else already wrote the same card, you'll be asked to change yours.",
-    "Not enough cards, or too many? Anyone can tap the gray line to pick another number. The cards you've typed stay on your phone.",
+    "Not enough cards, or too many? Anyone can tap the gray line in the lobby to pick another number.",
   ],
   lobby: [
     "People can join with the code until the game starts.",

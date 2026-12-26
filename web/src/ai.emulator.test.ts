@@ -57,6 +57,29 @@ it("describes a card for people in the room only", async () => {
   expect(questions).toEqual(["Mars"]);
 });
 
+it("saves the description on the card, unless you wrote one yourself", async () => {
+  const code = await openRoom();
+  answer = { description: "Red planet" };
+  expect(await ana.saveCard(code, { title: "Mars" })).toEqual({ ok: true });
+  await ana.suggestDescription(code, "Mars");
+  await ana.saveCard(code, { title: "Van", description: "Mine" });
+  await ana.suggestDescription(code, "Van");
+  expect(await ana.myCards(code)).toEqual([{ title: "Mars", description: "Red planet" }, { title: "Van", description: "Mine" }]);
+});
+
+it("asks about each new card once, as it's saved", async () => {
+  const code = await openRoom();
+  await ana.saveCard(code, { title: "New York City" });
+  expect(questions).toEqual([]); // nothing to compare with yet
+  answer = { matches: [{ newCard: 0, existingCard: 0 }] };
+  expect(await ben.saveCard(code, { title: "NYC" })).toEqual({ ok: false, error: "duplicate" });
+  answer = { matches: [] };
+  expect(await ben.saveCard(code, { title: "Soup" })).toEqual({ ok: true });
+  questions = [];
+  expect(await ben.saveCard(code, { title: "Soup", description: "Warm" }, "Soup")).toEqual({ ok: true });
+  expect(questions).toEqual([]);
+});
+
 it("counts what each call really cost, where phones can't see it", async () => {
   const code = await openRoom();
   answer = { description: "Red planet" };
