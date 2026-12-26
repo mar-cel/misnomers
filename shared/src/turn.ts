@@ -1,0 +1,166 @@
+import {
+  battingOrder,
+  leader,
+  otherTeam,
+  shuffle,
+  type Game,
+  type GameError,
+  type GameResult,
+  type GameRoom,
+  type Random,
+  type Team,
+} from "./game";
+import type { PlayerId } from "./room";
+
+// `now` is always our function's clock, never the phone's.
+
+/** The clue giver taps Start. The same tap moves on from any waiting screen. */
+export function startTurn(game: Game, playerId: PlayerId, now: number): GameResult {
+  if (!isWaiting(game.room)) return { ok: false, error: "wrong_screen" };
+  if (playerId !== game.room.turn.clueGiver) return { ok: false, error: "not_your_turn" };
+
+  const { room } = game;
+  const started = { ...room, screen: "turn" as const, turn: { ...room.turn, startedAt: now, points: 0 } };
+  return { ok: true, game: drawWord({ ...game, room: started }) };
+}
+
+/**
+ * The team guessed the word.
+ *
+ * TODO(Marcel): write this one, then remove `.skip` in gotIt.test.ts.
+ * 1. Refuse the tap if checkTap returns an error.
+ * 2. Add a point to this turn, and to the clue giver's team for this round.
+ * 3. Raise the step.
+ * 4. Draw the next word, or end the round if the deck is empty.
+ */
+export function gotIt(
+  _game: Game,
+  _playerId: PlayerId,
+  _step: number,
+  _now: number,
+  _random: Random,
+): GameResult {
+  throw new Error("gotIt isn't written yet");
+}
+
+/** Sends the word to the bottom of the deck. */
+export function skipWord(game: Game, playerId: PlayerId, step: number, now: number): GameResult {
+  const error = checkTap(game, playerId, step, now);
+  if (error) return { ok: false, error };
+
+  const { room } = game;
+  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1 } };
+  return { ok: true, game: drawWord(returnWord({ ...game, room: skipped })) };
+}
+
+/** Any phone can report that time is up. Later reports get wrong_screen. */
+export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult {
+  if (!game.room.players[playerId]) return { ok: false, error: "not_in_game" };
+  if (game.room.screen !== "turn") return { ok: false, error: "wrong_screen" };
+  if (!isTimeUp(game.room, now)) return { ok: false, error: "time_left" };
+
+  const team = clueGiverTeam(game.room);
+  const room = finishTurn(game.room);
+  return {
+    ok: true,
+    game: returnWord({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) }),
+  };
+}
+
+/**
+ * Anyone can pass over a clue giver who isn't there. They keep their place in the order.
+ * `missingId` is who the phone showed, so two people tapping at once skip only one player.
+ */
+export function skipPlayer(game: Game, playerId: PlayerId, missingId: PlayerId): GameResult {
+  if (!game.room.players[playerId]) return { ok: false, error: "not_in_game" };
+  if (!isWaiting(game.room)) return { ok: false, error: "wrong_screen" };
+  if (missingId !== game.room.turn.clueGiver) return { ok: false, error: "stale_tap" };
+
+  const team = clueGiverTeam(game.room);
+  return { ok: true, game: { ...game, room: upNext(advanceOrder(game.room, team), team) } };
+}
+
+/** Why a Got it or Skip can't count, or null if it can. */
+export function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
+  if (game.room.screen !== "turn") return "wrong_screen";
+  if (playerId !== game.room.turn.clueGiver) return "not_your_turn";
+  if (step !== game.room.turn.step) return "stale_tap";
+  if (isTimeUp(game.room, now)) return "time_up";
+  return null;
+}
+
+/** Every word is guessed: go to the results, or reshuffle all the words for the next round. */
+export function endRound(game: Game, random: Random): Game {
+  const room = finishTurn(game.room);
+  if (room.round === room.settings.rounds.length) {
+    return { ...game, currentWord: null, room: { ...room, screen: "results", turn: { ...room.turn, wordsLeft: 0 } } };
+  }
+
+  // Fewer points starts. If tied, it's the team that didn't start this round.
+  const ahead = leader(room);
+  const starter = otherTeam(ahead === "tie" ? room.roundStarter : ahead);
+  const order = shuffle(Object.keys(game.deck.words), random);
+  const next: GameRoom = {
+    ...room,
+    screen: "between_rounds",
+    round: room.round + 1,
+    roundStarter: starter,
+    turn: { ...room.turn, wordsLeft: order.length },
+  };
+  return { ...game, currentWord: null, deck: { ...game.deck, order }, room: upNext(next, starter) };
+}
+
+/** Moves the top word of the deck to the clue giver. */
+export function drawWord(game: Game): Game {
+  const [id, ...order] = deckOrder(game);
+  if (id === undefined) throw new Error("The deck is empty");
+  const { room, deck } = game;
+  return {
+    currentWord: { id, ...deck.words[id]! },
+    deck: { ...deck, order },
+    room: { ...room, turn: { ...room.turn, wordsLeft: order.length + 1 } },
+  };
+}
+
+/** The database drops empty lists, so order can be missing on the last word. */
+export function deckOrder(game: Game): string[] {
+  return game.deck.order ?? [];
+}
+
+export function clueGiverTeam(room: GameRoom): Team {
+  return room.players[room.turn.clueGiver]!.team;
+}
+
+/** Puts the current word at the bottom of the deck. */
+function returnWord(game: Game): Game {
+  if (!game.currentWord) return game;
+  const order = [...deckOrder(game), game.currentWord.id];
+  return { ...game, currentWord: null, deck: { ...game.deck, order } };
+}
+
+function finishTurn(room: GameRoom): GameRoom {
+  const { clueGiver, points } = room.turn;
+  return {
+    ...advanceOrder(room, clueGiverTeam(room)),
+    lastTurn: { clueGiver, points },
+    turn: { ...room.turn, startedAt: null },
+  };
+}
+
+function advanceOrder(room: GameRoom, team: Team): GameRoom {
+  const size = battingOrder(room.players, team).length;
+  return { ...room, nextUp: { ...room.nextUp, [team]: (room.nextUp[team] + 1) % size } };
+}
+
+function upNext(room: GameRoom, team: Team): GameRoom {
+  const clueGiver = battingOrder(room.players, team)[room.nextUp[team]]!;
+  return { ...room, turn: { ...room.turn, clueGiver } };
+}
+
+function isWaiting(room: GameRoom): boolean {
+  return ["teams", "between_turns", "between_rounds"].includes(room.screen);
+}
+
+function isTimeUp(room: GameRoom, now: number): boolean {
+  return now >= (room.turn.startedAt ?? 0) + room.settings.turnSeconds * 1000;
+}
