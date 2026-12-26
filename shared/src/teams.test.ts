@@ -28,7 +28,7 @@ it("can give anyone any of the other teams", () => {
 });
 
 it("starts over with names and turn order, but keeps the cards", () => {
-  const named = unwrap(nameTeam(newGame(), "p2", "Frogs"));
+  const named = unwrap(nameTeam(newGame(), "p2", "Frogs", 1000));
   const skipped = unwrap(skipPlayer(named, "p1", "p3"));
   const after = saveAndLoad(unwrap(shuffleTeams(skipped, "p4", Math.random)));
   expect(after.room.teamNames).toBeUndefined();

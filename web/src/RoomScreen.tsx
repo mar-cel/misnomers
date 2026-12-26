@@ -53,7 +53,11 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
     return (
       <main>
         <h1>You're not in this game anymore</h1>
-        <p>Someone removed you from {code}.</p>
+        <p>
+          {room.screen === "lobby"
+            ? `Someone removed you from ${code}.`
+            : `${code} is going on without you. If they play again, you can join from here.`}
+        </p>
         <div className="footer">
           {room.screen === "lobby" && (
             <button type="button" className="primary" onClick={onJoinAgain}>Join again</button>

@@ -25,6 +25,7 @@ import {
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
+  editTeamName as holdTeamName,
   setScored as correctCard,
   shuffleTeams as mixTeams,
   undoTap as takeBackTap,
@@ -201,10 +202,14 @@ export const changeSettings = onCall(async (request): Promise<{ ok: true } | { o
 /** Turns the lobby into a game. */
 export const startGame = onCall((request) => {
   const shortTurns = request.data?.shortTurns === true;
+  const withoutIds: unknown = request.data?.withoutIds ?? [];
+  if (!Array.isArray(withoutIds) || !withoutIds.every((id) => typeof id === "string")) {
+    throw new HttpsError("invalid-argument", "Expected a list of players.");
+  }
   const isDebug = shortTurns || request.data?.debug === true;
   const gameId = newGameId();
   return play(request, (saved, playerId, now) => {
-    const result = startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns });
+    const result = startFromLobby(saved as Lobby, playerId, Math.random, { shortTurns, withoutIds });
     if (!result.ok || isDebug) return result; // Debug games stay out of the history.
     return { ok: true, game: startRecord(result.game, saved as Lobby, gameId, now) };
   });
@@ -256,11 +261,18 @@ export const shuffleTeams = onCall((request) =>
   play(request, (saved, playerId) => mixTeams(saved as Game, playerId, Math.random)),
 );
 
-/** Names the caller's team, if they're the one picked for it. */
+/** Keeps teammates out while the caller types a name, or lets them back in. */
+export const editTeamName = onCall((request) => {
+  const { editing } = request.data ?? {};
+  if (typeof editing !== "boolean") throw new HttpsError("invalid-argument", "Expected true or false.");
+  return play(request, (saved, playerId, now) => holdTeamName(saved as Game, playerId, editing, now));
+});
+
+/** Names the caller's team, unless a teammate is typing. */
 export const nameTeam = onCall((request) => {
   const { name } = request.data ?? {};
   if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
-  return play(request, (saved, playerId) => saveTeamName(saved as Game, playerId, name));
+  return play(request, (saved, playerId, now) => saveTeamName(saved as Game, playerId, name, now));
 });
 
 export const skipPlayer = onCall((request) => {

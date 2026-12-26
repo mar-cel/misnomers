@@ -26,6 +26,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   lobby: [
     "People can join with the code until the game starts.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
+    `Someone never finishes? Once ${MIN_PLAYERS} people are done, any of them can start without the others.`,
     "Settings are open to everyone. Tap Change to see them.",
     "Tap × next to your own name to leave.",
     "If someone can't get back in, tap × next to their name. Then they can join again with the same name.",
@@ -38,7 +39,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   teams: [
     "Teams are picked at random. The numbers show who gives clues first, second and so on.",
     "Not happy with them? Anyone can shuffle the teams until the first turn starts.",
-    "The game picks one person on each team who can name it.",
+    "Tap your team's name at the top to change it, here or between turns. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
   ],
   clue_giver: [
