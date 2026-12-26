@@ -211,6 +211,24 @@ it("lets only one of two people submit the same card, even at the same moment", 
   expect(results).toContainEqual({ ok: false, error: "duplicate", duplicates: [0] });
 });
 
+it("keeps extra cards out of the game, and deletes only your own", async () => {
+  const [ana, ben] = phones as [RoomService, RoomService];
+  await ana.changeSettings(code, { cardsPerPlayer: 3 });
+  await ana.deleteCards(code, ["Ana 1", "Ben 1"]);
+  expect((await ana.myCards(code)).map(({ title }) => title)).toEqual(["Ana 2", "Ana 3", "Ana 4"]);
+  expect(await ben.myCards(code)).toHaveLength(4);
+
+  await ana.deleteCards(code, ["Ana 2"]);
+  await ana.startGame(code);
+  expect((await ana.findRoom(code))!.screen).toBe("lobby"); // Ana is a card short
+
+  await ana.submitCards(code, [{ title: "Ana 3" }, { title: "Ana 4" }, { title: "Ana 5" }]);
+  await ana.startGame(code);
+  const room = await readRoom();
+  expect(room.screen).toBe("teams");
+  expect(room.turn.cardsLeft).toBe(3 * NAMES.length);
+});
+
 it("rejects cards and new players once the game has started", async () => {
   await phones[0]!.startGame(code);
   const late = await connectToEmulators("127.0.0.1", `late-${code}`);

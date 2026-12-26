@@ -124,6 +124,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
+    deleteCards: (code, titles) => tap("deleteCards", { code, titles }),
     changeSettings: (code, change) => tap("changeSettings", { code, change }),
     removePlayer: (code, removedId) => tap("removePlayer", { code, removedId }),
     startGame: (code, options) => tap("startGame", { code, ...options }),

@@ -278,10 +278,10 @@ it("keeps what you're writing when the card count changes", async () => {
   addCards(3);
   await act(() => service.changeSettings("FROG", { cardsPerPlayer: 2 }));
   expect(screen.getByText("my card 3")).toBeTruthy();
-  expect(screen.getByText("Only your first 2 will be used.")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Extra cards (1)" })).toBeTruthy();
   tap("Submit");
   await screen.findByText("Marcel (you)");
-  expect(await service.myCards("FROG")).toHaveLength(2);
+  expect(await service.myCards("FROG")).toHaveLength(3); // the extra one is kept
 });
 
 it("opens help about the current screen, and closes it with a swipe down", async () => {
@@ -462,4 +462,43 @@ it("doesn't let you add the same card twice", async () => {
   tap("Add card");
   expect(screen.getByText("You already wrote this one.")).toBeTruthy();
   expect(screen.getByText("1 of 4")).toBeTruthy();
+});
+
+const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector("strong")!.textContent);
+
+it("keeps extra cards after the count goes down, and moves one up when you delete a card", async () => {
+  await submitCards();
+  await act(async () => service.changeSettings("FROG", { cardsPerPlayer: 3 }));
+  for (let visit = 1; visit <= 2; visit++) {
+    tap("Edit my cards");
+    expect(await screen.findByRole("heading", { name: "Extra cards (1)" })).toBeTruthy();
+    expect(titles()).toHaveLength(4);
+    await save("Submit");
+    await screen.findByText("Marcel (you)");
+  }
+
+  tap("Edit my cards");
+  tap(`Delete ${(await screen.findAllByRole("listitem"))[0]!.querySelector("strong")!.textContent}`);
+  expect(screen.getByText("You still have enough cards.")).toBeTruthy();
+  await save("Delete");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(titles()).toHaveLength(3);
+  expect(await service.myCards("FROG")).toHaveLength(3);
+  expect(((await service.findRoom("FROG")) as Room).players.me!.doneWriting).toBe(true);
+});
+
+it("needs a new card after you delete one you can't spare", async () => {
+  await submitCards();
+  tap("Edit my cards");
+  tap(`Delete ${(await screen.findAllByRole("listitem"))[1]!.querySelector("strong")!.textContent}`);
+  await save("Delete");
+  expect(await service.myCards("FROG")).toHaveLength(3);
+  expect(((await service.findRoom("FROG")) as Room).players.me!.doneWriting).toBe(false);
+  expect(screen.getByText("Add 1 more card to submit.")).toBeTruthy();
+  expect(screen.queryByText(/Everyone now writes/)).toBeNull();
+
+  type("Card 4", "a replacement");
+  tap("Add card");
+  await save("Submit");
+  expect(await screen.findByText("Marcel (you)")).toBeTruthy();
 });

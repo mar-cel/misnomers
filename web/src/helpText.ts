@@ -19,6 +19,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
     "The description is optional. It helps a clue giver who doesn't know what your card means.",
     "Everyone's cards go into one deck, and the whole group plays with it.",
+    "Tap × to delete a card, until the game starts. Extra cards aren't played.",
     "If someone else already wrote the same card, you'll be asked to change yours.",
     "Not enough cards, or too many? Anyone can tap Change to pick another number. The cards you've typed stay on your phone.",
   ],

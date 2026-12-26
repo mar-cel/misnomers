@@ -1,4 +1,4 @@
-import { changeSettings, createRoom, type GameRoom, joinRoom, playAgain, removePlayer, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
+import { changeSettings, createRoom, deleteCards, type GameRoom, joinRoom, playAgain, removePlayer, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
 import type { RoomService } from "./roomService";
 
@@ -56,6 +56,11 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       if (!result.ok) return result;
       save(result.lobby);
       return { ok: true };
+    },
+
+    async deleteCards(code, titles) {
+      const result = deleteCards(find(code), PLAYER_ID, titles);
+      if (result.ok) save(result.lobby);
     },
 
     async changeSettings(code, change) {

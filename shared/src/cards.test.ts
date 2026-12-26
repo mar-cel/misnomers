@@ -44,7 +44,7 @@ describe("submitCards", () => {
 
   it.each([
     ["too few cards", cards().slice(1), "wrong_card_count"],
-    ["too many cards", [...cards(), { title: "extra" }], "wrong_card_count"],
+    ["too many cards", Array.from({ length: 13 }, (_, i) => ({ title: `card ${i}` })), "wrong_card_count"],
     ["a blank card", withFirst({ title: "  " }), "title_required"],
     ["a long card", withFirst({ title: "a".repeat(MAX_TITLE_LENGTH + 1) }), "title_too_long"],
     [

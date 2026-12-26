@@ -1,6 +1,7 @@
-import { findDuplicates } from "./duplicates";
+import { findDuplicates, isSameTitle } from "./duplicates";
 import type { Card } from "./game";
 import type { PlayerId, Room } from "./room";
+import { MAX_CARDS } from "./settings";
 
 export const MAX_TITLE_LENGTH = 60;
 export const MAX_DESCRIPTION_LENGTH = 200;
@@ -25,7 +26,10 @@ export type CardsRejected =
   | { ok: false; error: CardsError }
   | { ok: false; error: "duplicate"; duplicates: number[] }; // places in the submitted list
 
-/** Saves all of a player's cards at once and marks them done. Submitting again replaces them. */
+/**
+ * Saves all of a player's cards at once and marks them done. Submitting again replaces them.
+ * Extra cards, from before the card count went down, are kept but not played.
+ */
 export function submitCards(
   lobby: Lobby,
   playerId: PlayerId,
@@ -37,17 +41,19 @@ export function submitCards(
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
   if (!player) return { ok: false, error: "not_in_room" };
-  if (cards.length !== room.settings.cardsPerPlayer) return { ok: false, error: "wrong_card_count" };
+  if (cards.length < room.settings.cardsPerPlayer || cards.length > MAX_CARDS) {
+    return { ok: false, error: "wrong_card_count" };
+  }
   if (cards.some(({ title }) => title === "")) return { ok: false, error: "title_required" };
   if (cards.some(({ title }) => title.length > MAX_TITLE_LENGTH)) return { ok: false, error: "title_too_long" };
   if (cards.some(({ description = "" }) => description.length > MAX_DESCRIPTION_LENGTH)) {
     return { ok: false, error: "description_too_long" };
   }
 
-  // Only the cards that will be played count. Someone has more if the setting went down.
+  // Extra cards count too, because they're played once a card before them is deleted.
   const otherCards = Object.entries(lobby.myCards ?? {})
     .filter(([id]) => id !== playerId)
-    .flatMap(([, saved]) => saved.slice(0, room.settings.cardsPerPlayer));
+    .flatMap(([, saved]) => saved);
   const duplicates = findDuplicates(cards, otherCards);
   if (duplicates.length > 0) return { ok: false, error: "duplicate", duplicates };
 
@@ -56,6 +62,31 @@ export function submitCards(
     lobby: {
       ...lobby,
       room: { ...room, players: { ...room.players, [playerId]: { ...player, doneWriting: true } } },
+      myCards: { ...lobby.myCards, [playerId]: cards },
+    },
+  };
+}
+
+/** Deletes some of a player's own cards. They stay done if they still have enough. */
+export function deleteCards(
+  lobby: Lobby,
+  playerId: PlayerId,
+  titles: string[],
+): { ok: true; lobby: Lobby } | { ok: false; error: "game_started" | "not_in_room" } {
+  const { room } = lobby;
+  const player = room.players[playerId];
+  if (room.screen !== "lobby") return { ok: false, error: "game_started" };
+  if (!player) return { ok: false, error: "not_in_room" };
+
+  const cards = (lobby.myCards?.[playerId] ?? []).filter(
+    (card) => !titles.some((title) => isSameTitle(title, card.title)),
+  );
+  const doneWriting = Boolean(player.doneWriting) && cards.length >= room.settings.cardsPerPlayer;
+  return {
+    ok: true,
+    lobby: {
+      ...lobby,
+      room: { ...room, players: { ...room.players, [playerId]: { ...player, doneWriting } } },
       myCards: { ...lobby.myCards, [playerId]: cards },
     },
   };
