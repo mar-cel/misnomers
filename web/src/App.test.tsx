@@ -502,3 +502,27 @@ it("needs a new card after you delete one you can't spare", async () => {
   await save("Submit");
   expect(await screen.findByText("Marcel (you)")).toBeTruthy();
 });
+
+it("lets you leave from the lobby, and join again as a new player", async () => {
+  await submitCards();
+  tap("Leave this game");
+  tap("Cancel");
+  tap("Leave this game");
+  await save("Leave");
+  expect(screen.getByRole("button", { name: "Create a new game" })).toBeTruthy();
+  expect(location.hash).toBe("");
+  expect((await service.findRoom("FROG"))!.players[service.playerId]).toBeUndefined();
+  expect(await service.myCards("FROG")).toEqual([]);
+
+  await openNameScreen();
+  expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe("");
+});
+
+it("stays in the lobby when leaving can't connect", async () => {
+  await submitCards();
+  vi.spyOn(service, "removePlayer").mockRejectedValueOnce(new Error("offline"));
+  tap("Leave this game");
+  await save("Leave");
+  expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
+  expect(screen.getByText("Marcel (you)")).toBeTruthy();
+});

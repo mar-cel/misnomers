@@ -17,14 +17,27 @@ interface Props {
 /** Watches the room and picks the screen for this player. */
 export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   const [room, setRoom] = useState<Room | GameRoom>();
+  const [leaving, setLeaving] = useState(false);
   const [opened, setOpened] = useState<"cards" | "settings">(); // from the lobby
 
   // Like collecting a Flow while the screen is visible. The returned function stops it.
   useEffect(() => service.watchRoom(code, setRoom), [service, code]);
 
+  async function leave() {
+    setLeaving(true);
+    try {
+      await service.removePlayer(code, service.playerId);
+      onNewGame();
+    } catch (error) {
+      setLeaving(false);
+      throw error; // The pop-up shows it.
+    }
+  }
+
   if (!room) return <main><p>Loading…</p></main>;
 
   if (!room.players[service.playerId]) {
+    if (leaving) return <main><p>Leaving…</p></main>; // Nobody else removed them.
     return (
       <main>
         <h1>You're not in this game anymore</h1>
@@ -65,6 +78,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
       service={service}
       room={lobby}
       onEditCards={() => setOpened("cards")}
+      onLeave={leave}
       onOpenSettings={() => setOpened("settings")}
     />
   );

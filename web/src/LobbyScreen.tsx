@@ -12,10 +12,12 @@ interface Props {
   room: Room;
   onEditCards: () => void;
   onOpenSettings: () => void;
+  onLeave: () => Promise<void>;
 }
 
-export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Props) {
+export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeave }: Props) {
   const [removingId, setRemovingId] = useState<PlayerId>();
+  const [leaving, setLeaving] = useState(false);
   const removing = removingId && room.players[removingId]; // gone once they're removed
 
   // You first, then by name.
@@ -30,9 +32,13 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
       {group.map(({ id, name, isYou }) => (
         <li key={id}>
           {isYou ? <strong>{name} (you)</strong> : <span>{name}</span>}
-          {!isYou && (
-            <button type="button" aria-label={`Remove ${name}`} onClick={() => setRemovingId(id)}>×</button>
-          )}
+          <button
+            type="button"
+            aria-label={isYou ? "Leave this game" : `Remove ${name}`}
+            onClick={() => (isYou ? setLeaving(true) : setRemovingId(id))}
+          >
+            ×
+          </button>
         </li>
       ))}
     </ul>
@@ -74,6 +80,16 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings }: Prop
           confirmLabel="Remove"
           onConfirm={() => service.removePlayer(room.code, removingId)}
           onClose={() => setRemovingId(undefined)}
+        />
+      )}
+      {leaving && (
+        <ConfirmDialog
+          title="Leave this game?"
+          text="Your name and cards are deleted. You can join again with the code until the game starts."
+          cancelLabel="Cancel"
+          confirmLabel="Leave"
+          onConfirm={onLeave}
+          onClose={() => setLeaving(false)}
         />
       )}
       <div className="footer">
