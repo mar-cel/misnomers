@@ -53,7 +53,11 @@ function Demo() {
         </button>
         <button onClick={() => setGameNumber(gameNumber + 1)}>Restart</button>
       </nav>
-      <GameScreen key={`${gameNumber}-${turnSeconds}-${playerId}`} service={service} />
+      <GameScreen
+        key={`${gameNumber}-${turnSeconds}-${playerId}`}
+        service={service}
+        onNewGame={() => setGameNumber(gameNumber + 1)}
+      />
     </>
   );
 }

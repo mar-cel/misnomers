@@ -6,8 +6,15 @@ import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { CardsScreen } from "./CardsScreen";
 import { SettingsScreen } from "./SettingsScreen";
 
+interface Props {
+  service: RoomService;
+  code: string;
+  /** Leaves a finished game. */
+  onNewGame: () => void;
+}
+
 /** Watches the room and picks the screen for this player. */
-export function RoomScreen({ service, code }: { service: RoomService; code: string }) {
+export function RoomScreen({ service, code, onNewGame }: Props) {
   const [room, setRoom] = useState<Room | GameRoom>();
   const [opened, setOpened] = useState<"cards" | "settings">(); // from the lobby
 
@@ -17,7 +24,9 @@ export function RoomScreen({ service, code }: { service: RoomService; code: stri
   if (!room) return <main><p>Loading…</p></main>;
 
   // Checked first, so someone still editing their cards moves on with everyone else.
-  if (room.screen !== "lobby") return <StartedGame service={service} code={code} />;
+  if (room.screen !== "lobby") {
+    return <StartedGame service={service} code={code} onNewGame={onNewGame} />;
+  }
   const lobby = room as Room;
 
   if (opened === "settings") {
@@ -71,7 +80,7 @@ function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards"
   );
 }
 
-function StartedGame({ service, code }: { service: RoomService; code: string }) {
+function StartedGame({ service, code, onNewGame }: Props) {
   const game = useMemo(() => service.openGame(code), [service, code]);
-  return <GameScreen service={game} />;
+  return <GameScreen service={game} onNewGame={onNewGame} />;
 }

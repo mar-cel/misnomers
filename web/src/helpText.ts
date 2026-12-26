@@ -50,7 +50,10 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "All the cards go back in the deck, and the clue rule changes.",
     "The team with fewer points starts. If it's tied, it's the team that didn't start the last round.",
   ],
-  results: ["Each guessed card was worth 1 point. The points from every round are added up."],
+  results: [
+    "Each guessed card was worth 1 point. The points from every round are added up.",
+    "New game takes you back to the start, to create or join another game. Everyone else stays here until they tap it too.",
+  ],
 };
 
 export const HELP_TOPICS: { title: string; text: string[] }[] = [

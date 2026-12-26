@@ -2,7 +2,13 @@ import { type GameRoom, leader, type Team, totalScores } from "@misnomers/shared
 import { TopBar } from "./GameParts";
 import { ROUND_TEXT } from "./roundText";
 
-export function ResultsScreen({ room, team }: { room: GameRoom; team: Team }) {
+interface Props {
+  room: GameRoom;
+  team: Team;
+  onNewGame: () => void;
+}
+
+export function ResultsScreen({ room, team, onNewGame }: Props) {
   const totals = totalScores(room);
   const winner = leader(room);
   const high = Math.max(totals.A, totals.B);
@@ -31,6 +37,9 @@ export function ResultsScreen({ room, team }: { room: GameRoom; team: Team }) {
           <tr><th scope="row">Total</th><td>{totals.A}</td><td>{totals.B}</td></tr>
         </tfoot>
       </table>
+      <div className="bottom">
+        <button type="button" className="primary" onClick={onNewGame}>New game</button>
+      </div>
     </main>
   );
 }

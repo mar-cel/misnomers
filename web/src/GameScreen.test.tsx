@@ -26,7 +26,7 @@ afterEach(() => {
 function open(playerId: PlayerId, start: Game = newGame()): GameService {
   game = createFakeGame(start);
   const service = game.phone(playerId);
-  render(<GameScreen service={service} />);
+  render(<GameScreen service={service} onNewGame={() => {}} />);
   return service;
 }
 
@@ -45,7 +45,7 @@ it("shows the card only to the clue giver", async () => {
   expect(screen.getByRole("heading", { name: "card 1" })).toBeTruthy();
   cleanup();
 
-  render(<GameScreen service={game.phone("p1")} />);
+  render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
   expect(screen.queryByText("card 1")).toBeNull();
   expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
   expect(screen.getByText("Team B is guessing")).toBeTruthy();
@@ -162,7 +162,7 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("Player 4");
   cleanup();
 
-  render(<GameScreen service={game.phone("p4")} />);
+  render(<GameScreen service={game.phone("p4")} onNewGame={() => {}} />);
   expect(screen.getByText("You're Team B")).toBeTruthy();
   expect(screen.getByText("Your team is guessing")).toBeTruthy();
   expect(screen.getByText("Guessing for Team B:").parentElement!.textContent).toContain("you");

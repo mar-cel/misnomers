@@ -139,7 +139,7 @@ function DebugRoom({ game, onExit }: { game: DebugGame; onExit: () => void }) {
         <button onClick={onExit}>New</button>
         {error && <p role="alert" className="error">{error}</p>}
       </nav>
-      <RoomScreen key={viewAs} service={phone} code={code} />
+      <RoomScreen key={viewAs} service={phone} code={code} onNewGame={onExit} />
     </>
   );
 }
