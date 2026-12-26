@@ -29,8 +29,10 @@ const timeUp = (game: Game, at: number) =>
   apply(game, { type: "end_turn" }, at, (g) => unwrap(endTurn(g, "p1", at)));
 const voteOver = (game: Game, at: number) =>
   saveAndLoad(recordVotes(game, unwrap(endVote(game, "p1", at, noShuffle)), at));
-const voteIn = (game: Game, card: string, at: number) =>
-  voteOver(unwrap(claimCard(game, game.room.lastTurn!.clueGiver, card, at - 20_000)), at);
+function voteIn(game: Game, card: string, at: number): Game {
+  const claimed = unwrap(claimCard(game, game.room.lastTurn!.clueGiver, card, at - 20_000));
+  return voteOver(unwrap(castVote(claimed, "p4", card, "keep", at - 1, noShuffle)), at);
+}
 
 it("saves who gave the clues for each tap, and when, without names or titles", () => {
   let game = start(recorded(3), 2000);

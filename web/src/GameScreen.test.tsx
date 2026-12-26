@@ -483,6 +483,7 @@ it.each([["round", 1], ["game", 3]])("vetoes the last card of a %s from the list
   await tap("Thumbs down: card 1");
   expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
   expect(screen.getByText("Waiting for votes.")).toBeTruthy();
+  await act(() => game.phone("p2").castVote("c1", "veto"));
   await wait(20_000);
   expect(screen.getByText(`Round ${round}`)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Start my turn" })).toBeTruthy();
