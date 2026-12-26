@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimalIcon, TeamIcon } from "./GameParts";
 import type { GameService } from "./gameService";
+import { PencilIcon } from "./Icons";
 import { TextField } from "./TextField";
 import { useTap } from "./useTap";
 
@@ -20,15 +21,14 @@ interface Props {
   room: GameRoom;
 }
 
-/** Your team's label: an icon and the name, or a sentence if there's a prefix. Tap it to name the team, unless a teammate is already typing. */
-export function NameTeam({ service, room, prefix }: Props & { prefix?: string }) {
+/** Your team's icon and name. Tap it to change them, unless a teammate is already typing. The pencil on the Teams screen says so. */
+export function NameTeam({ service, room }: Props) {
   const { team } = room.players[service.playerId]!;
   const namer = useNamer(service, room, team);
   const { busy, send } = useTap();
   const naming = room.naming?.[team];
   const isMine = naming?.playerId === service.playerId; // also once time is up, until someone takes over
   const takenBy = namer && namer !== service.playerId ? room.players[namer]!.name : undefined;
-  const name = teamName(room, team);
 
   return (
     <>
@@ -39,22 +39,14 @@ export function NameTeam({ service, room, prefix }: Props & { prefix?: string })
         disabled={busy || takenBy !== undefined}
         onClick={() => void send(() => service.editTeamName(true))}
       >
-        {!prefix && !takenBy && <TeamIcon room={room} team={team} label="Your team" />}
-        <span>{prefix ? `${prefix} ${name}` : takenBy ? `${takenBy} is typing` : name}</span>
-        {prefix && !takenBy && <span aria-hidden="true"> ✎</span>}
+        {!takenBy && <TeamIcon room={room} team={team} label="Your team" />}
+        <span>{takenBy ? `${takenBy} is typing` : teamName(room, team)}</span>
+        {!takenBy && room.screen === "teams" && <PencilIcon />}
       </button>
       {/* The room says who is typing, so a refresh opens this again. The key restarts it on a new tap. */}
       {isMine && <NameDialog key={naming.since} service={service} room={room} team={team} />}
     </>
   );
-}
-
-/** Says what tapping the label does, or who got there first. */
-export function NamingStatus({ service, room }: Props) {
-  const { team } = room.players[service.playerId]!;
-  const namer = useNamer(service, room, team);
-  if (namer && namer !== service.playerId) return <p>{room.players[namer]!.name} is naming your team</p>;
-  return <p>Tap to change the name or icon</p>;
 }
 
 /** Draws again when the time to type runs out, because the room itself doesn't change then. */

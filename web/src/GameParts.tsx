@@ -11,20 +11,20 @@ interface TopBarProps {
   title: string;
   detail?: string;
   help: HelpScreen;
-  /** Your own team, on screens without the team cards. */
-  team?: ReactNode;
+  /** Next to the help button. */
+  extra?: ReactNode;
   /** Set during turns, so the help panel starts with this round's rule. */
   room?: GameRoom;
 }
 
-export function TopBar({ title, detail, help, team, room }: TopBarProps) {
+export function TopBar({ title, detail, help, extra, room }: TopBarProps) {
   return (
     <header className="top-bar">
       <div>
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}
       </div>
-      {team}
+      {extra}
       <HelpButton screen={help} clueRule={room && clueRule(room)} />
     </header>
   );
@@ -69,14 +69,13 @@ export function cardsLeft(room: GameRoom): string {
   return `${count} ${count === 1 ? "card" : "cards"} left`;
 }
 
-/** Who guesses for the current or next clue giver. */
-export function Guessers({ room, playerId }: { room: GameRoom; playerId: PlayerId }) {
+/** A team in clue order, without the current or next clue giver. */
+export function Teammates({ room, playerId, team }: { room: GameRoom; playerId: PlayerId; team: Team }) {
   const { clueGiver } = room.turn;
-  const { team } = room.players[clueGiver]!;
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
     .map((id) => (id === playerId ? "you" : room.players[id]!.name));
-  return <p className="guessers"><PeopleIcon role="img" aria-label="Guessing" /><span>{names.join(", ")}</span></p>;
+  return <p className="teammates"><PeopleIcon role="img" aria-label="Teammates" /><span>{names.join(", ")}</span></p>;
 }
 
 /** Which cards each team guessed in the round that just ended. */

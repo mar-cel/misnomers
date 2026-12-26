@@ -38,8 +38,8 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Advanced: extras most groups can leave alone.",
   ],
   teams: [
-    "Teams are picked at random. The numbers show who gives clues first, second and so on.",
-    "Not happy with them? Anyone can shuffle the teams until the first turn starts.",
+    "Teams are picked at random. The arrow shows who gives clues first, and the names are in order.",
+    "Not happy with them? Anyone can tap the crossed arrows at the top to shuffle the teams, until the first turn starts.",
     "Tap your team's name to change the name or icon, here or later in the game. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
   ],

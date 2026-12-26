@@ -1,5 +1,5 @@
 import { type GameRoom, isVoting, votedCount } from "@misnomers/shared";
-import { cardsLeft, ClueRule, Guessers, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, Teammates, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { StartOrWait } from "./StartOrWait";
 import { TeamCards } from "./TeamCards";
@@ -21,7 +21,7 @@ export function BetweenTurnsScreen({ service, room }: { service: GameService; ro
       ) : (
         <div className={next.team === team ? "headline solid" : "headline"} data-team={next.team}>
           <h1>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</h1>
-          <Guessers room={room} playerId={service.playerId} />
+          <Teammates room={room} playerId={service.playerId} team={next.team} />
         </div>
       )}
       <TeamCards service={service} room={room} />
