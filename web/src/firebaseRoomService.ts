@@ -1,7 +1,7 @@
 import { type JoinResult, type GameRoom, type Room, type Card, withPlayers } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
-import { connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
+import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
+import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import type { RoomService, SubmitResult } from "./roomService";
 
@@ -39,12 +39,21 @@ export function connectToEmulators(host: string, appName?: string): Promise<Room
   return signIn(app);
 }
 
+const RETRY_MS = 1000;
+
 /** Signs in anonymously and returns the service for this player. */
 async function signIn(app: FirebaseApp): Promise<RoomService> {
   const auth = getAuth(app);
   const database = getDatabase(app);
   const functions = getFunctions(app);
   const { user } = await signInAnonymously(auth);
+
+  // A browser can drop the saved sign-in while the page is open. An iPhone did, in a real game.
+  // This page still has it, so put it back. Signing in again would make them a new player.
+  onAuthStateChanged(auth, (current) => {
+    if (!current) void updateCurrentUser(auth, user).catch(console.error);
+  });
+
   const callCreateRoom = httpsCallable<{ groupSize: number }, string>(functions, "createRoom");
   const callJoinRoom = httpsCallable<{ code: string; name: string }, JoinResult>(functions, "joinRoom");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
@@ -61,8 +70,25 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     clockOffset = snapshot.val() ?? 0;
   });
 
+  /** Keeps watching, even after the database stops it because the sign-in was gone for a moment. */
+  function watch(path: string, onChange: (snapshot: DataSnapshot) => void, onStopped?: () => void) {
+    let retry: ReturnType<typeof setTimeout>;
+    let stop: () => void;
+    const listen = () => {
+      stop = onValue(ref(database, path), onChange, () => {
+        onStopped?.();
+        retry = setTimeout(listen, RETRY_MS);
+      });
+    };
+    listen();
+    return () => {
+      clearTimeout(retry);
+      stop();
+    };
+  }
+
   function watchRoom<R extends Room | GameRoom>(code: string, onChange: (room: R) => void) {
-    return onValue(roomRef(code), (snapshot) => {
+    return watch(`games/${code}/room`, (snapshot) => {
       const room: R | null = snapshot.val();
       if (room) onChange(withPlayers(room));
     });
@@ -87,8 +113,8 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       serverNow: () => Date.now() + clockOffset,
       watchGame: (onChange) => watchRoom(code, onChange),
       watchCurrentCard: (onChange) =>
-        onValue(
-          ref(database, `games/${code}/currentCard`),
+        watch(
+          `games/${code}/currentCard`,
           (snapshot) => onChange(snapshot.val()),
           () => onChange(null), // The turn ended, so this phone may no longer read it.
         ),
