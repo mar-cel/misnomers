@@ -17,7 +17,7 @@ export const AI_KEY = defineSecret("ANTHROPIC_API_KEY");
 
 const DESCRIBE = `You help with a party game where people guess each other's cards.
 Write a short description of the card in the user's message, for a clue giver who doesn't know what it is.
-- Short: at most 140 characters, in the card's language.
+- Keep it succinct: ideally one or two short sentences, in the card's language. Only a strange or unusual title that needs more help may use up to 180 characters.
 - Make clear what or who it is. The joke never replaces that.
 - Make it memorable: one vivid detail or image that fits only this card. The same cards come back in later rounds with one-word clues and charades, so people should remember it.
 - Avoid stock phrases that would suit many cards, such as "a popular" or "a famous".
