@@ -5,7 +5,7 @@ import { BetweenTurnsScreen } from "./BetweenTurnsScreen";
 import type { GameService } from "./gameService";
 import { ResultsScreen } from "./ResultsScreen";
 import { TeamsScreen } from "./TeamsScreen";
-import { playTimeUp } from "./timeUpSound";
+import { alertTurnOver } from "./turnOverAlert";
 import { TurnScreen } from "./TurnScreen";
 import { useKeepScreenOn } from "./useKeepScreenOn";
 import "./game.css";
@@ -19,7 +19,7 @@ interface Props {
 export function GameScreen({ service, onNewGame }: Props) {
   const [room, setRoom] = useState<GameRoom>();
   useEffect(() => service.watchGame(setRoom), [service]);
-  useTimeUpSound(service, room);
+  useTurnOverAlert(room?.screen);
   useKeepScreenOn(room?.screen === "turn");
 
   // Without this player, RoomScreen is about to say they were removed.
@@ -41,12 +41,11 @@ export function GameScreen({ service, onNewGame }: Props) {
   }
 }
 
-/** Plays once, on the clue giver's phone. Only running out of time leads from turn to between_turns. */
-function useTimeUpSound(service: GameService, room: GameRoom | undefined) {
-  const lastScreen = useRef(room?.screen);
+/** Alerts every phone once, when time runs out or the last card is guessed. */
+function useTurnOverAlert(screen: GameRoom["screen"] | undefined) {
+  const last = useRef(screen);
   useEffect(() => {
-    const ranOut = lastScreen.current === "turn" && room?.screen === "between_turns";
-    if (ranOut && room.lastTurn?.clueGiver === service.playerId) playTimeUp();
-    lastScreen.current = room?.screen;
-  }, [service, room]);
+    if (last.current === "turn" && screen !== "turn") alertTurnOver();
+    last.current = screen;
+  }, [screen]);
 }

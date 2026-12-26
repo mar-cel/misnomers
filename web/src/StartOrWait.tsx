@@ -2,7 +2,6 @@ import { canRemove, type GameRoom, MIN_TEAM_SIZE, nextIfSkipped, teamName } from
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { GameService } from "./gameService";
-import { unlockSound } from "./timeUpSound";
 import { useTap } from "./useTap";
 
 interface Props {
@@ -27,10 +26,7 @@ function StartButton({ service, label }: { service: GameService; label: string }
       <button
         className="primary start"
         disabled={busy}
-        onClick={() => {
-          unlockSound();
-          void send(() => service.startTurn());
-        }}
+        onClick={() => void send(() => service.startTurn())}
       >
         {label}
       </button>

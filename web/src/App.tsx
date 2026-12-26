@@ -5,6 +5,7 @@ import { OpenLinkScreen } from "./OpenLinkScreen";
 import { RoomScreen } from "./RoomScreen";
 import type { RoomService } from "./roomService";
 import { StartScreen } from "./StartScreen";
+import { useSoundUnlock } from "./turnOverAlert";
 
 type Step =
   | { screen: "start" }
@@ -15,6 +16,7 @@ type Step =
 
 export function App({ service }: { service: RoomService }) {
   const [step, setStep] = useState<Step>(firstStep);
+  useSoundUnlock();
 
   // Keeps the code in the address (…/#FROG), like SavedStateHandle: it survives a refresh.
   const code = "code" in step ? step.code : undefined;
