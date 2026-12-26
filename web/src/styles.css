@@ -1,24 +1,24 @@
 /*
  * The app's colors, named by job, like colors.xml. The dark values below are its values-night.
- * "on" means text on top of that color. Navy and mint, and red only to warn. Keep it to those.
+ * "on" means text on top of that color. Navy, mint and gray, and red only to warn. Keep it to those.
  */
 :root {
   color-scheme: light;
-  --page: #f8f8fb;
+  --page: #f8f8f9;
   --surface: #fff;
   --text: #1b2549;
-  --muted: #59607d;
-  --line: #bcc0d0;
-  --disabled: #e0e1ea;
-  --on-disabled: #565c78;
+  --muted: #5b5f6b;
+  --line: #bfc2c9;
+  --disabled: #eeeff2;
+  --on-disabled: #666b78;
   --brand: #1b2549;
   --on-brand: #fff;
-  --brand-soft: #ebecf3;
+  --brand-soft: #ecedf0;
   --got-it: #1b2549;
   --on-got-it: #fff;
-  --got-it-soft: #ebecf3;
-  --skip: #d3d7e6;
-  --on-skip: #1b2549;
+  --got-it-soft: #ecedf0;
+  --tertiary: #d9dbe0;
+  --on-tertiary: #1b2549;
   --urgent: #c21a2c;
   --on-urgent: #fff;
   --error: #b3261e;
@@ -37,18 +37,18 @@
   --page: #0f1530;
   --surface: #1a2347;
   --text: #eef1fb;
-  --muted: #aab3d4;
-  --line: #55608f;
-  --disabled: #2c3560;
-  --on-disabled: #aab3d4;
+  --muted: #b3b7c2;
+  --line: #5c6170;
+  --disabled: #262b3d;
+  --on-disabled: #a2a7b5;
   --brand: #c9d4ff;
   --on-brand: #131a3a;
-  --brand-soft: #252f5c;
+  --brand-soft: #30343f;
   --got-it: #c9d4ff;
   --on-got-it: #131a3a;
-  --got-it-soft: #252f5c;
-  --skip: #46518a;
-  --on-skip: #eef1fb;
+  --got-it-soft: #30343f;
+  --tertiary: #4b505d;
+  --on-tertiary: #fff;
   --urgent: #d93040;
   --on-urgent: #fff;
   --error: #ff9c94;
@@ -125,13 +125,13 @@ input[aria-invalid="true"] { border-color: var(--error); }
 
 button {
   min-height: 56px;
-  border: 1.5px solid var(--brand);
+  border: 1.5px solid var(--tertiary);
   border-radius: 10px;
-  color: var(--brand);
-  background: var(--surface);
+  color: var(--on-tertiary);
+  background: var(--tertiary);
   font: 600 17px system-ui, sans-serif;
 }
-button.primary { color: var(--on-brand); background: var(--brand); }
+button.primary { border-color: var(--brand); color: var(--on-brand); background: var(--brand); }
 button:disabled { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }
 button.back { min-height: 44px; padding: 0; align-self: flex-start; border: 0; background: none; font-size: 16px; }
 

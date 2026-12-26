@@ -176,6 +176,6 @@ tfoot td { font-weight: 700; }
 .tap-message:has(span) strong { font-size: 16px; }
 .tap-message span { font-size: 20px; }
 .tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
-.tap-flash.skipped { --flash: var(--skip); --on-flash: var(--on-skip); }
-.tap-flash.undone { --flash: var(--skip); --on-flash: var(--on-skip); }
+.tap-flash.skipped { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
+.tap-flash.undone { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
