@@ -1,4 +1,4 @@
-import { type GameRoom, nextIfSkipped } from "@misnomers/shared";
+import { canRemove, type GameRoom, MIN_TEAM_SIZE, nextIfSkipped } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { GameService } from "./gameService";
@@ -59,17 +59,37 @@ interface DialogProps {
 }
 
 function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
+  const [removing, setRemoving] = useState(false);
   const missingId = room.turn.clueGiver;
   const missing = room.players[missingId]!;
   const next = room.players[nextIfSkipped(room)]!;
+
+  if (removing) {
+    return (
+      <ConfirmDialog
+        key="remove"
+        title={`Remove ${missing.name}?`}
+        text={`They're out for the rest of this game and can't rejoin it. Their cards stay in the deck.`}
+        cancelLabel="Cancel"
+        confirmLabel="Remove"
+        onConfirm={() => service.removePlayer(missingId)}
+        onClose={onClose}
+      />
+    );
+  }
   return (
     <ConfirmDialog
+      key="skip"
       title={`Skip ${missing.name}'s turn?`}
       text={`${next.name} goes next for Team ${missing.team}. ${missing.name} stays in the order.`}
       cancelLabel="Wait"
       confirmLabel="Skip"
       onConfirm={() => service.skipPlayer(missingId)}
       onClose={onClose}
-    />
+    >
+      {canRemove(room, missingId)
+        ? <button className="link" onClick={() => setRemoving(true)}>Remove {missing.name} from the game</button>
+        : <p>You can't remove them, because each team needs {MIN_TEAM_SIZE} people.</p>}
+    </ConfirmDialog>
   );
 }

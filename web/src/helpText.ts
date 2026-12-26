@@ -24,6 +24,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "People can join with the code until the game starts.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
     "Settings are open to everyone. Tap Change to see them.",
+    "If someone can't get back in, tap × next to their name. Then they can join again with the same name.",
   ],
   settings: [
     "Cards per person: more cards make a longer game.",
@@ -44,7 +45,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
-    "If they've left, anyone else can skip them for this turn.",
+    "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
   between_rounds: [
     "All the cards go back in the deck, and the clue rule changes.",

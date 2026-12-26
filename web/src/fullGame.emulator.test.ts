@@ -130,6 +130,27 @@ it("doesn't end a turn early, and skips a missing player once", async () => {
   expect((await readRoom()).screen).toBe("turn");
 });
 
+it("removes a player from the lobby, who can come back on another phone with the same name", async () => {
+  await phones[0]!.removePlayer(code, phones[3]!.playerId);
+  let room = (await phones[0]!.findRoom(code)) as Room;
+  expect(Object.keys(room.players)).toHaveLength(3);
+  expect(await phones[3]!.myCards(code)).toEqual([]);
+
+  const newPhone = await connectToEmulators("127.0.0.1", `new-${code}`);
+  expect((await newPhone.joinRoom(code, NAMES[3]!)).ok).toBe(true);
+  await newPhone.submitCards(code, newCards("new phone"));
+  await phones[3]!.removePlayer(code, phones[0]!.playerId); // No longer in the room, so this does nothing.
+
+  await newPhone.startGame(code);
+  room = (await phones[0]!.findRoom(code)) as Room;
+  expect(room.screen).toBe("teams");
+  expect(Object.keys(room.players)).toHaveLength(4);
+
+  // Two against two is the smallest game, so nobody can be removed now.
+  await phones[0]!.openGame(code).removePlayer(phones[1]!.playerId);
+  expect(Object.keys((await readRoom()).players)).toHaveLength(4);
+});
+
 it("rejects cards and new players once the game has started", async () => {
   await phones[0]!.startGame(code);
   const late = await connectToEmulators("127.0.0.1", `late-${code}`);

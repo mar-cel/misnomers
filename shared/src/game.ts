@@ -60,6 +60,7 @@ export type GameError =
   | "wrong_screen"
   | "not_in_game"
   | "not_your_turn"
+  | "team_too_small"
   | "stale_tap"
   | "time_up"
   | "time_left";

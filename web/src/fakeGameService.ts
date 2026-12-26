@@ -4,6 +4,7 @@ import {
   type GameResult,
   gotIt,
   type PlayerId,
+  removePlayer,
   skipPlayer,
   skipCard,
   startTurn,
@@ -47,6 +48,10 @@ export function createFakeGame(game: Game): FakeGame {
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
+      removePlayer: async (removedId) => {
+        const result = removePlayer(game, playerId, removedId);
+        await save(result.ok ? { ok: true, game: result.saved as Game } : result);
+      },
       playAgain: async () => {}, // The fake room service does this, because it has the lobby.
     }),
   };

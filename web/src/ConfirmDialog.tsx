@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useTap } from "./useTap";
 
 interface Props {
   title: string;
   text: string;
+  /** Anything extra, below the buttons. */
+  children?: ReactNode;
   cancelLabel: string;
   confirmLabel: string;
   onConfirm: () => Promise<void>;
@@ -11,7 +13,7 @@ interface Props {
 }
 
 /** Stays open after confirming, until the watched room changes and the screen behind it goes away. */
-export function ConfirmDialog({ title, text, cancelLabel, confirmLabel, onConfirm, onClose }: Props) {
+export function ConfirmDialog({ title, text, children, cancelLabel, confirmLabel, onConfirm, onClose }: Props) {
   const { busy, error, send } = useTap();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -30,6 +32,7 @@ export function ConfirmDialog({ title, text, cancelLabel, confirmLabel, onConfir
           {confirmLabel}
         </button>
       </div>
+      {children}
     </dialog>
   );
 }

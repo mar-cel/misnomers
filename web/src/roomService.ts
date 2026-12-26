@@ -22,6 +22,8 @@ export interface RoomService {
   myCards(code: string): Promise<Card[]>;
   /** Calls onChange now and after every change. Returns a function that stops watching. */
   watchRoom(code: string, onChange: (room: Room | GameRoom) => void): () => void;
+  /** Takes someone out of the lobby. */
+  removePlayer(code: string, removedId: PlayerId): Promise<void>;
   /** Anyone can start. If the rules say no, this resolves and the watched room shows why. */
   startGame(code: string, options?: { shortTurns: boolean }): Promise<void>;
   /** The game being played in this room, once it has started. */

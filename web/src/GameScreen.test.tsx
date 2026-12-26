@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import type { Game, PlayerId } from "@misnomers/shared";
+import { DEFAULT_ROUNDS, type Game, type PlayerId, startGame } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { newGame } from "../../shared/src/testGame";
+import { lobby, newGame, noShuffle, unwrap } from "../../shared/src/testGame";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
 import { GameScreen } from "./GameScreen";
 import type { GameService } from "./gameService";
@@ -170,4 +170,24 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
   expect(screen.getByText("Guessing for Team A:").parentElement!.textContent).toContain("Player 2");
   expect(screen.getByText("You're Team B")).toBeTruthy();
   expect(screen.getByText(/Team B \(you\)/)).toBeTruthy();
+});
+
+it("doesn't offer to remove someone when their team would be too small", async () => {
+  open("p1");
+  await tap("Player 3 not here?");
+  expect(screen.getByText("You can't remove them, because each team needs 2 people.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Remove Player 3 from the game" })).toBeNull();
+});
+
+it("removes a missing clue giver, and the next one is up", async () => {
+  const cards = [{ title: "card 1" }];
+  const settings = { cardsPerPlayer: 4, turnSeconds: 60, rounds: DEFAULT_ROUNDS };
+  open("p1", unwrap(startGame(lobby(6), cards, settings, noShuffle)));
+  await tap("Player 4 not here?");
+  await tap("Remove Player 4 from the game");
+  expect(screen.getByText("Remove Player 4?")).toBeTruthy();
+  await tap("Remove");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Waiting for Player 5")).toBeTruthy();
+  expect(screen.queryByText("Player 4")).toBeNull();
 });

@@ -390,3 +390,23 @@ it("plays again with the same group, writing new cards", async () => {
   expect(screen.getByText("Same teams as last game. New people even them out.")).toBeTruthy();
   expect(screen.getByText("Still writing (3)")).toBeTruthy();
 });
+
+it("removes someone from the lobby after you confirm", async () => {
+  await submitCards();
+  expect(screen.getByText("Waiting for 1 person to finish.")).toBeTruthy();
+  tap("Remove Hana");
+  expect(screen.getByText("Remove Hana?")).toBeTruthy();
+  await act(async () => tap("Remove"));
+  expect(screen.queryByText("Hana")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Gus")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Remove Marcel" })).toBeNull();
+});
+
+it("tells someone they were removed, and lets them join again", async () => {
+  await submitCards();
+  await act(() => service.removePlayer("FROG", service.playerId));
+  expect(screen.getByText("You're not in this game anymore")).toBeTruthy();
+  tap("Join again");
+  expect(await screen.findByLabelText("Your name")).toBeTruthy();
+});
