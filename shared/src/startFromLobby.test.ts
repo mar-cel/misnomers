@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { CARDS_PER_PLAYER, type Lobby, submitCards } from "./cards";
 import { defaultTurnSeconds, startFromLobby } from "./game";
 import { lobby, noShuffle, saveAndLoad, unwrap } from "./testGame";
-import { startTurn } from "./turn";
+import { gotIt, startTurn } from "./turn";
 
 /** A lobby where the first `doneCount` players have submitted. */
 function lobbyWith(playerCount: number, doneCount = playerCount): Lobby {
@@ -16,12 +16,20 @@ function lobbyWith(playerCount: number, doneCount = playerCount): Lobby {
   return result;
 }
 
-it("puts everyone's cards in one deck and keeps no copy a player could read", () => {
+it("puts everyone's cards in one deck", () => {
   const game = unwrap(startFromLobby(lobbyWith(4), "p2", Math.random));
   const titles = Object.values(game.deck.cards).map((card) => card.title);
   expect(new Set(titles).size).toBe(4 * CARDS_PER_PLAYER);
   expect(game.room.screen).toBe("teams");
-  expect(game).not.toHaveProperty("myCards");
+});
+
+it("still knows who wrote each card once the game is being played", () => {
+  const before = lobbyWith(4);
+  let game = unwrap(startFromLobby(before, "p1", noShuffle));
+  const { clueGiver } = game.room.turn;
+  game = unwrap(startTurn(game, clueGiver, 0));
+  game = unwrap(gotIt(game, clueGiver, 0, 1, noShuffle));
+  expect(game.myCards).toEqual(before.myCards);
 });
 
 it("can be saved, loaded and played", () => {

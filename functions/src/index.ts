@@ -83,7 +83,7 @@ export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: 
   return result.ok ? { ok: true } : result;
 });
 
-/** Turns the lobby into a game. The new game replaces everyone's saved cards. */
+/** Turns the lobby into a game. */
 export const startGame = onCall((request) =>
   play(request, (saved, playerId) => startFromLobby(saved as Lobby, playerId, Math.random)),
 );

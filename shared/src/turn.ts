@@ -126,6 +126,7 @@ function drawCard(game: Game): Game {
   if (id === undefined) throw new Error("The deck is empty");
   const { room, deck } = game;
   return {
+    ...game,
     currentCard: { id, ...deck.cards[id]! },
     deck: { ...deck, order },
     room: { ...room, turn: { ...room.turn, cardsLeft: order.length + 1 } },

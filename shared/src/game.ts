@@ -53,6 +53,7 @@ export interface Game {
     cards: Record<string, Card>;
     order: string[]; // cards still to play this round, without the current one
   };
+  myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
 }
 
 export type GameError =
@@ -89,7 +90,8 @@ export function startFromLobby(lobby: Lobby, playerId: PlayerId, random: Random)
 
   const cards = ids.flatMap((id) => myCards[id] ?? []);
   const settings = { turnSeconds: defaultTurnSeconds(ids.length), rounds: DEFAULT_ROUNDS };
-  return startGame(room, cards, settings, random);
+  const result = startGame(room, cards, settings, random);
+  return result.ok ? { ok: true, game: { ...result.game, myCards } } : result;
 }
 
 /** Locks the lobby: splits the teams, shuffles the deck and picks who goes first. */

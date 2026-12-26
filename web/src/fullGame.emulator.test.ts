@@ -58,6 +58,9 @@ it("plays a whole game, with every card guessed once in every round", async () =
     stop();
   }
 
+  // Each player can still read back their own cards.
+  expect((await phones[0]!.myCards(code)).map((card) => card.title)).toEqual(["Ana 1", "Ana 2", "Ana 3", "Ana 4"]);
+
   const { A, B } = totalScores(room);
   expect(A + B).toBe(3 * cardCount);
   for (let round = 0; round < 3; round++) {
