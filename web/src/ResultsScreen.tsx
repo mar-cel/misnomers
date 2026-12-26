@@ -1,4 +1,4 @@
-import { type GameRoom, leader, teamName, totalScores } from "@misnomers/shared";
+import { type GameRoom, isVoting, leader, teamName, totalScores } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MyTeam, RoundCards, TopBar } from "./GameParts";
@@ -6,6 +6,7 @@ import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
+import { VoteStatus } from "./VoteStatus";
 
 interface Props {
   service: GameService;
@@ -51,7 +52,9 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
       <RoundCards room={room} round={room.round} />
       <div className="bottom sticky">
         <UndoLastCard service={service} room={room} />
-        <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>
+        {isVoting(room)
+          ? <VoteStatus room={room} />
+          : <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>}
         <button type="button" onClick={onNewGame}>New game</button>
       </div>
       {confirming && (

@@ -190,7 +190,7 @@ it("takes back the clue giver's last tap, even the one that ended the round", as
     const card = await cardNow();
     const { step } = (await readRoom()).turn;
     await giver[tap](step);
-    expect((await readRoom()).turn.lastGuessed).toBe(tap === "gotIt" ? card : undefined);
+    expect((await readRoom()).turn.lastCard?.title).toBe(tap === "gotIt" ? card : undefined);
     await Promise.all([other.undoTap(step + 1), giver.undoTap(step + 1), giver.undoTap(step + 1)]);
     room = await readRoom();
     expect(room.turn).toMatchObject({ step: step + 2, points: 0, cardsLeft: 16 });
@@ -235,6 +235,30 @@ it("shows skipped cards to the clue giver only, and lets them reopen a round", a
     { type: "unscore_card", card: id, round: 1 },
     { type: "score_card", card: id, round: 1 },
   ]);
+});
+
+it("ends a vote once, when everyone votes at the same moment", async () => {
+  await phones[0]!.startGame(code);
+  const { clueGiver, step } = (await readRoom()).turn;
+  await gameOf(clueGiver).startTurn();
+  await gameOf(clueGiver).gotIt(step);
+  const others = phones.filter((phone) => phone.playerId !== clueGiver).map((phone) => phone.openGame(code));
+  const { id } = (await readRoom()).turn.lastCard!;
+  await Promise.all([...others, gameOf(clueGiver)].map((game) => game.vetoCard(id)));
+  let room = await readRoom();
+  expect(Object.keys(room.vetoes![id]!.votes).sort()).toEqual(others.map(({ playerId }) => playerId).sort());
+
+  for (; room.screen === "turn"; room = await readRoom()) await gameOf(clueGiver).gotIt(room.turn.step);
+  expect(room.lastTurn!.endedAt).toBeGreaterThan(0);
+  await gameOf(room.turn.clueGiver).startTurn();
+  expect((await readRoom()).screen).toBe("between_rounds");
+
+  await Promise.all([...others, gameOf(clueGiver)].map((game) => game.castVote(id, "veto")));
+  room = await readRoom();
+  expect(room).toMatchObject({ screen: "between_turns", round: 1, lastTurn: { points: 15 }, turn: { cardsLeft: 1 } });
+  expect(room.vetoes).toBeUndefined();
+  const { events } = await readAsAdmin(`games/${code}/record`);
+  expect(events.at(-1)).toMatchObject({ type: "veto", card: id, round: 1 });
 });
 
 it("doesn't end a turn early, and skips a missing player once", async () => {

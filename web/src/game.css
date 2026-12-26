@@ -160,33 +160,25 @@ tfoot td { font-weight: 700; }
   .headline { padding: 14px 0; }
 }
 
-/* Tints the whole screen once, with the word at the top. Taps go through it. */
-.tap-status { position: absolute; } /* takes no space in the page */
-.tap-flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
-.tap-flash::before { content: ""; position: absolute; inset: 0; background: var(--flash); animation: flash-tint 1.2s ease-out both; }
-.tap-message {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 8px 28px;
+/* What the clue giver just tapped, for everyone else. Lies over the top bar for a few seconds. */
+.tap-toast { position: fixed; z-index: 2; top: 8px; left: 50%; width: calc(100% - 32px); max-width: 448px; transform: translateX(-50%); pointer-events: none; }
+.tap-toast button { pointer-events: auto; }
+.tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
+.tint.got_it { background: var(--got-it); }
+.guessed-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 8px 6px 18px;
   border-radius: 28px;
-  color: var(--on-flash);
-  background: var(--flash);
-  font-size: 24px;
-  text-align: center;
-  overflow-wrap: anywhere;
+  color: var(--on-got-it);
+  background: var(--got-it);
+  font-size: 18px;
 }
-.tap-message > * { display: block; }
-/* Two short lines, so a title on one line doesn't cover the clock. */
-.tap-message:has(span) { padding: 5px 24px; line-height: 1.2; }
-.tap-message:has(span) strong { font-size: 16px; }
-.tap-message span { font-size: 20px; }
-.tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
-.tap-flash.skipped { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
-.tap-flash.undone { --flash: var(--tertiary); --on-flash: var(--on-tertiary); }
+.guessed-card > span .icon { width: 26px; height: 26px; }
+.guessed-card strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.tap-icon { display: block; width: max-content; margin: 0 auto; padding: 12px 28px; border-radius: 28px; color: var(--on-tertiary); background: var(--tertiary); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { display: flex; flex-direction: column; gap: 8px; }
@@ -195,4 +187,32 @@ tfoot td { font-weight: 700; }
 .recap li + li { border-top: 1px solid var(--line); }
 .recap li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .recap .not-scored { color: var(--muted); }
-.recap button { flex: none; min-height: 44px; padding: 0 14px; font-size: 15px; }
+.recap button:not(.circle) { flex: none; min-height: 44px; padding: 0 14px; font-size: 15px; }
+
+
+/* Veto, vote and result are all the same size. Gray until someone vetoes, then navy: filled is your own vote. */
+.recap li .circle, .guessed-card .circle {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  color: var(--brand);
+  background: none;
+}
+.circle::after { content: ""; position: absolute; inset: -6px; } /* a bigger area to tap */
+.circle .icon { width: 22px; height: 22px; }
+.recap li button.circle:not(.vote), .guessed-card .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
+.recap li .vote[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
+.guessed-card .circle[aria-pressed="true"] { border-color: var(--on-got-it); color: var(--got-it); background: var(--on-got-it); }
+
+.headline.votes { padding-inline: 14px; border-radius: 16px; background: var(--brand-soft); }
+.vote-status { display: flex; flex-direction: column; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--brand-soft); }
+.vote-status span { color: var(--muted); font-size: 15px; }
+.recap-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.recap-top .last-turn { flex: 1; text-align: left; }
+.recap-top strong { font-size: 20px; font-variant-numeric: tabular-nums; }

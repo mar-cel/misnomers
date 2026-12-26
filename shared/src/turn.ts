@@ -12,6 +12,7 @@ import {
 } from "./game";
 import { withRecap } from "./recap";
 import type { PlayerId } from "./room";
+import { isVoting, startVetoTimer } from "./veto";
 import { undoRoundEnd, withoutUndo } from "./undo";
 
 // `now` is always our function's clock, never the phone's.
@@ -19,6 +20,7 @@ import { undoRoundEnd, withoutUndo } from "./undo";
 /** The clue giver taps Start. The same tap moves on from any waiting screen. */
 export function startTurn(game: Game, playerId: PlayerId, now: number): GameResult {
   if (!isWaiting(game.room)) return { ok: false, error: "wrong_screen" };
+  if (isVoting(game.room)) return { ok: false, error: "vote_open" };
   if (playerId !== game.room.turn.clueGiver) return { ok: false, error: "not_your_turn" };
 
   const { room, deck } = game;
@@ -26,7 +28,8 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
     ...room,
     screen: "turn" as const,
     naming: null,
-    turn: { ...room.turn, startedAt: now, points: 0, skips: 0 },
+    turn: { ...room.turn, startedAt: now, points: 0, skips: 0, lastCard: null },
+    vetoes: null,
     lastTurn: room.lastTurn ? { ...room.lastTurn, cards: null } : null,
   };
   const ready = { ...game, recap: null, deck: { ...deck, skipped: null, finished: null }, room: started };
@@ -55,13 +58,13 @@ export function gotIt(
     step: room.turn.step + 1,
     points: room.turn.points + 1,
     lastTap: "got_it" as const,
-    lastGuessed: currentCard!.title,
+    lastCard: { id: currentCard!.id, title: currentCard!.title },
   };
   const isLastCard = deckOrder(game).length === 0;
   const undo = isLastCard ? undoRoundEnd(game, now) : { cardId: currentCard!.id };
   const scored = { ...game, undo, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
 
-  return { ok: true, game: isLastCard ? endRound(scored, random) : drawCard(scored) };
+  return { ok: true, game: isLastCard ? startVetoTimer(endRound(scored, random), now) : drawCard(scored) };
 }
 
 /** Sends the card to the bottom of the deck. */
@@ -72,7 +75,7 @@ export function skipCard(game: Game, playerId: PlayerId, step: number, now: numb
   const { room, deck } = game;
   if (skipsLeft(room) <= 0) return { ok: false, error: "no_skips_left" };
   const { step: lastStep, skips = 0 } = room.turn;
-  const turn = { ...room.turn, step: lastStep + 1, skips: skips + 1, lastTap: "skip" as const, lastGuessed: null };
+  const turn = { ...room.turn, step: lastStep + 1, skips: skips + 1, lastTap: "skip" as const, lastCard: null };
   const cardId = game.currentCard!.id;
   const passed = { ...deck, skipped: [...(deck.skipped ?? []), cardId] };
   return { ok: true, game: drawCard(returnCard({ ...game, undo: { cardId }, deck: passed, room: { ...room, turn } })) };
@@ -92,7 +95,7 @@ export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult
   const team = clueGiverTeam(game.room);
   const finished = finishTurn(game);
   const room = upNextAfter({ ...finished.room, screen: "between_turns" }, team);
-  return { ok: true, game: withoutUndo(returnCard({ ...finished, room })) };
+  return { ok: true, game: startVetoTimer(withoutUndo(returnCard({ ...finished, room })), now) };
 }
 
 /**
@@ -102,6 +105,7 @@ export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult
 export function skipPlayer(game: Game, playerId: PlayerId, missingId: PlayerId): GameResult {
   if (!game.room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!isWaiting(game.room)) return { ok: false, error: "wrong_screen" };
+  if (isVoting(game.room)) return { ok: false, error: "vote_open" };
   if (missingId !== game.room.turn.clueGiver) return { ok: false, error: "stale_tap" };
 
   const team = clueGiverTeam(game.room);

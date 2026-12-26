@@ -2,6 +2,7 @@ import type { Lobby } from "./cards";
 import { battingOrder, type Game, type GameError, type GameRoom, type Team } from "./game";
 import type { PlayerId } from "./room";
 import { withoutUndo } from "./undo";
+import { isVoting } from "./veto";
 
 /** A clue giver and someone to guess. */
 export const MIN_TEAM_SIZE = 2;
@@ -18,6 +19,7 @@ export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId:
   if (room.screen === "turn" || room.screen === "results") return { ok: false, error: "wrong_screen" };
 
   const gameRoom = room as GameRoom;
+  if (isVoting(gameRoom)) return { ok: false, error: "vote_open" };
   if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
   const seatKeys = withoutSeatKey(saved, removedId);
   // Their cards stay in the deck, because they may already be scored.

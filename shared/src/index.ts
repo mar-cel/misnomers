@@ -12,3 +12,4 @@ export * from "./seat";
 export * from "./teamName";
 export * from "./teams";
 export * from "./undo";
+export * from "./veto";

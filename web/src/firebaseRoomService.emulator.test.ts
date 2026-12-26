@@ -100,7 +100,7 @@ it("keeps both changes when two people change settings at once", async () => {
     ana.changeSettings(code, { cardsPerPlayer: 3 }),
     ben.changeSettings(code, { turnSeconds: 45, rounds: ["charades"] }),
   ]);
-  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades"] };
+  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades"], vetoSeconds: 20 };
   expect(await ana.findRoom(code)).toMatchObject({ groupSize: 6, settings });
 
   await ana.changeSettings(code, { cardsPerPlayer: 99 });

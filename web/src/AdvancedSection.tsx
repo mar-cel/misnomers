@@ -1,4 +1,4 @@
-import { type GameSettings, MAX_SKIPS, type SettingsChange } from "@misnomers/shared";
+import { type GameSettings, MAX_SKIPS, MAX_VETO_SECONDS, MIN_VETO_SECONDS, type SettingsChange, VETO_SECONDS_STEP } from "@misnomers/shared";
 import { type ReactNode, useId } from "react";
 import { useJustChanged } from "./Setting";
 
@@ -10,12 +10,16 @@ interface Props {
 
 const NO_LIMIT = "none";
 const SKIP_CHOICES = Array.from({ length: MAX_SKIPS + 1 }, (_, count) => count);
+const VETO_CHOICES = Array.from(
+  { length: (MAX_VETO_SECONDS - MIN_VETO_SECONDS) / VETO_SECONDS_STEP + 1 },
+  (_, i) => MIN_VETO_SECONDS + i * VETO_SECONDS_STEP,
+);
 
 /** Collapsed, so new players never have to see these. */
 export function AdvancedSection({ settings, disabled, onChange }: Props) {
-  const { skipsPerTurn, tapAlerts, roundCards, duplicateCheck } = settings;
+  const { skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck } = settings;
   // Also lights up while closed, so nobody misses someone else's change.
-  const changed = useJustChanged([skipsPerTurn, tapAlerts, roundCards, duplicateCheck].join());
+  const changed = useJustChanged([skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck].join());
   return (
     <details className={changed ? "card advanced changed" : "card advanced"}>
       <summary>Advanced</summary>
@@ -31,6 +35,25 @@ export function AdvancedSection({ settings, disabled, onChange }: Props) {
           >
             <option value={NO_LIMIT}>No limit</option>
             {SKIP_CHOICES.map((count) => <option key={count} value={count}>{count === 0 ? "No skips" : count}</option>)}
+          </select>
+        )}
+      </AdvancedRow>
+      <SwitchRow
+        title="Vetoes"
+        hint="Everyone can vote a guessed card out."
+        checked={vetoes}
+        disabled={disabled}
+        onChange={(on) => onChange({ vetoes: on })}
+      />
+      <AdvancedRow title="Veto time" hint="After each turn. A new veto starts it again.">
+        {(id) => (
+          <select
+            id={id}
+            value={vetoSeconds}
+            disabled={disabled || !vetoes}
+            onChange={({ target }) => onChange({ vetoSeconds: Number(target.value) })}
+          >
+            {VETO_CHOICES.map((seconds) => <option key={seconds} value={seconds}>{seconds} sec</option>)}
           </select>
         )}
       </AdvancedRow>

@@ -6,6 +6,7 @@ import type { Player, PlayerId, Room } from "./room";
 import type { PrivateRecap, RecapCard } from "./recap";
 import { pickStarter, splitTeams } from "./teams";
 import type { Undo } from "./undo";
+import type { Vetoes, Vote } from "./veto";
 
 export const MIN_PLAYERS = 4;
 export const DEBUG_TURN_SECONDS = 5;
@@ -30,8 +31,11 @@ export interface Turn {
   skips?: number; // this turn, for the skip limit. Missing in games from before the limit.
   cardsLeft: number; // includes the card being played
   lastTap?: "got_it" | "skip" | "undo" | null; // so other phones can show it, and for undo
-  lastGuessed?: string | null; // the card's title, only right after a Got it. Skipped cards stay secret.
+  lastCard?: RecapCard | null; // the guessed card, only right after a Got it. Skipped cards stay secret.
 }
+
+/** `vote` is how a vote on it ended. */
+export type PlayedCard = RecapCard & { scored: boolean; vote?: Vote };
 
 /** In the order they were guessed. The database drops empty lists, so a team can be missing. */
 export type TeamCards = Partial<Record<Team, string[]>>;
@@ -52,8 +56,9 @@ export interface GameRoom {
   nextUp: Record<Team, number>; // each team's place in its batting order
   turn: Turn;
   /** `cards` has every card that scored, even if the point was taken back. Gone once the next turn starts. */
-  lastTurn: { clueGiver: PlayerId; points: number; cards?: (RecapCard & { scored: boolean })[] | null } | null;
+  lastTurn: { clueGiver: PlayerId; points: number; cards?: PlayedCard[] | null; endedAt?: number } | null;
   scores: Record<Team, number>[]; // one entry per round
+  vetoes?: Vetoes | null; // for this turn or the last one
   lastRoundCards?: TeamCards | null; // titles, set when a round ends
 }
 
@@ -92,6 +97,8 @@ export type GameError =
   | "no_skips_left"
   | "time_up"
   | "time_left"
+  | "vote_open"
+  | "voted_out"
   | "name_required"
   | "name_too_long"
   | "name_taken"

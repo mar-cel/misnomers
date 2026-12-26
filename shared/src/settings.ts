@@ -36,6 +36,7 @@ export const MAX_ROUNDS = 6;
 export const MAX_SKIPS = 10;
 export const MIN_VETO_SECONDS = 10;
 export const MAX_VETO_SECONDS = 60;
+export const VETO_SECONDS_STEP = 5;
 export const MIN_TITLE_LENGTH = 20;
 export const MAX_TITLE_LENGTH = 100;
 

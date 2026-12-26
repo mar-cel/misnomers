@@ -90,10 +90,10 @@ describe("after the last card", () => {
 it("puts a guessed card's title in the room, but never a skipped or taken back one", () => {
   const shown = (game: Game) => JSON.stringify(game.room).includes("card 1");
   const got = tap(playing(), "got");
-  expect(got.room.turn.lastGuessed).toBe("card 1");
+  expect(got.room.turn.lastCard).toEqual({ id: "c1", title: "card 1" });
   expect(shown(tap(playing(), "skip"))).toBe(false);
   expect(shown(tap(got, "skip"))).toBe(false);
   expect(shown(load(undo(got)))).toBe(false);
-  expect(load(endTurn(got, "p1", START + 60_000)).room.turn.lastGuessed).toBeUndefined();
+  expect(load(endTurn(got, "p1", START + 60_000)).room.turn.lastCard).toBeUndefined();
   expect(shown(load(undo(tap(playing(1), "got"))))).toBe(false);
 });

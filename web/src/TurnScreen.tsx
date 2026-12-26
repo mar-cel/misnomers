@@ -1,15 +1,15 @@
 import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
+import { Clock } from "./Clock";
 import { cardsLeft, ClueRule, Guessers, MyTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
-import { TapFlash } from "./TapFlash";
+import { TapToast } from "./TapToast";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
 const LOCK_MS = 1000;
 const TOAST_MS = 2500;
-const URGENT_SECONDS = 10;
 
 interface Props {
   service: GameService;
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function TurnScreen({ service, room }: Props) {
-  const secondsLeft = useSecondsLeft(service, room);
+  const secondsLeft = useSecondsLeft(service, room.turn.startedAt, room.settings.turnSeconds, "endTurn");
   return room.turn.clueGiver === service.playerId
     ? <ClueGiverView service={service} room={room} secondsLeft={secondsLeft} />
     : <EveryoneElseView service={service} room={room} secondsLeft={secondsLeft} />;
@@ -99,7 +99,6 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const isMyTeam = giver.team === team;
   return (
     <main className={isMyTeam ? "turn" : "turn other-team"}>
-      {room.settings.tapAlerts && <TapFlash turn={room.turn} />}
       <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
@@ -109,14 +108,8 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
         <Guessers room={room} playerId={service.playerId} />
       </div>
       <ClueRule room={room} />
+      {room.settings.tapAlerts && <TapToast service={service} room={room} />}
       <div className="bottom"><ScoreBoard room={room} team={team} /></div>
     </main>
   );
-}
-
-function Clock({ secondsLeft }: { secondsLeft: number }) {
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
-  const className = secondsLeft <= URGENT_SECONDS ? "clock urgent" : "clock";
-  return <div role="timer" className={className}>{minutes}:{seconds}</div>;
 }

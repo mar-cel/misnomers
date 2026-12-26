@@ -1,5 +1,8 @@
 import {
+  cancelVeto,
+  castVote,
   endTurn,
+  endVote,
   type Game,
   type GameResult,
   gotIt,
@@ -13,6 +16,7 @@ import {
   skipCard,
   startTurn,
   undoTap,
+  vetoCard,
 } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
@@ -55,6 +59,10 @@ export function createFakeGame(game: Game): FakeGame {
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
       undoTap: (step) => save(undoTap(game, playerId, step, Date.now())),
       setScored: (cardId, scored) => save(setScored(game, playerId, cardId, scored, Math.random)),
+      vetoCard: (cardId) => save(vetoCard(game, playerId, cardId, Date.now())),
+      cancelVeto: (cardId) => save(cancelVeto(game, playerId, cardId)),
+      castVote: (cardId, vote) => save(castVote(game, playerId, cardId, vote, Date.now())),
+      endVote: () => save(endVote(game, playerId, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       shuffleTeams: () => save(shuffleTeams(game, playerId, Math.random)),
       editTeamName: (editing) => save(editTeamName(game, playerId, editing, Date.now())),
