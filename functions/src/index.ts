@@ -22,6 +22,7 @@ import {
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
+  shuffleTeams as mixTeams,
   undoTap as takeBackTap,
   deleteCards as dropCards,
   takeSeatBack as giveSeat,
@@ -182,6 +183,11 @@ export const undoTap = onCall((request) => {
 
 export const endTurn = onCall((request) =>
   play(request, (saved, playerId, now) => reportTimeUp(saved as Game, playerId, now)),
+);
+
+/** New random teams, until the first turn starts. */
+export const shuffleTeams = onCall((request) =>
+  play(request, (saved, playerId) => mixTeams(saved as Game, playerId, Math.random)),
 );
 
 /** Names the caller's team, if they're the one picked for it. */

@@ -1,4 +1,4 @@
-import type { GameRoom, Team, TeamNames } from "./game";
+import type { GameRoom, Team } from "./game";
 import { DEFAULT_GROUP_SIZE, defaultSettings, type GameSettings } from "./settings";
 
 export const MAX_NAME_LENGTH = 20;
@@ -8,7 +8,7 @@ export type PlayerId = string;
 export interface Player {
   name: string;
   doneWriting?: boolean;
-  team?: Team; // in the lobby, only after Play again
+  team?: Team; // in the lobby, the one from the last game
 }
 
 export interface Room {
@@ -17,7 +17,6 @@ export interface Room {
   players: Record<PlayerId, Player>;
   groupSize: number; // the creator's guess, for suggesting settings
   settings: GameSettings;
-  teamNames?: TeamNames; // only after Play again
 }
 
 export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started";

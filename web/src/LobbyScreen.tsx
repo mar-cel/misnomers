@@ -59,7 +59,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
         <button type="button" className="small" onClick={onOpenSettings}>Change</button>
       </section>
       {players.some(({ team }) => team) && (
-        <p>Same teams as last game. New people even them out.</p>
+        <p>You get new random teams when the game starts.</p>
       )}
       <div className="row">
         <h2>Done ({done.length})</h2>

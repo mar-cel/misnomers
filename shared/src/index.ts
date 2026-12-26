@@ -8,4 +8,5 @@ export * from "./playAgain";
 export * from "./removePlayer";
 export * from "./seat";
 export * from "./teamName";
+export * from "./teams";
 export * from "./undo";

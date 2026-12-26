@@ -88,9 +88,10 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   const second = await readRoom();
   expect(second.screen).toBe("teams");
   expect(totalScores(second)).toEqual({ A: 0, B: 0 });
-  for (const { playerId } of phones) {
-    expect(second.players[playerId]!.team).toBe(room.players[playerId]!.team);
-  }
+  const teammates = ({ players }: GameRoom) =>
+    phones.slice(1).map((phone) => players[phone.playerId]!.team === players[phones[0]!.playerId]!.team);
+  expect(teammates(second)).not.toEqual(teammates(room));
+  expect(second.teamNames).toBeUndefined();
 });
 
 it("lets one person per team name it, for everyone to see", async () => {
@@ -103,6 +104,21 @@ it("lets one person per team name it, for everyone to see", async () => {
     A: `by ${players[namer]!.name}`,
     B: `by ${players[teamNamer(room, "B")]!.name}`,
   });
+});
+
+it("shuffles the teams, also when two people tap it with Start", async () => {
+  await phones[0]!.startGame(code);
+  const { turn } = await readRoom();
+  await Promise.all([
+    gameOf(phones[0]!.playerId).shuffleTeams(),
+    gameOf(phones[1]!.playerId).shuffleTeams(),
+    gameOf(turn.clueGiver).startTurn(),
+  ]);
+  const room = await readRoom();
+  const teams = Object.values(room.players).map(({ team }) => team);
+  expect(teams.filter((team) => team === "A")).toHaveLength(2);
+  const { team, order } = room.players[room.turn.clueGiver]!;
+  expect([team, order]).toEqual([room.roundStarter, 0]);
 });
 
 it("starts once when everyone taps Start together", async () => {

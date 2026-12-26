@@ -3,10 +3,12 @@ import { ClueRule, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { NameTeam } from "./NameTeam";
 import { StartOrWait } from "./StartOrWait";
+import { useTap } from "./useTap";
 
 export function TeamsScreen({ service, room }: { service: GameService; room: GameRoom }) {
   const me = room.players[service.playerId]!;
   const first = room.players[room.turn.clueGiver]!;
+  const { busy, error, send } = useTap();
   const isFirst = room.turn.clueGiver === service.playerId;
   return (
     <main>
@@ -14,12 +16,17 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
       <div className="headline solid" data-team={me.team}>
         <h1>You're on {teamName(room, me.team)}</h1>
       </div>
-      <NameTeam service={service} room={room} />
+      {/* The key clears the form when the teams change. */}
+      <NameTeam key={battingOrder(room.players, me.team).join()} service={service} room={room} />
       <p>Picked at random. The numbers are the order for giving clues, all game.</p>
       <div className="teams">
         <TeamList service={service} room={room} team="A" />
         <TeamList service={service} room={room} team="B" />
       </div>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button type="button" disabled={busy} onClick={() => void send(() => service.shuffleTeams())}>
+        Shuffle teams
+      </button>
       <p>{teamName(room, first.team)} goes first.</p>
       <ClueRule room={room} />
       <strong className="up-next">

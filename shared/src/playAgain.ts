@@ -2,7 +2,7 @@ import type { Lobby } from "./cards";
 import type { Game, GameError } from "./game";
 import type { PlayerId } from "./room";
 
-/** Takes a finished game back to the lobby: same people, teams, settings and code, but no cards yet. */
+/** Takes a finished game back to the lobby: same people, settings and code, but no cards yet. */
 export function playAgain(
   game: Game,
   playerId: PlayerId,
@@ -13,6 +13,7 @@ export function playAgain(
   if (room.screen !== "results") return { ok: false, error: "wrong_screen" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
 
+  // The old team is only there so the next split is different.
   const players = Object.fromEntries(
     Object.entries(room.players).map(([id, { name, team }]) => [id, { name, team }]),
   );
@@ -25,7 +26,6 @@ export function playAgain(
         players,
         groupSize: Object.keys(players).length,
         settings: room.settings,
-        ...(room.teamNames && { teamNames: room.teamNames }),
       },
       pastCards: myCards ? [...pastCards, myCards] : pastCards,
       seatKeys,

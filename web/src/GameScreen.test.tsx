@@ -311,3 +311,12 @@ it("lets the clue giver undo a last card that ended the round", async () => {
   render(<GameScreen service={game.phone("p1")} onNewGame={() => {}} />);
   expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
 });
+
+it("shuffles the teams until the first turn starts", async () => {
+  open("p2");
+  await tap("Shuffle teams");
+  const { players } = game.current().room;
+  expect(players.p1!.team).not.toBe(players.p2!.team);
+  await act(() => game.phone(game.current().room.turn.clueGiver).startTurn());
+  expect(screen.queryByRole("button", { name: "Shuffle teams" })).toBeNull();
+});

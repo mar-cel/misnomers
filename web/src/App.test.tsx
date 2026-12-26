@@ -388,7 +388,7 @@ it("plays again with the same group, writing new cards", async () => {
   expect(screen.getByText("0 of 4")).toBeTruthy();
   addCards(4);
   await save("Submit");
-  expect(screen.getByText("Same teams as last game. New people even them out.")).toBeTruthy();
+  expect(screen.getByText("You get new random teams when the game starts.")).toBeTruthy();
   expect(screen.getByText("Still writing (3)")).toBeTruthy();
 });
 
