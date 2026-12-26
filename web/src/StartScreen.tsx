@@ -6,7 +6,8 @@ const CODE_LENGTH = 4;
 
 interface Props {
   service: RoomService;
-  onRoomFound: (code: string) => void;
+  /** joined: this phone is already in the room, so it can skip the name screen. */
+  onRoomFound: (code: string, joined: boolean) => void;
 }
 
 export function StartScreen({ service, onRoomFound }: Props) {
@@ -22,7 +23,8 @@ export function StartScreen({ service, onRoomFound }: Props) {
     }
     setBusy(true);
     try {
-      if (await service.roomExists(code)) return onRoomFound(code);
+      const room = await service.findRoom(code);
+      if (room) return onRoomFound(code, service.playerId in room.players);
       setError(`There's no game called ${code}. Check the code.`);
     } catch {
       setError(CONNECTION_ERROR);
@@ -33,7 +35,7 @@ export function StartScreen({ service, onRoomFound }: Props) {
   async function create() {
     setBusy(true);
     try {
-      onRoomFound(await service.createRoom());
+      onRoomFound(await service.createRoom(), false);
     } catch {
       setError(CONNECTION_ERROR);
       setBusy(false);

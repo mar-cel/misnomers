@@ -1,3 +1,5 @@
+import type { GameRoom } from "./game";
+
 export const MAX_NAME_LENGTH = 20;
 
 export type PlayerId = string;
@@ -9,7 +11,7 @@ export interface Player {
 
 export interface Room {
   code: string;
-  screen: "lobby" | "teams"; // more screens come with the full game
+  screen: "lobby" | GameRoom["screen"];
   players: Record<PlayerId, Player>;
 }
 
@@ -24,7 +26,7 @@ export function createRoom(code: string): Room {
 }
 
 /** Fills in players, because the database drops empty objects. Use on every room read from it. */
-export function withPlayers(room: Room): Room {
+export function withPlayers<R extends Room | GameRoom>(room: R): R {
   return { ...room, players: room.players ?? {} };
 }
 

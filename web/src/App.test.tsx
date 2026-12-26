@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { CARDS_PER_PLAYER } from "@misnomers/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { CARDS_PER_PLAYER, type Room } from "@misnomers/shared";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { App } from "./App";
 import { createFakeRoomService } from "./fakeRoomService";
@@ -8,9 +8,27 @@ import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 let service: RoomService;
 
-beforeEach(() => {
-  service = createFakeRoomService();
+function open(players?: Room["players"]) {
+  cleanup();
+  history.replaceState(null, "", "/");
+  service = createFakeRoomService(players);
   render(<App service={service} />);
+}
+
+/** Opens the page again at the same address, with the same backend. */
+function refresh() {
+  cleanup();
+  render(<App service={service} />);
+}
+
+const done = (name: string) => ({ name, doneWriting: true });
+
+beforeEach(() => {
+  // jsdom doesn't draw pop-ups, so this only marks them open.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  open();
 });
 afterEach(cleanup);
 
@@ -137,4 +155,71 @@ it("says when it can't connect, then lets you try again", async () => {
   service.joinRoom = joinRoom;
   tap("Continue");
   expect(await screen.findByLabelText("Card 1")).toBeTruthy();
+});
+
+async function submitCards() {
+  await openCardsScreen();
+  addCards(CARDS_PER_PLAYER);
+  tap("Submit");
+  await screen.findByText("Marcel (you)");
+}
+
+it("starts the game for everyone after you confirm", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  await submitCards();
+  tap("Start game");
+  expect(screen.getByText("Start with 4 players?")).toBeTruthy();
+  expect(screen.queryByText(/You're on Team/)).toBeNull();
+  tap("Start");
+  expect(await screen.findByText(/You're on Team/)).toBeTruthy();
+});
+
+it("needs 4 players to start", async () => {
+  open({ p1: done("Gus"), p2: done("Hana") });
+  await submitCards();
+  expect(screen.getByText("Everyone here is done. You need 1 more person to start.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
+});
+
+it("moves you into the game if it starts while you're editing your cards", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  await submitCards();
+  tap("Edit my cards");
+  await screen.findByText("my card 2");
+  await act(() => service.startGame("FROG"));
+  expect(screen.getByText(/You're on Team/)).toBeTruthy();
+});
+
+it("comes back to the same place after a refresh", async () => {
+  open({ p1: done("Gus"), p2: done("Hana"), p3: done("Ana") });
+  await submitCards();
+  refresh();
+  expect(await screen.findByText("Marcel (you)")).toBeTruthy();
+  await act(() => service.startGame("FROG"));
+  refresh();
+  expect(await screen.findByText(/You're on Team/)).toBeTruthy();
+});
+
+it("skips the name screen when you type the code of a game you're in", async () => {
+  await submitCards();
+  history.replaceState(null, "", "/");
+  refresh();
+  type("Game code", "frog");
+  tap("Join game");
+  expect(await screen.findByText("Marcel (you)")).toBeTruthy();
+});
+
+it("asks for a name when you open a link to a game you're not in", async () => {
+  history.replaceState(null, "", "/#frog");
+  refresh();
+  expect(await screen.findByLabelText("Your name")).toBeTruthy();
+});
+
+it("says when a link's game doesn't exist", async () => {
+  history.replaceState(null, "", "/#NOPE");
+  refresh();
+  expect((await screen.findByRole("alert")).textContent).toBe("There's no game called NOPE.");
+  tap("Back to start");
+  expect(await screen.findByLabelText("Game code")).toBeTruthy();
+  expect(location.hash).toBe("");
 });

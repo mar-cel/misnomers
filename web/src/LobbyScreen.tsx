@@ -1,5 +1,6 @@
-import type { Room, Card } from "@misnomers/shared";
+import { type Card, MIN_PLAYERS, type Room } from "@misnomers/shared";
 import { useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 interface Props {
@@ -49,11 +50,46 @@ export function LobbyScreen({ service, room, onEditCards }: Props) {
           {list(writing)}
         </>
       )}
-      <p className="footer">
-        {writing.length === 0
-          ? "Everyone here is done."
-          : `Waiting for ${writing.length} ${writing.length === 1 ? "person" : "people"} to finish.`}
-      </p>
+      <div className="footer">
+        <StartGame service={service} room={room} writingCount={writing.length} />
+      </div>
     </main>
   );
+}
+
+interface StartGameProps {
+  service: RoomService;
+  room: Room;
+  writingCount: number;
+}
+
+function StartGame({ service, room, writingCount }: StartGameProps) {
+  const [confirming, setConfirming] = useState(false);
+  const playerCount = Object.keys(room.players).length;
+  const missingCount = MIN_PLAYERS - playerCount;
+
+  // The pop-up goes away too if someone joins while it's open.
+  if (writingCount > 0) return <p>Waiting for {people(writingCount)} to finish.</p>;
+  if (missingCount > 0) return <p>Everyone here is done. You need {people(missingCount, "more ")} to start.</p>;
+
+  return (
+    <>
+      <p>Everyone here is done. Anyone can start.</p>
+      <button type="button" className="primary" onClick={() => setConfirming(true)}>Start game</button>
+      {confirming && (
+        <ConfirmDialog
+          title={`Start with ${playerCount} players?`}
+          text="Nobody can join or change their cards after this."
+          cancelLabel="Not yet"
+          confirmLabel="Start"
+          onConfirm={() => service.startGame(room.code)}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function people(count: number, before = "") {
+  return `${count} ${before}${count === 1 ? "person" : "people"}`;
 }

@@ -5,6 +5,9 @@
         "room": {
           ".read": "auth != null"
         },
+        "currentCard": {
+          ".read": "auth.uid === data.parent().child('room/turn/clueGiver').val()"
+        },
         "myCards": {
           "$playerId": {
             ".read": "auth.uid === $playerId"

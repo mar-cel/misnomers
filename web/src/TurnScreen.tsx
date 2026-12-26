@@ -2,6 +2,7 @@ import type { Card, GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { cardsLeft, ClueRule, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
+import { unlockSound } from "./timeUpSound";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
@@ -34,6 +35,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   }, [locked]);
 
   function tap(action: "gotIt" | "skipCard") {
+    unlockSound(); // Again, in case the page was reloaded during the turn.
     setLocked(true);
     void send(() => service[action](room.turn.step));
   }

@@ -1,5 +1,6 @@
 import { type GameRoom, nextIfSkipped } from "@misnomers/shared";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { GameService } from "./gameService";
 import { unlockSound } from "./timeUpSound";
 import { useTap } from "./useTap";
@@ -58,30 +59,17 @@ interface DialogProps {
 }
 
 function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
-  const { busy, error, send } = useTap();
-  const dialog = useRef<HTMLDialogElement>(null);
   const missingId = room.turn.clueGiver;
   const missing = room.players[missingId]!;
   const next = room.players[nextIfSkipped(room)]!;
-
-  // The browser's own AlertDialog: dims the page, holds focus and closes on Back or Escape.
-  useEffect(() => dialog.current?.showModal(), []);
-
   return (
-    <dialog ref={dialog} aria-labelledby="skip-title" onClose={onClose}>
-      <h1 id="skip-title">Skip {missing.name}'s turn?</h1>
-      <p>{next.name} goes next for Team {missing.team}. {missing.name} stays in the order.</p>
-      {error && <p role="alert" className="error">{error}</p>}
-      <div className="buttons">
-        <button onClick={onClose}>Wait</button>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => send(() => service.skipPlayer(missingId))}
-        >
-          Skip
-        </button>
-      </div>
-    </dialog>
+    <ConfirmDialog
+      title={`Skip ${missing.name}'s turn?`}
+      text={`${next.name} goes next for Team ${missing.team}. ${missing.name} stays in the order.`}
+      cancelLabel="Wait"
+      confirmLabel="Skip"
+      onConfirm={() => service.skipPlayer(missingId)}
+      onClose={onClose}
+    />
   );
 }
