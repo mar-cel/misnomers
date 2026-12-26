@@ -1,0 +1,102 @@
+/// <reference types="node" />
+import { getApp } from "firebase/app";
+import { get, getDatabase, ref } from "firebase/database";
+import { createServer, type Server } from "node:http";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { connectToEmulators } from "./firebaseRoomService";
+import type { RoomService } from "./roomService";
+
+// Stands in for Claude. The npm script gives our function this address.
+let server: Server;
+let answer: unknown;
+let questions: string[];
+let ana: RoomService;
+let ben: RoomService;
+
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      questions.push(JSON.parse(body).messages[0].content);
+      response.writeHead(answer ? 200 : 500, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          stop_reason: "end_turn",
+          content: [{ type: "text", text: JSON.stringify(answer) }],
+          usage: { input_tokens: 100, output_tokens: 20 },
+        }),
+      );
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(5999, "127.0.0.1", resolve));
+  ana = await connectToEmulators("127.0.0.1", "ai-ana");
+  ben = await connectToEmulators("127.0.0.1", "ai-ben");
+});
+afterAll(() => server.close());
+beforeEach(() => {
+  questions = [];
+});
+
+const cards = (...titles: string[]) => titles.map((title) => ({ title }));
+
+async function openRoom(): Promise<string> {
+  const code = await ana.createRoom(10);
+  await ana.joinRoom(code, "Ana");
+  await ben.joinRoom(code, "Ben");
+  await ana.changeSettings(code, { cardsPerPlayer: 2 });
+  return code;
+}
+
+it("describes a card for people in the room only", async () => {
+  const code = await ana.createRoom(10);
+  await ana.joinRoom(code, "Ana");
+  answer = { description: " Red planet " };
+  expect(await ana.suggestDescription(code, "Mars")).toBe("Red planet");
+  expect(await ben.suggestDescription(code, "Mars")).toBeNull();
+  expect(questions).toEqual(["Mars"]);
+});
+
+it("counts what each call really cost, where phones can't see it", async () => {
+  const code = await openRoom();
+  answer = { description: "Red planet" };
+  await ana.suggestDescription(code, "Mars");
+  await ana.suggestDescription(code, "Mars");
+  const day = new Date().toISOString().slice(0, 10);
+  const spent = await fetch(
+    `http://127.0.0.1:9000/aiSpending/${day}/games/${code}.json?ns=demo-misnomers-default-rtdb`,
+    { headers: { Authorization: "Bearer owner" } }, // the emulator's admin
+  );
+  expect(await spent.json()).toBe(2 * (100 * 0.1 + 20 * 0.5));
+  await expect(get(ref(getDatabase(getApp("ai-ana")), "aiSpending"))).rejects.toThrow(/permission/i);
+});
+
+it("gives no description when AI has none, writes too much or fails", async () => {
+  const code = await openRoom();
+  for (answer of [{ description: "" }, { description: "x".repeat(201) }, undefined]) {
+    expect(await ana.suggestDescription(code, "Mars")).toBeNull();
+  }
+});
+
+it("rejects a card that means the same as someone else's, and doesn't ask twice about a saved one", async () => {
+  const code = await openRoom();
+  expect(await ana.submitCards(code, cards("New York City", "Van"))).toEqual({ ok: true });
+  expect(questions).toEqual([]); // nothing to compare with yet
+
+  answer = { matches: [{ newCard: 1, existingCard: 0 }, { newCard: 9, existingCard: 0 }] };
+  expect(await ben.submitCards(code, cards("Moon", "NYC"))).toEqual({ ok: false, error: "duplicate", duplicates: [1] });
+  expect(await ben.myCards(code)).toEqual([]);
+
+  answer = { matches: [] };
+  expect(await ben.submitCards(code, cards("Moon", "Soup"))).toEqual({ ok: true });
+  questions = [];
+  expect(await ben.submitCards(code, cards("Moon", "Soup"))).toEqual({ ok: true });
+  expect(questions).toEqual([]);
+});
+
+it("lets cards through when AI fails", async () => {
+  const code = await openRoom();
+  await ana.submitCards(code, cards("New York City", "Van"));
+  answer = undefined;
+  expect(await ben.submitCards(code, cards("Moon", "NYC"))).toEqual({ ok: true });
+});

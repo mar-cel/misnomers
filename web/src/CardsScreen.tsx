@@ -50,6 +50,9 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
   const [submitted, setSubmitted] = useState(savedCards); // what our function has
   const [deleting, setDeleting] = useState<number>(); // which card the pop-up asks about
   const [busy, setBusy] = useState(false);
+  const [describing, setDescribing] = useState<string[]>([]); // titles AI is writing a description for
+  const suggestions = useRef(new Map<string, Promise<string | null>>()); // by title
+  const aiDescriptions = useRef(new Set<string>());
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
@@ -70,6 +73,20 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     setTitleError(undefined);
   }
 
+  /** Adds an AI description to a card without one. Nobody waits for it, except Submit. */
+  async function describe(cardTitle: string) {
+    const suggestion = service.suggestDescription(code, cardTitle).catch(() => null);
+    suggestions.current.set(cardTitle, suggestion);
+    setDescribing((before) => [...before, cardTitle]);
+    const text = await suggestion;
+    setDescribing((before) => before.filter((other) => other !== cardTitle));
+    if (!text) return;
+    aiDescriptions.current.add(text);
+    // The card may have changed or gone while AI was writing.
+    if (suggestions.current.get(cardTitle) !== suggestion) return;
+    setCards((now) => now.map((card) => withSuggestion(card, cardTitle, text)));
+  }
+
   function saveCard(event: FormEvent) {
     event.preventDefault();
     const entry = cleanCard({ title, description });
@@ -85,6 +102,16 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
       setTitleError(TAKEN);
       return;
     }
+    const old = editing === undefined ? undefined : cards[editing];
+    const isRenamed = entry.title !== old?.title;
+    // What AI wrote for the old title doesn't fit the new one.
+    if (isRenamed && entry.description === old?.description && aiDescriptions.current.has(entry.description ?? "")) {
+      delete entry.description;
+    }
+    suggestions.current.delete(entry.title);
+    // Clearing the description of a card keeps it blank.
+    if (isRenamed && !entry.description) void describe(entry.title);
+
     setSubmitError(undefined);
     setCards(editing === undefined ? [...cards, entry] : cards.map((old, i) => (i === editing ? entry : old)));
     openForm(undefined, { title: "" });
@@ -109,7 +136,12 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     setBusy(true);
     setSubmitError(undefined);
     try {
-      const result = await service.submitCards(code, cards);
+      const described = await Promise.all(
+        cards.map(async (card) =>
+          withSuggestion(card, card.title, (await suggestions.current.get(card.title)) ?? undefined),
+        ),
+      );
+      const result = await service.submitCards(code, described);
       // Stays busy, because the room update replaces this screen.
       if (result.ok) {
         clearDraft(code);
@@ -133,6 +165,8 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
     <li key={i}>
       <span>
         {i + 1}. <strong>{entry.title}</strong>
+        {entry.description && <small>{entry.description}</small>}
+        {!entry.description && describing.includes(entry.title) && <small>Writing a description…</small>}
         {isTaken(entry) && <span className="error">{TAKEN}</span>}
       </span>
       <button
@@ -207,7 +241,7 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
             <label htmlFor={descriptionId}>Description (optional)</label>
             <textarea
               id={descriptionId}
-              placeholder="Helps the clue giver if they don't know it"
+              placeholder="Leave it blank and AI writes one if it can"
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -235,4 +269,9 @@ export function CardsScreen({ service, code, settings, savedCards, onOpenSetting
       )}
     </main>
   );
+}
+
+/** The card with this description, if it has this title and no description yet. */
+function withSuggestion(card: Card, title: string, description: string | undefined): Card {
+  return description && card.title === title && !card.description ? { ...card, description } : card;
 }

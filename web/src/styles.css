@@ -171,7 +171,8 @@ select {
   background: var(--surface);
 }
 .cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cards .error { display: block; }
+.cards .error, .cards small { display: block; }
+.cards small { color: var(--muted); }
 .cards .delete { margin-left: -8px; }
 .extra { display: flex; flex-direction: column; gap: 8px; }
 .extra li { border-color: var(--disabled); color: var(--on-disabled); background: var(--disabled); }

@@ -58,6 +58,10 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       return { ok: true };
     },
 
+    async suggestDescription() {
+      return null;
+    },
+
     async deleteCards(code, titles) {
       const result = deleteCards(find(code), PLAYER_ID, titles);
       if (result.ok) save(result.lobby);
