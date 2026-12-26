@@ -3,6 +3,7 @@ import { Guessers, myTeam, RoundCards, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
+import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
 
 /** The room is already on the next round here, so the finished one is round - 1. */
@@ -16,6 +17,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
     <main>
       <TopBar title={`Round ${room.round - 1} done`} help="between_rounds" team={myTeam(room, service.playerId)} />
       <ScoreBoard room={room} team={team} />
+      <TurnRecap service={service} room={room} />
       <RoundCards room={room} round={room.round - 1} />
       <p>
         {leader(room) === "tie"

@@ -94,6 +94,6 @@ it("puts a guessed card's title in the room, but never a skipped or taken back o
   expect(shown(tap(playing(), "skip"))).toBe(false);
   expect(shown(tap(got, "skip"))).toBe(false);
   expect(shown(load(undo(got)))).toBe(false);
-  expect(shown(load(endTurn(got, "p1", START + 60_000)))).toBe(false);
+  expect(load(endTurn(got, "p1", START + 60_000)).room.turn.lastGuessed).toBeUndefined();
   expect(shown(load(undo(tap(playing(1), "got"))))).toBe(false);
 });

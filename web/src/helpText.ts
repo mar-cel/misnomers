@@ -53,10 +53,12 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
+    "The list shows the cards from the last turn. Until the next turn starts, that clue giver can take back a point or count a card they missed.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
   between_rounds: [
     "All the cards go back in the deck, and the clue rule changes.",
+    "The last clue giver can still take back a point. The round then goes on with that card.",
     "The team with fewer points starts. If it's tied, it's the team that didn't start the last round.",
   ],
   results: [

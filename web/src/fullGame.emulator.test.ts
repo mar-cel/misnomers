@@ -185,6 +185,25 @@ it("takes back the clue giver's last tap, even the one that ended the round", as
   expect(await cardNow()).toBe(last);
 });
 
+it("shows skipped cards to the clue giver only, and lets them reopen a round", async () => {
+  await phones[0]!.startGame(code);
+  let room = await readRoom();
+  const { clueGiver } = room.turn;
+  const giver = gameOf(clueGiver);
+  const other = phones.find((phone) => phone.playerId !== clueGiver)!;
+  await giver.startTurn();
+  for (room = await readRoom(); room.screen === "turn"; room = await readRoom()) await giver.gotIt(room.turn.step);
+  expect((await readAs(clueGiver, "recap")).val().playerId).toBe(clueGiver);
+  await expect(readAs(other.playerId, "recap")).rejects.toThrow(/permission/i);
+
+  const { id } = room.lastTurn!.cards![0]!;
+  await Promise.all([other.openGame(code).setScored(id, false), giver.setScored(id, false), giver.setScored(id, false)]);
+  room = await readRoom();
+  expect(room).toMatchObject({ screen: "between_turns", round: 1, lastTurn: { points: 15 }, turn: { cardsLeft: 1 } });
+  await giver.setScored(id, true);
+  expect(await readRoom()).toMatchObject({ screen: "between_rounds", round: 2, lastTurn: { points: 16 } });
+});
+
 it("doesn't end a turn early, and skips a missing player once", async () => {
   await phones[0]!.startGame(code);
   const { turn } = await readRoom();

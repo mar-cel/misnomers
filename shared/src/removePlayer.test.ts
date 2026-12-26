@@ -73,7 +73,7 @@ it("keeps the score, and forgets the last turn only if it was theirs", () => {
   let game = unwrap(startTurn(six(), "p4", 0));
   game = unwrap(gotIt(game, "p4", 0, 1, noShuffle));
   game = unwrap(endTurn(game, "p4", 60_000));
-  expect(remove(game, "p5").room.lastTurn).toEqual({ clueGiver: "p4", points: 1 });
+  expect(remove(game, "p5").room.lastTurn).toMatchObject({ clueGiver: "p4", points: 1 });
   const { room } = remove(game, "p4");
   expect(room.lastTurn).toBeNull();
   expect(room.scores[0]).toEqual({ A: 0, B: 1 });

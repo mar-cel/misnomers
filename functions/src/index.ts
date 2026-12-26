@@ -22,6 +22,7 @@ import {
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
+  setScored as correctCard,
   shuffleTeams as mixTeams,
   undoTap as takeBackTap,
   deleteCards as dropCards,
@@ -215,6 +216,15 @@ export const skipCard = onCall((request) => {
 export const undoTap = onCall((request) => {
   const step = requireStep(request);
   return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now));
+});
+
+/** Switches a card from the caller's last turn between Got it and Not scored. */
+export const setScored = onCall((request) => {
+  const { cardId, scored } = request.data ?? {};
+  if (typeof cardId !== "string" || typeof scored !== "boolean") {
+    throw new HttpsError("invalid-argument", "Expected a card and whether it scored.");
+  }
+  return play(request, (saved, playerId) => correctCard(saved as Game, playerId, cardId, scored, Math.random));
 });
 
 export const endTurn = onCall((request) =>

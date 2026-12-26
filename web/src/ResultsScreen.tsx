@@ -4,6 +4,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { myTeam, RoundCards, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
+import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
 
 interface Props {
@@ -46,6 +47,7 @@ export function ResultsScreen({ service, room, onNewGame }: Props) {
           <tr><th scope="row">Total</th><td data-team="A">{totals.A}</td><td data-team="B">{totals.B}</td></tr>
         </tfoot>
       </table>
+      <TurnRecap service={service} room={room} />
       <RoundCards room={room} round={room.round} />
       <div className="bottom sticky">
         <UndoLastCard service={service} room={room} />
