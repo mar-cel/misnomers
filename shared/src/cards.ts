@@ -12,6 +12,7 @@ export interface Lobby {
   myCards?: Record<PlayerId, Card[]>; // each player can read only their own
   pastCards?: Record<PlayerId, Card[]>[]; // one entry per finished game in this room
   seatKeys?: Record<PlayerId, string>; // secrets, readable by nobody
+  lastActive?: number; // server time in ms of the last change, for closing old rooms
 }
 
 export type CardsError =

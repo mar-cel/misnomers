@@ -64,6 +64,7 @@ export interface Game {
   myCards?: Lobby["myCards"]; // kept from the lobby, so we still know who wrote what
   pastCards?: Lobby["pastCards"];
   seatKeys?: Lobby["seatKeys"];
+  lastActive?: Lobby["lastActive"];
 }
 
 export type GameError =

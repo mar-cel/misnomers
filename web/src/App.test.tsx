@@ -561,3 +561,20 @@ it("stays in the lobby when leaving can't connect", async () => {
   expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
   expect(screen.getByText("Marcel (you)")).toBeTruthy();
 });
+
+it("says so when the game was closed", async () => {
+  open({ me: done("Ana") });
+  let close = () => {};
+  const { watchRoom } = service;
+  service.watchRoom = (code, onChange, onClosed) => {
+    close = onClosed!;
+    return watchRoom(code, onChange);
+  };
+  history.replaceState(null, "", "/#FROG");
+  refresh();
+  await screen.findByText("Ana (you)");
+  act(() => close());
+  expect(screen.getByText("This game is closed")).toBeTruthy();
+  tap("Back to start");
+  expect(screen.getByRole("button", { name: "Join game" })).toBeTruthy();
+});
