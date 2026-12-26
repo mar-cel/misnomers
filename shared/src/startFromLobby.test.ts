@@ -61,3 +61,11 @@ it.each([
 ])("gives %i players %i-second turns", (players, seconds) => {
   expect(defaultTurnSeconds(players)).toBe(seconds);
 });
+
+it("uses another turn length if asked, within limits", () => {
+  const game = unwrap(startFromLobby(lobbyWith(4), "p1", noShuffle, 5));
+  expect(game.room.settings.turnSeconds).toBe(5);
+  for (const seconds of [0, 4, 5.5, 301, NaN]) {
+    expect(startFromLobby(lobbyWith(4), "p1", noShuffle, seconds)).toEqual({ ok: false, error: "bad_turn_length" });
+  }
+});

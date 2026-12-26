@@ -12,12 +12,22 @@ const EMULATOR_CONFIG = {
   databaseURL: "https://demo-misnomers-default-rtdb.firebaseio.com",
 };
 
+/**
+ * Like a debug and a release build: `npm run dev` uses the emulators on the computer that
+ * serves the page, and the built app uses the real project. Each appName is its own sign-in.
+ */
+export function connect(appName?: string): Promise<RoomService> {
+  return import.meta.env.DEV
+    ? connectToEmulators(location.hostname, appName)
+    : connectToFirebase(appName);
+}
+
 /** For the live site. Firebase Hosting serves the project's settings, so the repo doesn't hold them. */
-export async function connectToFirebase(): Promise<RoomService> {
+async function connectToFirebase(appName?: string): Promise<RoomService> {
   const response = await fetch("/__/firebase/init.json");
   if (!response.ok) throw new Error(`No Firebase settings: ${response.status}`);
   const config: FirebaseOptions = await response.json();
-  return signIn(initializeApp(config));
+  return signIn(initializeApp(config, appName));
 }
 
 /** For local play and tests. Talks to the emulators on the given host. */
@@ -41,7 +51,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
 
   /** Sends a tap. Its answer is ignored: the watched room shows what happened. */
-  async function tap(name: string, data: { code: string; step?: number; missingId?: PlayerId }) {
+  async function tap(name: string, data: { code: string; turnSeconds?: number; step?: number; missingId?: PlayerId }) {
     await httpsCallable(functions, name)(data);
   }
 
@@ -69,7 +79,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
-    startGame: (code) => tap("startGame", { code }),
+    startGame: (code, turnSeconds) => tap("startGame", { code, turnSeconds }),
     openGame: (code) => ({
       playerId: user.uid,
       serverNow: () => Date.now() + clockOffset,
