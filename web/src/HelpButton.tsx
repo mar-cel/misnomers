@@ -7,7 +7,7 @@ export function HelpButton({ screen, clueRule }: { screen: HelpScreen; clueRule?
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="help" aria-label="Help" onClick={() => setOpen(true)}>?</button>
+      <button type="button" className="round" aria-label="Help" onClick={() => setOpen(true)}>?</button>
       {open && <HelpSheet screen={screen} clueRule={clueRule} onClose={() => setOpen(false)} />}
     </>
   );
