@@ -14,7 +14,7 @@ export interface Veto {
 /** By card ID. */
 export type Vetoes = Record<string, Veto>;
 
-/** One timer for all vetoes and votes. It starts when the turn ends, and again with each card someone asks a vote for. Canceling puts the start back. */
+/** One timer for all open votes. It starts again with each card someone asks a vote for, and canceling puts the start back. A veto from during the turn starts it when the turn ends. */
 export function vetoTimerStart(room: GameRoom): number {
   const starts = Object.values(room.vetoes ?? {}).map(({ startedAt }) => startedAt ?? 0);
   return Math.max(room.lastTurn?.endedAt ?? 0, ...starts);
@@ -25,7 +25,7 @@ export function isVoting(room: GameRoom): boolean {
   return room.screen !== "turn" && Boolean(room.vetoes);
 }
 
-/** Anyone can veto a guessed card until the timer runs out. During the turn, everyone but the clue giver can. */
+/** Anyone can veto a guessed card until the next turn starts. During the turn, everyone but the clue giver can. */
 export function vetoCard(game: Game, playerId: PlayerId, cardId: string, now: number): GameResult {
   const { room, deck } = game;
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
@@ -176,8 +176,9 @@ function hasEveryoneVoted(room: GameRoom): boolean {
   return votedCount(room) === Object.keys(room.players).length;
 }
 
+/** Without an open vote, no timer runs. */
 function isVetoOver(room: GameRoom, now: number): boolean {
-  return now >= vetoTimerStart(room) + room.settings.vetoSeconds * 1000;
+  return isVoting(room) && now >= vetoTimerStart(room) + room.settings.vetoSeconds * 1000;
 }
 
 function withVetoes(game: Game, vetoes: Vetoes | null): Game {
