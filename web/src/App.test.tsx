@@ -477,8 +477,10 @@ it("turns the button off while someone else has this card, until you change it",
 });
 
 it("fills in a missing description, but never one you wrote or cleared", async () => {
+  service.hasAi = true;
   service.suggestDescription = async (_code, title) => `About ${title}`;
   await openCardsScreen();
+  expect(screen.getByPlaceholderText(/let AI write it/)).toBeTruthy();
   type("Card 1", "Van");
   type("Description (optional)", "Mine");
   await save("Create card");
@@ -497,8 +499,32 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   expect(screen.queryByText("About Mars")).toBeNull();
 });
 
+it("shows AI help as off and locked while AI is off for the whole app", async () => {
+  service.hasAi = false;
+  await writeCards();
+  tap(/^Settings:/);
+  const toggle = screen.getByLabelText<HTMLInputElement>("AI help");
+  expect(toggle.checked).toBe(false);
+  expect(toggle.disabled).toBe(true);
+  expect(screen.getByText("AI is currently off for all games.").className).toBe("error");
+});
+
+it.each(["the whole app", "this game"])("doesn't mention or ask AI while it's off for %s", async (scope) => {
+  service.hasAi = scope === "this game";
+  service.suggestDescription = vi.fn(async () => "From AI");
+  await openCardsScreen();
+  if (service.hasAi) await act(async () => void (await service.changeSettings("FROG", { aiHelp: false })));
+  tap("Help");
+  expect(document.body.textContent).not.toMatch(/\bAI\b/);
+  tap("Close");
+  expect(screen.queryByPlaceholderText(/\bAI\b/)).toBeNull();
+  await addCards(1);
+  expect(service.suggestDescription).not.toHaveBeenCalled();
+});
+
 it("doesn't wait for descriptions, and keeps the card when AI fails", async () => {
   let finish = (_text: string) => {};
+  service.hasAi = true;
   service.suggestDescription = (_code, title) =>
     title === "my card 1" ? new Promise((resolve) => (finish = resolve)) : Promise.reject(new Error("offline"));
   await openCardsScreen();
@@ -628,7 +654,7 @@ it("changes the advanced settings", async () => {
   expect(skips().selectedOptions[0]!.text).toBe("No skips");
   await change("none");
   expect(skips().selectedOptions[0]!.text).toBe("No limit");
-  for (const name of ["Tap alerts", "Cards after each round", "Duplicate check"]) {
+  for (const name of ["Tap alerts", "Cards after each round", "Duplicate check", "AI help"]) {
     expect(isOn(name)).toBe(true);
     await act(async () => fireEvent.click(screen.getByLabelText(name)));
     expect(isOn(name)).toBe(false);

@@ -57,7 +57,7 @@ describe("changeSettings", () => {
     { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null },
     { rounds: [] }, { rounds: ["mime"] }, { rounds: "charades" }, { rounds: Array(7).fill("charades") },
     { skipsPerTurn: -1 }, { skipsPerTurn: 11 }, { skipsPerTurn: "2" }, { vetoSeconds: 5 }, { vetoSeconds: 65 },
-    { tapAlerts: "yes" }, { roundCards: null }, { duplicateCheck: 1 }, { vetoes: 0 },
+    { tapAlerts: "yes" }, { roundCards: null }, { duplicateCheck: 1 }, { aiHelp: "on" }, { vetoes: 0 },
   ])("rejects %o", (changes) => {
     const result = changeSettings({ room: roomWith(1) }, "p1", changes as SettingsChange);
     expect(result).toEqual({ ok: false, error: "bad_setting" });

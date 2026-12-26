@@ -17,11 +17,11 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   name: ["Use a name your friends will recognise. Two people can't have the same one."],
   cards: [
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
-    "The description helps a clue giver who doesn't know what your card means. If you leave it blank, AI writes one when it can, and you can edit it.",
+    "The description helps a clue giver who doesn't know what your card means.",
     "Only you can see your cards until the game starts.",
     "Everyone's cards go into one deck, and the whole group plays with it.",
     "Each card is saved right away. You can edit or delete it until the game starts. Extra cards aren't played.",
-    "If someone else already wrote the same card, even in other words, you'll be asked to change yours.",
+    "If someone else already wrote the same card, you'll be asked to change yours.",
     "Not enough cards, or too many? Anyone can tap the gray line in the lobby to pick another number.",
   ],
   lobby: [
@@ -75,6 +75,10 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Leave room takes only you out. If the others play again, you can join them with the code.",
   ],
 };
+
+/** Added on the card screen when this game uses AI. */
+export const AI_CARDS_HELP =
+  "If you leave a description blank, AI writes one when it can, and you can edit it. It also notices when two people wrote the same card in other words.";
 
 export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {

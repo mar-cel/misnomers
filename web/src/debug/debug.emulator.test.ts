@@ -18,6 +18,7 @@ it("fills a real player's room and plays to a tie with 5-second turns", async ()
   await playTo("tie", [marcel, ...phones], code);
   const room = (await marcel.findRoom(code)) as GameRoom;
   expect(room.settings.turnSeconds).toBe(5);
+  expect(room.settings.aiHelp).toBe(false);
   expect(leader(room)).toBe("tie");
 
   const url = `http://127.0.0.1:9000/games/${code}/record.json?ns=demo-misnomers-default-rtdb`;

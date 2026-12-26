@@ -37,6 +37,7 @@ interface Props {
 /** Every card is saved right away, so there's nothing to submit. */
 export function CardsScreen({ service, code, settings, savedCards, onBack }: Props) {
   const cardCount = settings.cardsPerPlayer;
+  const hasAi = service.hasAi && settings.aiHelp;
   const [draft] = useState(() => loadDraft(code));
   const [firstCount] = useState(cardCount);
   const [cards, setCards] = useState(savedCards);
@@ -116,7 +117,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
     setTitle((now) => (now === title ? "" : now));
     setDescription((now) => (now === description ? "" : now));
     // Clearing the description of a card keeps it blank.
-    if (isRenamed && !entry.description) void describe(entry.title);
+    if (hasAi && isRenamed && !entry.description) void describe(entry.title);
   }
 
   async function deleteCard(card: Card) {
@@ -163,7 +164,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       <div className="row">
         <BackButton onClick={onBack} />
         <Logo />
-        <HelpButton screen="cards" />
+        <HelpButton screen="cards" hasAi={hasAi} />
       </div>
       <h1 className="cards-title">
         Your cards
@@ -204,7 +205,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
             <label htmlFor={descriptionId}>Description (optional)</label>
             <textarea
               id={descriptionId}
-              placeholder="Description, or let AI write it"
+              placeholder={hasAi ? "Description, or let AI write it" : "Helps people who don't know it"}
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
