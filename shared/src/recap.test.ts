@@ -10,8 +10,9 @@ const START = 1_000_000;
 const load = (result: GameResult) => saveAndLoad(unwrap(result));
 
 /** p3 gives clues for team B with cards c1, c2..., taps, and then time runs out unless the round ends. */
-function turn(taps: ("got" | "skip" | "undo")[], cardCount = 4, round = 1): Game {
-  let game = load(startTurn(newGame(cardCount, { round }), "p3", START));
+function turn(taps: ("got" | "skip" | "undo")[], cardCount = 4, round = 1, vetoes = true): Game {
+  const settings = { ...newGame().room.settings, vetoes };
+  let game = load(startTurn(newGame(cardCount, { round, settings }), "p3", START));
   for (const tap of taps) {
     const { step } = game.room.turn;
     game = load(
@@ -101,7 +102,7 @@ describe("around the end of a round", () => {
   });
 
   it("keeps the turn's skipped cards when Undo reopens it", () => {
-    const over = turn(["skip", "got", "got"], 2);
+    const over = turn(["skip", "got", "got"], 2, 1, false);
     const back = load(undoTap(over, "p3", over.room.turn.step, START));
     expect(back.recap).toBeUndefined();
     expect(back.room.lastTurn?.cards).toBeUndefined();

@@ -48,7 +48,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   clue_giver: [
     "Get your team to guess the card, following the clue rule.",
     "Tap ✓ (Got it) when they guess it. Skip, on the right, puts the card at the bottom of the deck.",
-    "Tapped the wrong button? Undo, on the left, takes back your last tap. If it ended the round, Undo is on the next screen.",
+    "Tapped the wrong button? Undo, on the left, takes back your last tap. If it ended the round, you can fix it on the next screen.",
   ],
   guessing: [
     "Only the team with the open card guesses. The dot shows who's giving clues. Shout out as many guesses as you like.",
