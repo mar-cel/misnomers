@@ -56,19 +56,21 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
-    "The list shows the cards from the last turn. Until the timer runs out, anyone can veto a scored card with the thumbs down, and that clue giver can ask for the point of a skipped one with the thumbs up. Each new card starts the timer again. Tap your thumb again to cancel it, as long as nobody else has voted on that card.",
+    "The list shows the cards from the last turn. Until the timer runs out, anyone can veto a scored card with the thumbs down, and that clue giver can ask for the point of a skipped one with the thumbs up. Nobody else sees the skipped cards until then. Each new card starts the timer again. Tap your thumb again to cancel it, as long as nobody else has voted on that card.",
     "Then everyone votes on that card with the thumbs. A tie changes nothing. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
   between_rounds: [
     "All the cards go back in the deck, and the clue rule changes.",
+    "The ✓ line shows the cards a team guessed in the round that just ended. Tap it to see them all.",
     "You can still veto a card from the last turn. If it's voted out, the round goes on with that card.",
     "The team with fewer points starts. If it's tied, it's the team that didn't start the last round.",
   ],
   results: [
     "Each guessed card was worth 1 point. The points from every round are added up.",
+    "The ✓ line shows the cards a team guessed in the last round. Tap it to see them all.",
     "Play again keeps this group and the code. Everyone writes new cards, and you get new random teams. New people can join with the code.",
-    "New game takes only you back to the start, to create or join another game.",
+    "Leave room takes only you out. If the others play again, you can join them with the code.",
   ],
 };
 

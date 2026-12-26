@@ -1,11 +1,13 @@
 import { expect, it } from "vitest";
 import type { Lobby } from "./cards";
 import { battingOrder, type Game, type GameRoom, startGame } from "./game";
+import { playAgain } from "./playAgain";
 import { removePlayer } from "./removePlayer";
 import { createRoom, joinRoom } from "./room";
 import { defaultSettings } from "./settings";
 import { lobby, newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { endTurn, gotIt, skipPlayer, startTurn } from "./turn";
+import { vetoCard } from "./veto";
 
 const settings = defaultSettings(10);
 const cards = Array.from({ length: 30 }, (_, i) => ({ title: `card ${i}` }));
@@ -93,6 +95,33 @@ it("doesn't work during a turn, from outside the room, or twice", () => {
   expect(removePlayer(remove(six(), "p4"), "p1", "p4")).toEqual({ ok: false, error: "stale_tap" });
   const empty: Lobby = { room: createRoom("FROG") };
   expect(removePlayer(empty, "p1", "p1")).toEqual({ ok: false, error: "not_in_game" });
+});
+
+it("lets people leave the results themselves, even if their team gets too small or empty", () => {
+  // p3 gives clues for B and guesses the only card of the last round.
+  const last = newGame(1, { round: 3 });
+  const over = unwrap(gotIt(unwrap(startTurn(last, "p3", 0)), "p3", 0, 1, noShuffle));
+  expect(over.room.screen).toBe("results");
+  expect(removePlayer(over, "p1", "p3")).toEqual({ ok: false, error: "wrong_screen" });
+
+  const leave = (game: Game, id: string) => {
+    const result = removePlayer(game, id, id);
+    if (!result.ok) throw new Error(result.error);
+    return saveAndLoad(result.saved as Game);
+  };
+  let game = leave(over, "p4");
+  // A veto would reopen the round for a team of one.
+  expect(vetoCard(game, "p1", "c1", 2)).toEqual({ ok: false, error: "stale_tap" });
+  for (const id of ["p3", "p2"]) game = leave(game, id);
+  expect(game.room.scores).toEqual(over.room.scores);
+  const again = playAgain(game, "p1");
+  expect(again.ok && Object.keys(again.lobby.room.players)).toEqual(["p1"]);
+});
+
+it("can't leave the results during a vote", () => {
+  const over = unwrap(gotIt(unwrap(startTurn(newGame(1, { round: 3 }), "p3", 0)), "p3", 0, 1, noShuffle));
+  const voting = unwrap(vetoCard({ ...over, room: { ...over.room, lastTurn: { ...over.room.lastTurn!, endedAt: 1 } } }, "p1", "c1", 2));
+  expect(removePlayer(voting, "p2", "p2")).toEqual({ ok: false, error: "vote_open" });
 });
 
 it("still skips a missing player after a removal", () => {

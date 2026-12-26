@@ -1,5 +1,6 @@
 import { canUndo, type GameRoom } from "@misnomers/shared";
 import type { GameService } from "./gameService";
+import { UndoIcon } from "./Icons";
 import { useTap } from "./useTap";
 
 /** After the last card ended the round, the clue giver can say it was a mistake. */
@@ -9,8 +10,8 @@ export function UndoLastCard({ service, room }: { service: GameService; room: Ga
   return (
     <>
       {error && <p role="alert" className="error">{error}</p>}
-      <button type="button" disabled={busy} onClick={() => void send(() => service.undoTap(room.turn.step))}>
-        Undo last Got it
+      <button type="button" className="round" aria-label="Undo last Got it" disabled={busy} onClick={() => void send(() => service.undoTap(room.turn.step))}>
+        <UndoIcon />
       </button>
     </>
   );

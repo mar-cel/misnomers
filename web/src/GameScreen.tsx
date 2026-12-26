@@ -12,11 +12,11 @@ import "./game.css";
 
 interface Props {
   service: GameService;
-  onNewGame: () => void;
+  onLeave: () => Promise<void>;
 }
 
 /** Everything after the lobby. The room says which screen to show. */
-export function GameScreen({ service, onNewGame }: Props) {
+export function GameScreen({ service, onLeave }: Props) {
   const [room, setRoom] = useState<GameRoom>();
   useEffect(() => service.watchGame(setRoom), [service]);
   useTurnOverAlert(room?.screen);
@@ -35,9 +35,7 @@ export function GameScreen({ service, onNewGame }: Props) {
     case "between_rounds":
       return <BetweenRoundsScreen service={service} room={room} />;
     case "results":
-      return (
-        <ResultsScreen service={service} room={room} onNewGame={onNewGame} />
-      );
+      return <ResultsScreen service={service} room={room} onLeave={onLeave} />;
   }
 }
 

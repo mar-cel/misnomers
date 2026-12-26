@@ -2,11 +2,9 @@
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .top-bar div { flex: none; margin-right: auto; }
 .top-bar div span { display: block; white-space: nowrap; color: var(--muted); font-size: 14px; }
-.my-team { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; padding: 6px 12px; border-radius: 16px; color: var(--on-team); background: var(--team); font-size: 14px; font-weight: 600; }
 
 /* Your team's label where you can tap it. It looks like the label. */
 button.team-label { border: 0; color: inherit; background: none; font: inherit; overflow-wrap: anywhere; }
-.my-team span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
 .team-icon { flex: none; width: 20px; height: 20px; fill: currentColor; }
 button.team-label:disabled { color: inherit; background: none; }
 /* Radio buttons that look like a grid of icons. */
@@ -23,7 +21,7 @@ dialog form { display: flex; flex-direction: column; gap: 14px; text-align: star
 
 .top-bar strong { white-space: nowrap; }
 /* A long team name breaks instead of widening the page. */
-main p, .teams h3, thead th { overflow-wrap: anywhere; }
+main p { overflow-wrap: anywhere; }
 
 .teammates { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .teammates span { min-width: 0; overflow-wrap: anywhere; }
@@ -49,46 +47,17 @@ main p, .teams h3, thead th { overflow-wrap: anywhere; }
 .turn-info .teammates { justify-content: start; }
 .turn-info .team-icon { width: 22px; height: 22px; margin: 0 3px; }
 .dot { flex: none; width: 12px; height: 12px; margin: 0 8px; border-radius: 50%; background: currentColor; animation: fade-dot 1.6s ease-in-out infinite alternate; }
+.team-card h2 .icon { width: 26px; height: 26px; }
+/* One line that opens. The tap area reaches into the card's own space. */
+.guessed { margin: -11px 0; }
+.guessed button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; color: inherit; background: none; font: inherit; text-align: left; }
+.guessed button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guessed .icon:last-child { transition: transform 0.2s; }
+.guessed [aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+.guessed ul { display: grid; gap: 8px; margin: 0; padding: 0 0 14px 38px; list-style: none; }
+.guessed li { overflow-wrap: anywhere; }
 @keyframes fade-dot { to { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-.last-turn { text-align: center; overflow-wrap: anywhere; }
-/* Whose turn it is. Solid for that team, so the people who should be shouting see it at a glance. */
-.headline[data-team] { padding-inline: 14px; border-radius: 16px; background: var(--team-soft); }
-.headline[data-team] p { color: inherit; }
-.headline.solid { color: var(--on-team); background: var(--team); }
-
-.headline { display: flex; flex-direction: column; gap: 8px; padding: 28px 0; text-align: center; }
-.headline h1 { font-size: 36px; overflow-wrap: anywhere; }
-.headline p { font-size: 18px; }
-.turn .headline h1 { font-size: 32px; }
-.headline.results h1 { font-size: 44px; }
-.headline.tie { border-radius: 16px; color: var(--on-brand); background: var(--brand); }
-.headline.tie p { color: inherit; }
-.headline.results p { font-size: 24px; }
-
-.teams { display: flex; gap: 12px; }
-.teams > section {
-  flex: 1;
-  min-width: 0;
-  padding: 12px;
-  border: 2px solid var(--team);
-  border-radius: 12px;
-  background: var(--team-soft);
-}
-.teams h3 {
-  margin: -12px -12px 0;
-  padding: 8px 12px;
-  border-radius: 9px 9px 0 0;
-  color: var(--on-team);
-  background: var(--team);
-}
-.teams li { padding: 4px 0; overflow-wrap: anywhere; }
-.round-cards { margin-top: 8px; }
-.round-cards h3 { font-size: 16px; }
-.round-cards :is(ul, p) { margin: 8px 0 0; color: inherit; }
-.round-cards ul { padding: 0; list-style: none; }
-
-
 .clock {
   text-align: center;
   font-size: 72px;
@@ -98,7 +67,7 @@ main p, .teams h3, thead th { overflow-wrap: anywhere; }
 }
 /* The last seconds. The shape changes too, not only the color. */
 .clock.urgent { align-self: center; padding: 0 28px; border-radius: 24px; color: var(--on-urgent); background: var(--urgent); }
-.current-card, .next-round {
+.current-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -124,28 +93,34 @@ main p, .teams h3, thead th { overflow-wrap: anywhere; }
   white-space: nowrap;
 }
 .toast:empty { visibility: hidden; }
-.next-round h1 { font-size: 36px; }
-.next-round h1 { color: var(--brand); }
-.next-round h1 + p { color: var(--text); font-size: 18px; }
+
+.next-round { padding: 10px 16px; border-radius: 16px; background: var(--brand-soft); }
+.next-round h1 { color: var(--brand); font-size: 24px; }
+.next-round p { color: var(--text); font-size: 16px; }
+.outcome { padding: 10px 0; text-align: center; font-size: 44px; }
+.section-title { margin-bottom: -6px; color: var(--muted); }
+:is(section, .team-cards) + .section-title { margin-top: 8px; }
 
 .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .waiting { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 6px; text-align: center; }
 .waiting strong { min-width: 0; overflow-wrap: anywhere; }
 .waiting .link { padding: 0; }
-.up-next { margin-top: auto; text-align: center; }
-.up-next + .bottom { margin-top: 0; }
+.vote-status { min-height: 48px; }
 /* Stays in view while a long list of cards scrolls behind it. */
 .sticky {
   position: sticky;
   bottom: 0;
-  margin-top: auto;
-  margin-bottom: -24px; /* covers the page's own bottom space */
-  padding: 12px 0 24px;
+  margin: auto -24px -24px; /* covers the page's own space */
+  padding: 12px 24px 24px;
+  border-top: 1.5px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 10px;
   background: var(--page);
 }
+.sticky:has(> .round) { flex-flow: row wrap; align-items: center; }
+.sticky:has(> .round) > :is(.bottom, .waiting, .primary) { flex: 1; margin: 0; }
+.sticky:has(> .round) > :is(.error, button:not(.round, .primary)) { flex-basis: 100%; }
 
 .turn .buttons button { flex: none; width: 72px; min-height: 72px; padding: 0; border-radius: 50%; }
 .turn .buttons .got-it { width: 100px; min-height: 100px; }
@@ -166,15 +141,15 @@ button.link {
   text-decoration: underline;
 }
 
-table { width: 100%; table-layout: fixed; overflow: hidden; border: 1.5px solid var(--line); border-spacing: 0; border-radius: 12px; background: var(--surface); }
+table { margin-top: 14px; width: 100%; table-layout: fixed; overflow: hidden; border: 1.5px solid var(--line); border-spacing: 0; border-radius: 12px; background: var(--surface); }
 thead [data-team] { color: var(--on-team); background: var(--team); }
 td[data-team] { background: var(--team-soft); }
 th, td { padding: 12px; text-align: right; }
-thead [data-team] { padding: 8px; font-size: 13px; }
-th:first-child { text-align: left; }
+thead [data-team] { padding: 8px 12px; }
+thead .team-icon { width: 24px; height: 24px; vertical-align: middle; }
+th:first-child { width: 50%; text-align: left; }
 tbody th { font-weight: 400; }
-tbody :is(th, td), tfoot :is(th, td) { border-top: 1px solid var(--line); }
-tfoot td { font-weight: 700; }
+tbody :is(th, td) { border-top: 1px solid var(--line); }
 
 /* Short phones: keep Got it on screen without scrolling. */
 @media (max-height: 700px) {
@@ -186,7 +161,6 @@ tfoot td { font-weight: 700; }
   .turn .clue-rule { padding: 10px 12px; font-size: 14px; }
   .turn .buttons button { width: 64px; min-height: 64px; }
   .turn .buttons .got-it { width: 84px; min-height: 84px; }
-  .headline { padding: 14px 0; }
 }
 
 /* What the clue giver just tapped, for everyone else. It has its own space at the bottom, so nothing moves. */
@@ -215,10 +189,15 @@ tfoot td { font-weight: 700; }
 .tap-icon { display: block; width: max-content; margin: 0 auto; padding: 12px 28px; border-radius: 28px; color: var(--on-tertiary); background: var(--tertiary); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
-.recap { display: flex; flex-direction: column; gap: 8px; }
-.recap ul { margin: 0; padding: 0 12px; list-style: none; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
-.recap li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; }
-.recap li + li { border-top: 1px solid var(--line); }
+.recap { padding: 4px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
+.recap h2 { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.recap h2 .team-icon { width: 24px; height: 24px; margin: 0 2px; }
+.recap h2 > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.recap h2 small { font-size: 15px; font-weight: 400; color: var(--muted); }
+.recap h2 small strong { color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+.recap ul { margin: 0; padding: 0; list-style: none; }
+.recap li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--line); }
+.recap li > .icon { flex: none; width: 20px; height: 20px; margin: 0 4px; }
 .recap li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .recap .voted-out { color: var(--muted); }
 
@@ -241,11 +220,3 @@ tfoot td { font-weight: 700; }
 .recap li button.circle:not(.vote), .guessed-card .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
 .recap li .vote[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
 .guessed-card .circle[aria-pressed="true"] { border-color: var(--on-got-it); color: var(--got-it); background: var(--on-got-it); }
-
-.headline.votes { padding-inline: 14px; border-radius: 16px; background: var(--brand-soft); }
-.vote-status { display: flex; flex-direction: column; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--brand-soft); }
-.vote-status span { color: var(--muted); font-size: 15px; }
-.recap-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.recap-row small { color: var(--muted); }
-.recap-row .last-turn { flex: 1; text-align: left; }
-.recap-row strong { font-size: 20px; font-variant-numeric: tabular-nums; }

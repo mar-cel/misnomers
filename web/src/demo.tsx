@@ -56,7 +56,7 @@ function Demo() {
       <GameScreen
         key={`${gameNumber}-${turnSeconds}-${playerId}`}
         service={service}
-        onNewGame={() => setGameNumber(gameNumber + 1)}
+        onLeave={async () => setGameNumber(gameNumber + 1)}
       />
     </>
   );

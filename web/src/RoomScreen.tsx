@@ -71,7 +71,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   // Checked first, so someone still editing their cards moves on with everyone else.
   if (room.screen !== "lobby") {
     if (opened) setOpened(undefined); // so Play again doesn't come back to it
-    return <StartedGame service={service} code={code} onNewGame={onNewGame} />;
+    return <StartedGame service={service} code={code} onLeave={leave} />;
   }
   const lobby = room as Room;
 
@@ -128,7 +128,7 @@ function SavedCards(props: Omit<ComponentProps<typeof CardsScreen>, "savedCards"
   );
 }
 
-function StartedGame({ service, code, onNewGame }: Omit<Props, "onJoinAgain">) {
+function StartedGame({ service, code, onLeave }: Pick<Props, "service" | "code"> & { onLeave: () => Promise<void> }) {
   const game = useMemo(() => service.openGame(code), [service, code]);
-  return <GameScreen service={game} onNewGame={onNewGame} />;
+  return <GameScreen service={game} onLeave={onLeave} />;
 }

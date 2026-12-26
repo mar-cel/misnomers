@@ -1,9 +1,10 @@
-import { type GameRoom, isVoting, leader, teamName, totalScores } from "@misnomers/shared";
+import { type GameRoom, isVoting, leader, otherTeam, teamName } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { MyTeam, RoundCards, TopBar } from "./GameParts";
+import { TeamIcon, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
+import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
 import { VoteStatus } from "./VoteStatus";
@@ -11,60 +12,63 @@ import { VoteStatus } from "./VoteStatus";
 interface Props {
   service: GameService;
   room: GameRoom;
-  onNewGame: () => void;
+  onLeave: () => Promise<void>;
 }
 
-export function ResultsScreen({ service, room, onNewGame }: Props) {
-  const [confirming, setConfirming] = useState(false);
+export function ResultsScreen({ service, room, onLeave }: Props) {
+  const [confirming, setConfirming] = useState<"play_again" | "leave">();
+  const close = () => setConfirming(undefined);
   const { team } = room.players[service.playerId]!;
-  const totals = totalScores(room);
   const winner = leader(room);
-  const high = Math.max(totals.A, totals.B);
-  const low = Math.min(totals.A, totals.B);
+  const teams = [team, otherTeam(team)]; // yours first, as in the cards
   return (
     <main>
-      <TopBar title="Game over" help="results" extra={<MyTeam room={room} playerId={service.playerId} />} />
-      <div
-        className={`headline results ${winner === "tie" ? "tie" : "solid"}`}
-        data-team={winner === "tie" ? undefined : winner}
-      >
-        <h1>{winner === "tie" ? "It's a tie" : `${teamName(room, winner)} won`}</h1>
-        <p>{high} to {low}</p>
-      </div>
+      <TopBar title="Game over" help="results" />
+      <h1 className="outcome">{winner === "tie" ? "It's a tie" : winner === team ? "You won" : "You lost"}</h1>
+      <h2 className="section-title">Standings</h2>
+      <TeamCards service={service} room={room} />
+      <TurnRecap service={service} room={room} />
       <table>
         <thead>
-          <tr><th scope="col">Round</th><th scope="col" data-team="A">{teamName(room, "A")}</th><th scope="col" data-team="B">{teamName(room, "B")}</th></tr>
+          <tr>
+            <th scope="col" aria-label="Round" />
+            {teams.map((side) => <th key={side} scope="col" data-team={side}><TeamIcon room={room} team={side} label={teamName(room, side)} /></th>)}
+          </tr>
         </thead>
         <tbody>
           {room.scores.map((score, i) => (
             <tr key={i}>
-              <th scope="row">{i + 1}. {ROUND_TEXT[room.settings.rounds[i]!].name}</th>
-              <td data-team="A">{score.A}</td>
-              <td data-team="B">{score.B}</td>
+              <th scope="row">{ROUND_TEXT[room.settings.rounds[i]!].name}</th>
+              {teams.map((side) => <td key={side} data-team={side}>{score[side]}</td>)}
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr><th scope="row">Total</th><td data-team="A">{totals.A}</td><td data-team="B">{totals.B}</td></tr>
-        </tfoot>
       </table>
-      <TurnRecap service={service} room={room} />
-      <RoundCards room={room} round={room.round} />
       <div className="bottom sticky">
         <UndoLastCard service={service} room={room} />
         {isVoting(room)
           ? <VoteStatus room={room} />
-          : <button type="button" className="primary" onClick={() => setConfirming(true)}>Play again</button>}
-        <button type="button" onClick={onNewGame}>New game</button>
+          : <button type="button" className="primary" onClick={() => setConfirming("play_again")}>Play again</button>}
+        <button type="button" disabled={isVoting(room)} onClick={() => setConfirming("leave")}>Leave room</button>
       </div>
-      {confirming && (
+      {confirming === "play_again" && (
         <ConfirmDialog
           title="Play again with this group?"
           text="Everyone leaves the results and writes new cards. You get new random teams."
           cancelLabel="Not yet"
           confirmLabel="Play again"
           onConfirm={() => service.playAgain()}
-          onClose={() => setConfirming(false)}
+          onClose={close}
+        />
+      )}
+      {confirming === "leave" && (
+        <ConfirmDialog
+          title="Leave this room?"
+          text="If the others play again, you can join with the code."
+          cancelLabel="Cancel"
+          confirmLabel="Leave"
+          onConfirm={onLeave}
+          onClose={close}
         />
       )}
     </main>

@@ -16,7 +16,7 @@ export const ROUND_TEXT: Record<RoundType, RoundText> = {
   },
   one_word: {
     name: "One word",
-    intro: "Say one word as your clue. You can repeat it. No other words, sounds or gestures.",
+    intro: "Say one word. You can repeat it. No sounds or gestures.",
     clueRule: "Say one word. You can repeat it. The description is just for you.",
   },
   charades: {

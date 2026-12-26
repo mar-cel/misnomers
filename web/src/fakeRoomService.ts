@@ -73,6 +73,8 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
     },
 
     async removePlayer(code, removedId) {
+      const game = games.get(code);
+      if (game) return game.phone(PLAYER_ID).removePlayer(removedId);
       const result = removePlayer(find(code), PLAYER_ID, removedId);
       if (result.ok) save(result.saved as Lobby);
     },
