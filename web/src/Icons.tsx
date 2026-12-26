@@ -8,3 +8,8 @@ function Icon({ children }: { children: ReactNode }) {
 export const CheckIcon = () => <Icon><path d="M4 12.5 9.5 18 20 6.5" /></Icon>;
 export const SkipIcon = () => <Icon><path d="M6 5v14l10-7z" fill="currentColor" /><path d="M19 5v14" /></Icon>;
 export const UndoIcon = () => <Icon><path d="M8 4 3.5 8.5 8 13" /><path d="M4 8.5h10a5.5 5.5 0 0 1 0 11H8" /></Icon>;
+
+const THUMB = "M7 11 11 3c1.8 0 2.7 1.3 2.3 3l-.8 3.5h6a1.9 1.9 0 0 1 1.8 2.4l-1.9 6.7A2 2 0 0 1 16.5 20H7zM7 11H3.5v9H7";
+export const ThumbUpIcon = () => <Icon><path d={THUMB} /></Icon>;
+export const ThumbDownIcon = () => <Icon><path d={THUMB} transform="rotate(180 12 12)" /></Icon>;
+export const CrossIcon = () => <Icon><path d="m6 6 12 12m0-12L6 18" /></Icon>;

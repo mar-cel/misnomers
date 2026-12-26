@@ -1,8 +1,9 @@
-import { canRemove, type GameRoom, MIN_TEAM_SIZE, nextIfSkipped, teamName } from "@misnomers/shared";
+import { canRemove, type GameRoom, isVoting, MIN_TEAM_SIZE, nextIfSkipped, teamName } from "@misnomers/shared";
 import { useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { GameService } from "./gameService";
 import { useTap } from "./useTap";
+import { VoteStatus } from "./VoteStatus";
 
 interface Props {
   service: GameService;
@@ -13,6 +14,7 @@ interface Props {
 /** Bottom of every waiting screen: Start for who's up next, "not here?" for everyone else. */
 export function StartOrWait({ service, room, startLabel }: Props) {
   const { clueGiver } = room.turn;
+  if (isVoting(room)) return <VoteStatus room={room} />;
   if (clueGiver === service.playerId) return <StartButton service={service} label={startLabel} />;
   // The key gives each player a fresh pop-up, so an open one never switches to someone else.
   return <NotHere key={clueGiver} service={service} room={room} />;

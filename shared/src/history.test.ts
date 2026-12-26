@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Game } from "./game";
-import { type NewEvent, recordEvent, startRecord, toHistory } from "./history";
+import { type NewEvent, recordEvent, recordVetoes, startRecord, toHistory } from "./history";
 import { playAgain } from "./playAgain";
 import { setScored } from "./recap";
 import { removePlayer } from "./removePlayer";
@@ -8,6 +8,7 @@ import { takeSeatBack } from "./seat";
 import { lobby, newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { endTurn, gotIt, skipCard, startTurn } from "./turn";
 import { undoTap } from "./undo";
+import { castVote, vetoCard } from "./veto";
 
 /** Team A is p1, p2 and B is p3, p4. p3 is up first. */
 const recorded = (cardCount: number, changes = {}) =>
@@ -68,6 +69,20 @@ it("gives corrections to the turn that ended, also when they reopen or end a rou
     { at: 4000, type: "unscore_card", round: 1, clueGiver: "p3", card: "c1" },
     { at: 5000, type: "score_card", round: 1, clueGiver: "p3", card: "c1" },
   ]);
+});
+
+it("adds cards that were voted out, but not the ones that stayed", () => {
+  let game = got(got(start(recorded(2), 2000), 3000), 4000);
+  game = unwrap(vetoCard(game, "p1", "c1", 5000));
+  game = unwrap(vetoCard(game, "p1", "c2", 5000));
+  for (const id of ["p2", "p3", "p4"]) game = unwrap(castVote(game, id, "c1", "veto", 6000));
+  for (const id of ["p2", "p3"]) game = unwrap(castVote(game, id, "c2", "keep", 6000));
+  const voted = unwrap(castVote(game, "p4", "c2", "keep", 7000));
+  const saved = saveAndLoad(recordVetoes(game, voted, 7000));
+  expect(toHistory(saved)!.events.slice(3)).toEqual([
+    { at: 7000, type: "veto", round: 1, clueGiver: "p3", card: "c1" },
+  ]);
+  expect(recordVetoes(saved, saved, 8000)).toBe(saved);
 });
 
 it("marks when a game finished, and links the next one after Play again", () => {

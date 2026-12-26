@@ -1,4 +1,4 @@
-import type { GameRoom } from "@misnomers/shared";
+import { type GameRoom, isVoting } from "@misnomers/shared";
 import { useEffect, useRef, useState } from "react";
 import { BetweenRoundsScreen } from "./BetweenRoundsScreen";
 import { BetweenTurnsScreen } from "./BetweenTurnsScreen";
@@ -20,7 +20,7 @@ export function GameScreen({ service, onNewGame }: Props) {
   const [room, setRoom] = useState<GameRoom>();
   useEffect(() => service.watchGame(setRoom), [service]);
   useTurnOverAlert(room?.screen);
-  useKeepScreenOn(room?.screen === "turn");
+  useKeepScreenOn(room !== undefined && (room.screen === "turn" || isVoting(room)));
 
   // Without this player, RoomScreen is about to say they were removed.
   if (!room?.players[service.playerId]) return <main><p>Loading…</p></main>;

@@ -1,4 +1,4 @@
-import type { Card, GameRoom, PlayerId, RecapCard } from "@misnomers/shared";
+import type { Card, GameRoom, PlayerId, RecapCard, Vote } from "@misnomers/shared";
 
 /**
  * What the turn screens need from the backend, like a repository interface.
@@ -28,6 +28,13 @@ export interface GameService {
   undoTap(step: number): Promise<void>;
   /** Switches a card from this player's last turn between Got it and Not scored, until the next turn starts. */
   setScored(cardId: string, scored: boolean): Promise<void>;
+  /** Asks everyone to vote on a guessed card, once the turn is over. */
+  vetoCard(cardId: string): Promise<void>;
+  /** Takes back this player's veto, as long as nobody else has voted on that card. */
+  cancelVeto(cardId: string): Promise<void>;
+  castVote(cardId: string, vote: Vote): Promise<void>;
+  /** Reports that the time to vote is up. Any phone can. */
+  endVote(): Promise<void>;
   /** Reports that time is up. Any phone can. */
   endTurn(): Promise<void>;
   /** New random teams, until the first turn starts. */

@@ -1,6 +1,7 @@
 import type { Game, GameResult, GameRoom } from "./game";
 import type { PlayerId } from "./room";
 import { checkTap } from "./turn";
+import { withoutCard } from "./veto";
 
 /** What the clue giver's last tap needs to be undone. Only our function sees it, because it names a card. */
 export interface Undo {
@@ -54,7 +55,7 @@ function takeBack(game: Game, { cardId }: Undo): Game {
   // After a skip the card is at the bottom of the deck. After a Got it, it isn't in there.
   const order = [currentCard!.id, ...(deck.order ?? [])].filter((id) => id !== cardId);
   const step = room.turn.step + 1;
-  const turn = { ...room.turn, step, cardsLeft: order.length + 1, lastTap: "undo" as const, lastGuessed: null };
+  const turn = { ...room.turn, step, cardsLeft: order.length + 1, lastTap: "undo" as const, lastCard: null };
   const back = { ...game, undo: null, currentCard: { id: cardId, ...deck.cards[cardId]! } };
   if (room.turn.lastTap === "skip") {
     const skipped = (deck.skipped ?? []).slice(0, -1);
@@ -69,6 +70,7 @@ function takeBack(game: Game, { cardId }: Undo): Game {
       ...room,
       scores: room.scores.map((score, i) => (i === room.round - 1 ? { ...score, [team]: score[team] - 1 } : score)),
       turn: { ...turn, points: turn.points - 1 },
+      vetoes: withoutCard(room.vetoes, cardId),
     },
   };
 }
@@ -88,12 +90,12 @@ function reopenRound(game: Game, { cardId, roundEnd }: Undo, now: number): Game 
       ...game.room,
       ...pickRoundEnd(saved),
       screen: "turn",
-      turn: { ...saved.turn, startedAt, step, lastTap: "undo", lastGuessed: null },
+      turn: { ...saved.turn, startedAt, step, lastTap: "undo", lastCard: null },
     },
   };
 }
 
 /** Once the game moves on, or someone's place changes, the round can't be reopened. */
 export function withoutUndo<G extends Game>(game: G): G {
-  return { ...game, undo: null, room: { ...game.room, turn: { ...game.room.turn, lastTap: null, lastGuessed: null } } };
+  return { ...game, undo: null, room: { ...game.room, turn: { ...game.room.turn, lastTap: null, lastCard: null } } };
 }

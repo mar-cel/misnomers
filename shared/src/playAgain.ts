@@ -1,6 +1,7 @@
 import type { Lobby } from "./cards";
 import type { Game, GameError } from "./game";
 import type { PlayerId } from "./room";
+import { isVoting } from "./veto";
 
 /** Takes a finished game back to the lobby: same people, settings and code, but no cards yet. */
 export function playAgain(
@@ -11,6 +12,7 @@ export function playAgain(
 
   // Also makes a second tap harmless, because the room is a lobby by then.
   if (room.screen !== "results") return { ok: false, error: "wrong_screen" };
+  if (isVoting(room)) return { ok: false, error: "vote_open" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
 
   // The old team is only there so the next split is different.

@@ -7,6 +7,7 @@ export interface GameSettings {
   cardsPerPlayer: number;
   turnSeconds: number;
   rounds: RoundType[];
+  vetoSeconds?: number; // missing in rooms from before it existed
 }
 
 export const ROUND_TYPES: RoundType[] = ["say_anything", "one_word", "charades"];
@@ -18,6 +19,9 @@ export const MAX_CARDS = 12;
 export const MIN_TURN_SECONDS = 30;
 export const MAX_TURN_SECONDS = 90;
 export const MAX_ROUNDS = 6;
+export const DEFAULT_VETO_SECONDS = 20;
+export const MIN_VETO_SECONDS = 10;
+export const MAX_VETO_SECONDS = 60;
 
 /** Small groups write more cards and big ones fewer, so games last about as long. */
 export function defaultSettings(groupSize: number): GameSettings {
@@ -25,6 +29,7 @@ export function defaultSettings(groupSize: number): GameSettings {
     cardsPerPlayer: defaultCards(groupSize),
     turnSeconds: groupSize >= 12 ? 45 : 60,
     rounds: DEFAULT_ROUNDS,
+    vetoSeconds: DEFAULT_VETO_SECONDS,
   };
 }
 
@@ -48,6 +53,7 @@ export function changeSettings(
     cardsPerPlayer = room.settings.cardsPerPlayer,
     turnSeconds = room.settings.turnSeconds,
     rounds = room.settings.rounds,
+    vetoSeconds = room.settings.vetoSeconds ?? DEFAULT_VETO_SECONDS,
   } = change;
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
@@ -55,6 +61,7 @@ export function changeSettings(
   if (
     !isBetween(cardsPerPlayer, MIN_CARDS, MAX_CARDS) ||
     !isBetween(turnSeconds, MIN_TURN_SECONDS, MAX_TURN_SECONDS) ||
+    !isBetween(vetoSeconds, MIN_VETO_SECONDS, MAX_VETO_SECONDS) ||
     !isRoundList(rounds)
   ) {
     return { ok: false, error: "bad_setting" };
@@ -67,7 +74,7 @@ export function changeSettings(
       return [id, needsMore ? { ...player, doneWriting: false } : player];
     }),
   );
-  const settings = { cardsPerPlayer, turnSeconds, rounds };
+  const settings = { cardsPerPlayer, turnSeconds, rounds, vetoSeconds };
   return { ok: true, lobby: { ...lobby, room: { ...room, settings, players } } };
 }
 

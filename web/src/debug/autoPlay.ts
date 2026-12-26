@@ -1,4 +1,4 @@
-import { type GameRoom, otherTeam, totalScores } from "@misnomers/shared";
+import { type GameRoom, isVoting, otherTeam, totalScores } from "@misnomers/shared";
 import type { RoomService } from "../roomService";
 
 export type Goal = "round_end" | "last_card" | "results" | "tie";
@@ -13,6 +13,11 @@ export async function playTo(goal: Goal, phones: Phone[], code: string): Promise
   for (;;) {
     const room = (await phones[0]!.findRoom(code)) as GameRoom;
     if (room.screen === "results" || isReached(goal, room, tapped)) return;
+
+    if (isVoting(room)) {
+      await new Promise((resolve) => setTimeout(resolve, CHECK_MS)); // You're voting, or time will run out.
+      continue;
+    }
 
     const { clueGiver, step } = room.turn;
     const phone = phones.find(({ playerId }) => playerId === clueGiver);

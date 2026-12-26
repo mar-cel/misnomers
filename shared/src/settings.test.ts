@@ -27,8 +27,10 @@ it.each([
 describe("changeSettings", () => {
   it("changes only what was sent, so two people's changes both count", () => {
     let lobby = change({ room: roomWith(1) }, { turnSeconds: 90 });
-    lobby = change(lobby, { rounds: ["charades", "charades"] });
-    expect(lobby.room.settings).toEqual({ cardsPerPlayer: 4, turnSeconds: 90, rounds: ["charades", "charades"] });
+    lobby = change(lobby, { rounds: ["charades", "charades"], vetoSeconds: 20 });
+    expect(change(lobby, { vetoSeconds: 35 }).room.settings.vetoSeconds).toBe(35);
+    expect(lobby.room.settings).toEqual({ cardsPerPlayer: 4, turnSeconds: 90, rounds: ["charades", "charades"], vetoSeconds: 20 });
+    expect(change(lobby, { vetoSeconds: 35 }).room.settings.vetoSeconds).toBe(35);
   });
 
   it("sends people back to writing when they need more cards, and keeps what they wrote", () => {
@@ -46,7 +48,7 @@ describe("changeSettings", () => {
 
   it.each([
     { cardsPerPlayer: 1 }, { cardsPerPlayer: 13 }, { cardsPerPlayer: 4.5 }, { cardsPerPlayer: "4" },
-    { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null },
+    { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null }, { vetoSeconds: 9 }, { vetoSeconds: 61 },
     { rounds: [] }, { rounds: ["mime"] }, { rounds: "charades" }, { rounds: Array(7).fill("charades") },
   ])("rejects %o", (changes) => {
     const result = changeSettings({ room: roomWith(1) }, "p1", changes as Partial<GameSettings>);

@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import type { Game, GameResult } from "./game";
+import { playAgain } from "./playAgain";
+import { setScored } from "./recap";
+import { removePlayer } from "./removePlayer";
+import { takeSeatBack } from "./seat";
+import { newGame, noShuffle, saveAndLoad, unwrap } from "./testGame";
+import { endTurn, gotIt, skipPlayer, startTurn } from "./turn";
+import { canUndo, undoTap } from "./undo";
+import { cancelVeto, castVote, endVote, isVoting, vetoCard, vetoTimerStart, type Vote } from "./veto";
+
+const START = 1_000_000;
+const OVER = START + 60_000;
+const load = (result: GameResult) => saveAndLoad(unwrap(result));
+
+// p3 gives clues for team B, with p4. Team A is p1 and p2.
+const playing = (cardCount = 4, round = 1) => load(startTurn(newGame(cardCount, { round }), "p3", START));
+const got = (game: Game) => load(gotIt(game, game.room.turn.clueGiver, game.room.turn.step, START, noShuffle));
+const timeUp = (game: Game) => load(endTurn(game, "p1", OVER));
+const veto = (game: Game, cardId = "c1", id = "p1", now = game.room.lastTurn?.endedAt ?? OVER) => vetoCard(game, id, cardId, now);
+function vote(game: Game, votes: Record<string, Vote>, cardId = "c1") {
+  return Object.entries(votes).reduce((now, [id, choice]) => load(castVote(now, id, cardId, choice, vetoTimerStart(now.room) + 1)), game);
+}
+const lastCards = ({ room }: Game) => room.lastTurn!.cards!.map(({ id, scored, vote }) => [id, scored, vote]);
+
+describe("vetoing", () => {
+  it("during the turn changes nothing until the turn is over", () => {
+    const game = got(got(playing()));
+    const flagged = load(veto(game, "c1"));
+    expect({ ...flagged.room, vetoes: undefined }).toEqual({ ...game.room, vetoes: undefined });
+    expect(isVoting(flagged.room)).toBe(false);
+    const over = timeUp(flagged);
+    expect(isVoting(over.room)).toBe(true);
+    expect(over.room.vetoes).toEqual({ c1: { votes: { p1: "veto" } } });
+    expect(vetoTimerStart(over.room)).toBe(OVER);
+    expect(over.room.scores[0]).toEqual({ A: 0, B: 2 });
+  });
+
+  it("after the turn starts a vote, also for a second card at the same moment", () => {
+    const over = timeUp(got(got(playing())));
+    expect(isVoting(over.room)).toBe(false);
+    const both = load(veto(load(veto(over, "c1")), "c2", "p2", OVER + 500));
+    expect(both.room.vetoes).toEqual({
+      c1: { startedAt: OVER, votes: { p1: "veto" } },
+      c2: { startedAt: OVER + 500, votes: { p2: "veto" } },
+    });
+  });
+
+  it("starts the timer again, but not for a second person on the same card, or a vote", () => {
+    const over = timeUp(got(got(playing())));
+    let game = load(veto(over, "c1", "p1", OVER + 15_000));
+    expect(vetoTimerStart(game.room)).toBe(OVER + 15_000);
+    game = load(veto(game, "c1", "p2", OVER + 18_000));
+    game = load(castVote(game, "p4", "c1", "keep", OVER + 19_000));
+    expect(vetoTimerStart(game.room)).toBe(OVER + 15_000);
+    game = load(veto(game, "c2", "p2", OVER + 30_000));
+    expect(vetoTimerStart(game.room)).toBe(OVER + 30_000);
+    expect(veto(over, "c1", "p1", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
+  });
+
+  it("puts the timer back when it's cancelled, even if that time is already over", () => {
+    const over = timeUp(got(got(playing())));
+    const one = load(veto(over, "c1", "p1", OVER + 10_000));
+    const two = load(veto(one, "c2", "p2", OVER + 25_000));
+    expect(vetoTimerStart(load(cancelVeto(two, "p1", "c1")).room)).toBe(OVER + 25_000);
+    const back = load(cancelVeto(two, "p2", "c2"));
+    expect(vetoTimerStart(back.room)).toBe(OVER + 10_000);
+    expect(endVote(back, "p1", OVER + 30_000).ok).toBe(true);
+    const none = load(cancelVeto(back, "p1", "c1"));
+    expect(vetoTimerStart(none.room)).toBe(OVER);
+    expect(veto(none, "c1", "p1", OVER + 26_000)).toEqual({ ok: false, error: "time_up" });
+  });
+
+  it("can be cancelled until someone else votes on that card", () => {
+    const over = timeUp(got(got(playing())));
+    const both = load(veto(load(veto(over, "c1")), "c2", "p2"));
+    expect(cancelVeto(both, "p2", "c1").ok).toBe(false);
+    const one = load(cancelVeto(both, "p1", "c1"));
+    expect(one.room.vetoes).toEqual({ c2: { startedAt: OVER, votes: { p2: "veto" } } });
+    const none = load(cancelVeto(one, "p2", "c2"));
+    expect(isVoting(none.room)).toBe(false);
+    expect(startTurn(none, "p1", OVER + 1).ok).toBe(true);
+    expect(veto(none, "c1", "p1", OVER + 5000).ok).toBe(true); // changed their mind again
+    expect(cancelVeto(vote(both, { p4: "keep" }), "p1", "c1")).toEqual({ ok: false, error: "stale_tap" });
+
+    const during = load(veto(got(playing())));
+    expect(isVoting(timeUp(load(cancelVeto(during, "p1", "c1"))).room)).toBe(false);
+  });
+
+  it("ends the vote if everyone already voted on the other cards", () => {
+    let game = load(veto(timeUp(got(got(playing()))), "c2"));
+    game = load(veto(game, "c1", "p2"));
+    game = vote(game, { p1: "veto", p2: "veto", p3: "veto", p4: "veto" }, "c2");
+    expect(isVoting(game.room)).toBe(true);
+    game = load(cancelVeto(game, "p2", "c1"));
+    expect(game.room.vetoes).toBeUndefined();
+    expect(lastCards(game)).toEqual([["c1", true, undefined], ["c2", false, "veto"]]);
+  });
+
+  it("isn't for the clue giver, or for cards that weren't guessed this turn", () => {
+    const game = got(playing());
+    expect(veto(game, "c1", "p3")).toEqual({ ok: false, error: "not_your_turn" });
+    expect(veto(game, "c2")).toEqual({ ok: false, error: "stale_tap" });
+    expect(veto(timeUp(game), "c1", "p3")).toEqual({ ok: false, error: "not_your_turn" });
+    expect(veto(timeUp(game), "c2")).toEqual({ ok: false, error: "stale_tap" });
+    expect(veto(newGame()).ok).toBe(false);
+    const next = got(load(startTurn(timeUp(game), "p1", OVER)));
+    expect(veto(next, "c1", "p3")).toEqual({ ok: false, error: "stale_tap" });
+    expect(next.room.vetoes).toBeUndefined();
+  });
+
+  it("is forgotten when the clue giver undoes that card", () => {
+    const game = got(got(playing()));
+    const undone = load(undoTap(load(veto(game, "c2")), "p3", 2, START));
+    expect(isVoting(timeUp(undone).room)).toBe(false);
+    const other = load(undoTap(load(veto(game, "c1")), "p3", 2, START));
+    expect(isVoting(timeUp(other).room)).toBe(true);
+  });
+});
+
+describe("the vote", () => {
+  const voting = () => load(veto(timeUp(got(got(playing())))));
+
+  it.each<[string, Record<string, Vote>, boolean]>([
+    ["takes the point away with more against", { p2: "veto", p4: "veto", p3: "keep" }, true],
+    ["keeps the point on a tie", { p2: "veto", p3: "keep", p4: "keep" }, false],
+    ["keeps the point if the person who vetoed changes their mind", { p1: "keep", p2: "veto", p3: "keep", p4: "keep" }, false],
+  ])("%s, as soon as everyone has voted", (_name, votes, isVetoed) => {
+    const game = vote(voting(), votes);
+    expect(game.room.vetoes).toBeUndefined();
+    expect(game.room.scores[0]).toEqual({ A: 0, B: isVetoed ? 1 : 2 });
+    expect(lastCards(game)).toEqual([["c1", !isVetoed, isVetoed ? "veto" : "keep"], ["c2", true, undefined]]);
+    expect((game.deck.order ?? []).includes("c1")).toBe(isVetoed);
+    // Nobody can veto it again, and the clue giver can't overrule the group.
+    expect(veto(game).ok).toBe(false);
+    if (isVetoed) expect(setScored(game, "p3", "c1", true, noShuffle)).toEqual({ ok: false, error: "voted_out" });
+  });
+
+  it("counts only the votes that are in when time runs out", () => {
+    const game = voting();
+    expect(endVote(game, "p2", OVER + 19_999)).toEqual({ ok: false, error: "time_left" });
+    const done = load(endVote(game, "p2", OVER + 20_000));
+    expect(done.room.scores[0]!.B).toBe(1);
+    expect(endVote(done, "p1", OVER + 20_001)).toEqual({ ok: false, error: "wrong_screen" });
+    expect(castVote(game, "p2", "c1", "keep", OVER + 20_000)).toEqual({ ok: false, error: "time_up" });
+  });
+
+  it("holds the game until it's over", () => {
+    const game = voting();
+    expect(startTurn(game, "p1", OVER)).toEqual({ ok: false, error: "vote_open" });
+    expect(setScored(game, "p3", "c2", false, noShuffle)).toEqual({ ok: false, error: "vote_open" });
+    expect(skipPlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
+    expect(removePlayer(game, "p2", "p1")).toEqual({ ok: false, error: "vote_open" });
+    const results = load(veto(got(playing(1, 3))));
+    expect(playAgain(results, "p1")).toEqual({ ok: false, error: "vote_open" });
+  });
+
+  it("moves with a player who gets their place back", () => {
+    const moved = takeSeatBack({ ...voting(), seatKeys: { p1: "key" } }, "new", "key")!;
+    expect(moved.room.vetoes!.c1!.votes).toEqual({ new: "veto" });
+  });
+});
+
+describe("around the end of a round", () => {
+  it.each([[1, "between_rounds"], [3, "results"]])("reopens round %i when its last card is vetoed", (round, screen) => {
+    const over = got(got(playing(2, round)));
+    expect(canUndo(over.room, "p3")).toBe(true);
+    const game = load(veto(over, "c2"));
+    expect(game.room.screen).toBe(screen);
+    expect(canUndo(game.room, "p3")).toBe(false);
+    const done = vote(game, { p2: "veto", p3: "veto", p4: "veto" }, "c2");
+    expect(done.room).toMatchObject({ screen: "between_turns", round, turn: { clueGiver: "p1", cardsLeft: 1 } });
+    expect(done.deck.order).toEqual(["c2"]);
+  });
+
+  it("stays over when the vote keeps the point, and starts the vote when the last card ends the turn", () => {
+    const game = got(load(veto(got(playing(2)))));
+    expect(isVoting(game.room)).toBe(true);
+    expect(canUndo(game.room, "p3")).toBe(false);
+    const done = vote(game, { p1: "keep", p2: "keep", p3: "keep", p4: "keep" });
+    expect(done.room).toMatchObject({ screen: "between_rounds", round: 2, scores: [{ B: 2 }, {}, {}] });
+  });
+
+  it("reopens it once when two cards lose their point", () => {
+    let game = load(veto(load(veto(got(got(playing(2))), "c1")), "c2"));
+    game = load(endVote(game, "p1", OVER + 20_000));
+    expect(game.room).toMatchObject({ screen: "between_turns", round: 1, scores: [{ A: 0, B: 0 }, {}, {}] });
+    expect(game.deck.order).toEqual(["c1", "c2"]);
+  });
+});

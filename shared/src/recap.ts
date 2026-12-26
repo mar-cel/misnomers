@@ -2,6 +2,7 @@ import type { Game, GameResult, GameRoom, Random, Team } from "./game";
 import type { PlayerId } from "./room";
 import { closeRound, upNextAfter } from "./turn";
 import { withoutUndo } from "./undo";
+import { isVoting } from "./veto";
 
 export interface RecapCard {
   id: string;
@@ -52,10 +53,12 @@ export function setScored(
   const { room, recap } = game;
   if (room.screen === "turn") return { ok: false, error: "wrong_screen" };
   if (!canCorrect(room, playerId)) return { ok: false, error: "not_your_turn" };
+  if (isVoting(room)) return { ok: false, error: "vote_open" };
 
   const shown = room.lastTurn!.cards?.find(({ id }) => id === cardId);
   const card = shown ?? recap?.cards?.find(({ id }) => id === cardId);
   if (!card || (shown?.scored ?? false) === scored) return { ok: false, error: "stale_tap" };
+  if (shown?.vote === "veto") return { ok: false, error: "voted_out" };
   return { ok: true, game: scored ? addPoint(game, card, random) : removePoint(game, cardId) };
 }
 

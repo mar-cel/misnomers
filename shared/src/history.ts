@@ -17,6 +17,7 @@ export type GameEventType =
   | "end_turn" // time ran out
   | "score_card" // corrected after the turn
   | "unscore_card"
+  | "veto" // voted out
   | "skip_player"
   | "remove_player";
 
@@ -69,6 +70,8 @@ export function startRecord(game: Game, lobby: Lobby, id: string, now: number): 
 /** What happened. The card and player are only needed where the game itself doesn't show them. */
 export type NewEvent = { type: GameEventType; card?: string; player?: PlayerId };
 
+const CORRECTIONS: GameEventType[] = ["score_card", "unscore_card", "veto"];
+
 /** Adds what just happened. `before` and `after` are the game around that one change. */
 export function recordEvent(before: Game, after: Game, event: NewEvent, now: number): Game {
   const { record } = before;
@@ -77,7 +80,7 @@ export function recordEvent(before: Game, after: Game, event: NewEvent, now: num
   // An undo can bring back a round and clue giver that were already over.
   const { room, currentCard } = event.type === "undo" ? after : before;
   // A correction belongs to the turn that just ended, not to the player up next.
-  const isCorrection = event.type === "score_card" || event.type === "unscore_card";
+  const isCorrection = CORRECTIONS.includes(event.type);
   const card = event.card ?? currentCard?.id;
   // Saving undefined would fail the tap itself.
   const numberOf = (id: PlayerId) => record.numbers[id] ?? "unknown";
@@ -97,6 +100,15 @@ export function recordEvent(before: Game, after: Game, event: NewEvent, now: num
       events: [...(record.events ?? []), added],
     },
   };
+}
+
+/** Adds every card that this change voted out. */
+export function recordVetoes(before: Game, after: Game, now: number): Game {
+  const isVetoed = ({ room }: Game, cardId: string) =>
+    room.lastTurn?.cards?.some(({ id, vote }) => id === cardId && vote === "veto") ?? false;
+  return (after.room.lastTurn?.cards ?? [])
+    .filter(({ id }) => isVetoed(after, id) && !isVetoed(before, id))
+    .reduce((game, { id }) => recordEvent({ ...before, record: game.record }, game, { type: "veto", card: id }, now), after);
 }
 
 /** The part of a game we save for good, or null if it has no record. */

@@ -21,6 +21,9 @@ export function takeSeatBack<T extends Lobby | Game>(saved: T, newId: PlayerId, 
   const inGame = "turn" in room && {
     turn: { ...room.turn, clueGiver: rename(room.turn.clueGiver) },
     lastTurn: room.lastTurn ? { ...room.lastTurn, clueGiver: rename(room.lastTurn.clueGiver) } : null,
+    ...(room.vetoes && {
+      vetoes: Object.fromEntries(Object.entries(room.vetoes).map(([id, veto]) => [id, { ...veto, votes: renameKeys(veto.votes) }])),
+    }),
   };
   const moved = {
     ...saved,

@@ -49,11 +49,13 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   guessing: [
     "Only the clue giver's team guesses. Shout out as many guesses as you like.",
     "The other team waits, and can listen out for the clue rule being broken.",
+    "If it was, tap the thumbs down next to the card. The turn goes on, and everyone votes after it.",
     "Your phone beeps when the turn is over, and Android phones vibrate too. An iPhone in silent mode doesn't beep.",
   ],
   between_turns: [
     "The next clue giver taps Start when their team is ready.",
-    "The list shows the cards from the last turn. Until the next turn starts, that clue giver can take back a point or count a card they missed.",
+    "The list shows the cards from the last turn. Until the next turn starts, that clue giver can take back a point or count a card they missed. Everyone else can veto a card with the thumbs down until the timer runs out. Each new veto starts the timer again. Tap yours again to cancel it, as long as nobody else has voted on it.",
+    "Everyone votes on a vetoed card with the thumbs. The next turn waits until everyone has voted or time runs out. Without a vote, the next clue giver can start right away.",
     "If they've left, anyone else can skip them for this turn, or remove them from the game.",
   ],
   between_rounds: [
@@ -95,7 +97,11 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
   },
   {
     title: "Scoring",
-    text: ["Each guessed card is 1 point for the clue giver's team. The most points after the last round wins."],
+    text: [
+      "Each guessed card is 1 point for the clue giver's team. The most points after the last round wins.",
+      "If someone breaks the clue rule, anyone but the clue giver can veto the card. Everyone votes on it after the turn.",
+      "If more people vote against the card than for it, the team loses the point and the card goes back in the deck. A tie keeps the point.",
+    ],
   },
   {
     title: "Writing good cards",
