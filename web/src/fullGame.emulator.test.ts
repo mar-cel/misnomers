@@ -1,5 +1,6 @@
 import { type Card, type GameRoom, type PlayerId, type Room, totalScores } from "@misnomers/shared";
 import { getApp } from "firebase/app";
+import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { connectToEmulators } from "./firebaseRoomService";
@@ -149,6 +150,20 @@ it("removes a player from the lobby, who can come back on another phone with the
   // Two against two is the smallest game, so nobody can be removed now.
   await phones[0]!.openGame(code).removePlayer(phones[1]!.playerId);
   expect(Object.keys((await readRoom()).players)).toHaveLength(4);
+});
+
+it("puts a lost sign-in back, and keeps watching the room", async () => {
+  const phone = phones[1]!;
+  let cardsPerPlayer: number | undefined;
+  const stop = phone.watchRoom(code, (room) => (cardsPerPlayer = room.settings.cardsPerPlayer));
+  await vi.waitFor(() => expect(cardsPerPlayer).toBe(CARDS_PER_PLAYER));
+
+  await signOut(getAuth(getApp(NAMES[1]!))); // The same as the browser dropping it.
+  await vi.waitFor(() => expect(getAuth(getApp(NAMES[1]!)).currentUser?.uid).toBe(phone.playerId));
+  await phones[0]!.changeSettings(code, { cardsPerPlayer: 3 });
+  await vi.waitFor(() => expect(cardsPerPlayer).toBe(3), 5000);
+  expect(await phone.submitCards(code, newCards("back").slice(0, 3))).toEqual({ ok: true });
+  stop();
 });
 
 it("rejects cards and new players once the game has started", async () => {

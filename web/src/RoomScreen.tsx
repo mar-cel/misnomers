@@ -54,7 +54,8 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
       <SavedCards
         service={service}
         code={code}
-        cardCount={lobby.settings.cardsPerPlayer}
+        settings={lobby.settings}
+        onOpenSettings={() => setOpened("settings")}
         onSubmitted={() => setOpened(undefined)}
       />
     );
