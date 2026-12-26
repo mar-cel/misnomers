@@ -29,6 +29,9 @@
   --team-b: #6fdcb5;
   --on-team-b: #1b2549;
   --team-b-soft: #dbf6ec;
+  /* The same in both looks: some scanners can't read a light code on a dark background. */
+  --qr: #6fdcb5;
+  --on-qr: #1b2549;
 }
 
 /* look.ts sets data-look, from the phone's setting or the choice in Help. */
@@ -298,5 +301,6 @@ details p { padding-bottom: 10px; }
 .suggestion { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 
 .qr { text-align: center; }
-.qr svg { width: 100%; height: auto; }
-.qr p { overflow-wrap: anywhere; }
+.qr > svg { width: 100%; height: auto; border-radius: 16px; }
+.qr .row { justify-content: center; }
+.qr .row p { min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
