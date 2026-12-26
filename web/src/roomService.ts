@@ -1,9 +1,9 @@
-import type { GameRoom, GameSettings, JoinResult, PlayerId, Room, Card, CardsError } from "@misnomers/shared";
+import type { GameRoom, GameSettings, JoinResult, PlayerId, Room, Card, CardsRejected } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
 
-export type SubmitResult = { ok: true } | { ok: false; error: CardsError };
+export type SubmitResult = { ok: true } | CardsRejected;
 
 /** What the screens need from the backend. */
 export interface RoomService {
@@ -17,7 +17,7 @@ export interface RoomService {
    */
   findRoom(code: string): Promise<Room | GameRoom | null>;
   joinRoom(code: string, name: string): Promise<JoinResult>;
-  /** Replaces this player's cards and marks them done. */
+  /** Replaces this player's cards and marks them done, unless someone already wrote one of them. */
   submitCards(code: string, cards: Card[]): Promise<SubmitResult>;
   /** Changes only the settings given. If the rules say no, this resolves and the watched room shows why. */
   changeSettings(code: string, change: Partial<GameSettings>): Promise<void>;

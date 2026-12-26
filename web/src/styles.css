@@ -121,6 +121,7 @@ select {
   border-radius: 12px;
 }
 .cards span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cards .error { display: block; }
 
 .buttons { display: flex; gap: 12px; }
 .buttons button { flex: 1; }

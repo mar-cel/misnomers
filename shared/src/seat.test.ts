@@ -7,13 +7,13 @@ import { takeSeatBack } from "./seat";
 import { lobby, noShuffle, saveAndLoad, unwrap } from "./testGame";
 import { endTurn, startTurn } from "./turn";
 
-const CARDS = Array.from({ length: 4 }, (_, i) => ({ title: `card ${i}` }));
+const cardsOf = (id: string) => Array.from({ length: 4 }, (_, i) => ({ title: `${id} card ${i}` }));
 const seatKeys = { p1: "key 1", p2: "key 2", p3: "key 3", p4: "key 4" };
 
 function fullLobby(): Lobby {
   let saved: Lobby = { room: lobby(4), seatKeys };
   for (const id of Object.keys(seatKeys)) {
-    const result = submitCards(saved, id, CARDS);
+    const result = submitCards(saved, id, cardsOf(id));
     if (!result.ok) throw new Error(result.error);
     saved = result.lobby;
   }
@@ -27,7 +27,7 @@ it("gives back the place in the lobby, with the name and the cards", () => {
   const saved = takeSeatBack(fullLobby(), "new", "key 2")!;
   expect(saved.room.players.new).toEqual({ name: "Player 2", doneWriting: true });
   expect(saved.room.players.p2).toBeUndefined();
-  expect(saved.myCards!.new).toEqual(CARDS);
+  expect(saved.myCards!.new).toEqual(cardsOf("p2"));
   expect(saved.seatKeys).toEqual({ p1: "key 1", new: "key 2", p3: "key 3", p4: "key 4" });
 });
 
@@ -47,7 +47,7 @@ it("still works after saving, a turn and Play again", () => {
   if (!again.ok) throw new Error(again.error);
   const twice = takeSeatBack(again.lobby, "newer", "key 3")!;
   expect(twice.room.players.newer!.name).toBe("Player 3");
-  expect(twice.pastCards![0]!.newer).toEqual(CARDS);
+  expect(twice.pastCards![0]!.newer).toEqual(cardsOf("p3"));
 });
 
 it("refuses a wrong key, and someone who already has a place", () => {

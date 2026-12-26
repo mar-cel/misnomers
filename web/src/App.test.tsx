@@ -433,3 +433,33 @@ it("keeps unsubmitted cards after a refresh, but not for the next game", async (
   await save("Submit");
   expect(localStorage).toHaveLength(0);
 });
+
+it("marks a card someone else already wrote, until you change it", async () => {
+  await openCardsScreen();
+  addCards(4);
+  const submit = service.submitCards;
+  service.submitCards = async () => ({ ok: false, error: "duplicate", duplicates: [1] });
+  await save("Submit");
+  expect(screen.getByText("Someone already wrote this one.")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toBe("Change the marked card, then submit again.");
+
+  tap("Edit my card 2");
+  type("Card 2", "MY  CARD 2");
+  tap("Save card");
+  expect(screen.getAllByText("Someone already wrote this one.")).toHaveLength(2); // the list and the form
+  type("Card 2", "something new");
+  tap("Save card");
+  expect(screen.queryByText("Someone already wrote this one.")).toBeNull();
+  service.submitCards = submit;
+  await save("Submit");
+  expect(await screen.findByText("Marcel (you)")).toBeTruthy();
+});
+
+it("doesn't let you add the same card twice", async () => {
+  await openCardsScreen();
+  addCards(1);
+  type("Card 2", "My Card 1 ");
+  tap("Add card");
+  expect(screen.getByText("You already wrote this one.")).toBeTruthy();
+  expect(screen.getByText("1 of 4")).toBeTruthy();
+});

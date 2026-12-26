@@ -23,7 +23,7 @@ import {
   submitCards as saveCards,
   takeSeatBack as giveSeat,
   type Card,
-  type CardsError,
+  type CardsRejected,
   type SettingsError,
   withPlayers,
 } from "@misnomers/shared";
@@ -95,7 +95,7 @@ export const takeSeatBack = onCall(async (request): Promise<void> => {
 });
 
 /** Saves the caller's cards and marks them done, together or not at all. */
-export const submitCards = onCall(async (request): Promise<{ ok: true } | { ok: false; error: CardsError }> => {
+export const submitCards = onCall(async (request): Promise<{ ok: true } | CardsRejected> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
   const { cards } = request.data;

@@ -79,7 +79,7 @@ it("plays a whole game, with every card guessed once in every round, then plays 
   expect(await phones[0]!.myCards(code)).toEqual([]);
   await expect(readAs(phones[0]!.playerId, "pastCards")).rejects.toThrow(/permission/i);
   expect(await phones[0]!.submitCards(code, newCards("again"))).toEqual({ ok: true });
-  await Promise.all(phones.slice(1).map((phone) => phone.submitCards(code, newCards("again"))));
+  await Promise.all(phones.slice(1).map((phone) => phone.submitCards(code, newCards(`again ${phone.playerId}`))));
   await phones[0]!.startGame(code);
   const second = await readRoom();
   expect(second.screen).toBe("teams");
@@ -195,6 +195,16 @@ it("gives a phone that lost its sign-in and reloaded its old place back", async 
   expect(await after.myCards(code)).toHaveLength(CARDS_PER_PLAYER);
   await deleteApp(getApp());
   vi.unstubAllGlobals();
+});
+
+it("lets only one of two people submit the same card, even at the same moment", async () => {
+  const same = (prefix: string) => [{ title: "Hot Yoga" }, ...newCards(prefix).slice(1)];
+  const results = await Promise.all([
+    phones[0]!.submitCards(code, same("first")),
+    phones[1]!.submitCards(code, same("second").map((card, i) => (i === 0 ? { title: " hot  yogá " } : card))),
+  ]);
+  expect(results).toContainEqual({ ok: true });
+  expect(results).toContainEqual({ ok: false, error: "duplicate", duplicates: [0] });
 });
 
 it("rejects cards and new players once the game has started", async () => {
