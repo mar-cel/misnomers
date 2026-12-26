@@ -22,6 +22,7 @@ import {
   startTurn as beginTurn,
   submitCards as saveCards,
   nameTeam as saveTeamName,
+  undoTap as takeBackTap,
   deleteCards as dropCards,
   takeSeatBack as giveSeat,
   type Card,
@@ -171,6 +172,12 @@ export const gotIt = onCall((request) => {
 export const skipCard = onCall((request) => {
   const step = requireStep(request);
   return play(request, (saved, playerId, now) => passCard(saved as Game, playerId, step, now));
+});
+
+/** Takes back the caller's last Got it or Skip. */
+export const undoTap = onCall((request) => {
+  const step = requireStep(request);
+  return play(request, (saved, playerId, now) => takeBackTap(saved as Game, playerId, step, now));
 });
 
 export const endTurn = onCall((request) =>

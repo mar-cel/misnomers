@@ -135,6 +135,39 @@ it("counts a Got it once when it's sent twice, and never from someone else", asy
   expect((await readRoom()).turn.points).toBe(1);
 });
 
+it("takes back the clue giver's last tap, even the one that ended the round", async () => {
+  await phones[0]!.startGame(code);
+  let room = await readRoom();
+  const { clueGiver } = room.turn;
+  const giver = gameOf(clueGiver);
+  const other = phones.find((phone) => phone.playerId !== clueGiver)!.openGame(code);
+  await giver.startTurn();
+  const cardNow = async () => (await readAs(clueGiver, "currentCard")).val().title;
+
+  for (const tap of ["gotIt", "skipCard"] as const) {
+    const card = await cardNow();
+    const { step } = (await readRoom()).turn;
+    await giver[tap](step);
+    await Promise.all([other.undoTap(step + 1), giver.undoTap(step + 1), giver.undoTap(step + 1)]);
+    room = await readRoom();
+    expect(room.turn).toMatchObject({ step: step + 2, points: 0, cardsLeft: 16 });
+    expect(await cardNow()).toBe(card);
+  }
+
+  let last = "";
+  for (; room.screen === "turn"; room = await readRoom()) {
+    last = await cardNow();
+    await giver.gotIt(room.turn.step);
+  }
+  expect(room.screen).toBe("between_rounds");
+  await expect(readAs(clueGiver, "undo")).rejects.toThrow(/permission/i);
+  await giver.undoTap(room.turn.step);
+  room = await readRoom();
+  expect(room).toMatchObject({ screen: "turn", round: 1, turn: { clueGiver, points: 15, cardsLeft: 1 } });
+  expect(room.lastRoundCards).toBeUndefined();
+  expect(await cardNow()).toBe(last);
+});
+
 it("doesn't end a turn early, and skips a missing player once", async () => {
   await phones[0]!.startGame(code);
   const { turn } = await readRoom();

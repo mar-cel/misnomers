@@ -11,6 +11,7 @@ import {
   type Team,
 } from "./game";
 import type { PlayerId } from "./room";
+import { undoRoundEnd, withoutUndo } from "./undo";
 
 // `now` is always our function's clock, never the phone's.
 
@@ -21,7 +22,7 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
 
   const { room } = game;
   const started = { ...room, screen: "turn" as const, turn: { ...room.turn, startedAt: now, points: 0 } };
-  return { ok: true, game: drawCard({ ...game, room: started }) };
+  return { ok: true, game: drawCard(withoutUndo({ ...game, room: started })) };
 }
 
 /** The team guessed the card. The last card in the deck also ends the round. */
@@ -41,10 +42,11 @@ export function gotIt(
   const scores = room.scores.map((score, i) =>
     i === room.round - 1 ? { ...score, [team]: score[team] + 1 } : score,
   );
-  const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1 };
-  const scored = { ...game, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
-
+  const turn = { ...room.turn, step: room.turn.step + 1, points: room.turn.points + 1, lastTap: "got_it" as const };
   const isLastCard = deckOrder(game).length === 0;
+  const undo = isLastCard ? undoRoundEnd(game, now) : { cardId: currentCard!.id };
+  const scored = { ...game, undo, deck: { ...deck, guessed }, room: { ...room, scores, turn } };
+
   return { ok: true, game: isLastCard ? endRound(scored, random) : drawCard(scored) };
 }
 
@@ -54,8 +56,9 @@ export function skipCard(game: Game, playerId: PlayerId, step: number, now: numb
   if (error) return { ok: false, error };
 
   const { room } = game;
-  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1 } };
-  return { ok: true, game: drawCard(returnCard({ ...game, room: skipped })) };
+  const skipped = { ...room, turn: { ...room.turn, step: room.turn.step + 1, lastTap: "skip" as const } };
+  const undo = { cardId: game.currentCard!.id };
+  return { ok: true, game: drawCard(returnCard({ ...game, undo, room: skipped })) };
 }
 
 /** Any phone can report that time is up. Later reports get wrong_screen. */
@@ -68,7 +71,7 @@ export function endTurn(game: Game, playerId: PlayerId, now: number): GameResult
   const room = finishTurn(game.room);
   return {
     ok: true,
-    game: returnCard({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) }),
+    game: withoutUndo(returnCard({ ...game, room: upNext({ ...room, screen: "between_turns" }, otherTeam(team)) })),
   };
 }
 
@@ -82,7 +85,7 @@ export function skipPlayer(game: Game, playerId: PlayerId, missingId: PlayerId):
   if (missingId !== game.room.turn.clueGiver) return { ok: false, error: "stale_tap" };
 
   const team = clueGiverTeam(game.room);
-  return { ok: true, game: { ...game, room: upNext(advanceOrder(game.room, team), team) } };
+  return { ok: true, game: withoutUndo({ ...game, room: upNext(advanceOrder(game.room, team), team) }) };
 }
 
 /** Who would go next if the current clue giver is passed over. */
@@ -91,8 +94,8 @@ export function nextIfSkipped(room: GameRoom): PlayerId {
   return upNext(advanceOrder(room, team), team).turn.clueGiver;
 }
 
-/** Why a Got it or Skip can't count, or null if it can. */
-function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
+/** Why a Got it, Skip or Undo can't count, or null if it can. */
+export function checkTap(game: Game, playerId: PlayerId, step: number, now: number): GameError | null {
   if (game.room.screen !== "turn") return "wrong_screen";
   if (playerId !== game.room.turn.clueGiver) return "not_your_turn";
   if (step !== game.room.turn.step) return "stale_tap";

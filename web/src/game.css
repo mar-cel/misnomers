@@ -116,6 +116,7 @@ main p, .scores > div, .teams :is(h2, h3), thead th { overflow-wrap: anywhere; }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
+button.undo { min-height: 44px; font-size: 15px; }
 button.start { min-height: 72px; font-size: 20px; }
 button.link {
   min-height: 48px;
@@ -167,4 +168,5 @@ tfoot td { font-weight: 700; }
 }
 .tap-flash.guessed { --flash: var(--got-it); --on-flash: var(--on-got-it); }
 .tap-flash.skipped { --flash: var(--skip); --on-flash: var(--on-skip); }
+.tap-flash.undone { --flash: var(--brand); --on-flash: var(--on-brand); }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }

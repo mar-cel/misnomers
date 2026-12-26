@@ -1,6 +1,7 @@
 import type { Lobby } from "./cards";
 import { battingOrder, type Game, type GameError, type GameRoom, type Team } from "./game";
 import type { PlayerId } from "./room";
+import { withoutUndo } from "./undo";
 
 /** A clue giver and someone to guess. */
 export const MIN_TEAM_SIZE = 2;
@@ -23,7 +24,8 @@ export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId:
   const gameRoom = room as GameRoom;
   if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
   // Their cards stay in the deck, because they may already be scored.
-  return { ok: true, saved: { ...saved, seatKeys, room: removeFromGame(gameRoom, removedId) } as Game };
+  const removed = { ...saved, seatKeys, room: removeFromGame(gameRoom, removedId) } as Game;
+  return { ok: true, saved: withoutUndo(removed) };
 }
 
 export function canRemove(room: GameRoom, removedId: PlayerId): boolean {

@@ -3,6 +3,7 @@ import { Guessers, myTeam, RoundCards, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ROUND_TEXT } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
+import { UndoLastCard } from "./UndoLastCard";
 
 /** The room is already on the next round here, so the finished one is round - 1. */
 export function BetweenRoundsScreen({ service, room }: { service: GameService; room: GameRoom }) {
@@ -28,6 +29,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
       </section>
       <p>Same cards as before, reshuffled.</p>
       <div className="sticky">
+        <UndoLastCard service={service} room={room} />
         <div className="up-next">
           <strong>{isNext ? `${next.name}, you're up` : `Waiting for ${next.name}`}</strong>
           <Guessers room={room} playerId={service.playerId} />

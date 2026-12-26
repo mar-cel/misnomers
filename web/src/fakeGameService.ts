@@ -9,6 +9,7 @@ import {
   skipPlayer,
   skipCard,
   startTurn,
+  undoTap,
 } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
@@ -47,6 +48,7 @@ export function createFakeGame(game: Game): FakeGame {
       startTurn: () => save(startTurn(game, playerId, Date.now())),
       gotIt: (step) => save(gotIt(game, playerId, step, Date.now(), Math.random)),
       skipCard: (step) => save(skipCard(game, playerId, step, Date.now())),
+      undoTap: (step) => save(undoTap(game, playerId, step, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       nameTeam: (name) => save(nameTeam(game, playerId, name)),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
