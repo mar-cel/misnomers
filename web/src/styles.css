@@ -154,3 +154,7 @@ summary { padding: 14px 0; font-weight: 600; }
 details p { padding-bottom: 10px; }
 @keyframes slide-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } }
+
+.share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.share-message { min-width: 0; overflow-wrap: anywhere; }
+.suggestion { display: flex; flex-direction: column; gap: 8px; text-align: left; }
