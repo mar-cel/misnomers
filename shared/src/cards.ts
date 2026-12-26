@@ -12,6 +12,7 @@ export interface Lobby {
   myCards?: Record<PlayerId, Card[]>; // each player can read only their own
   pastCards?: Record<PlayerId, Card[]>[]; // one entry per finished game in this room
   seatKeys?: Record<PlayerId, string>; // secrets, readable by nobody
+  previousGameId?: string; // in the history, after Play again
 }
 
 export type CardsError =

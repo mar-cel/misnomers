@@ -1,0 +1,118 @@
+import type { Lobby } from "./cards";
+import type { Game, Team } from "./game";
+import type { PlayerId } from "./room";
+import type { GameSettings } from "./settings";
+
+// What we keep about every game after its room is gone. No names and no card titles.
+
+/** A player in the history, like "p3". Only means something within one game. */
+export type PlayerNumber = string;
+
+export type GameEventType =
+  | "start_turn"
+  | "got_it"
+  | "skip"
+  | "undo" // takes back the got_it or skip before it
+  | "end_turn" // time ran out
+  | "score_card" // corrected after the turn
+  | "unscore_card"
+  | "skip_player"
+  | "remove_player";
+
+export interface GameEvent {
+  at: number; // server time in ms
+  type: GameEventType;
+  round: number; // from 1
+  clueGiver: PlayerNumber;
+  card?: string; // its ID in the deck, like "c7"
+  player?: PlayerNumber; // who was removed
+}
+
+/** Kept with the live game, readable by nobody. Events are only ever added, even by an undo. */
+export interface GameRecord {
+  id: string;
+  previousId?: string; // the game before Play again
+  startedAt: number;
+  numbers: Record<PlayerId, PlayerNumber>;
+  teams: Record<PlayerNumber, Team>; // includes people who were removed
+  events?: GameEvent[];
+}
+
+/** What's saved for good. */
+export interface GameHistory {
+  id: string;
+  previousId?: string;
+  startedAt: number;
+  finishedAt?: number; // missing if the game was never finished
+  settings: GameSettings;
+  cardCount: number;
+  teams: Record<PlayerNumber, Team>;
+  scores: Record<Team, number>[]; // one entry per round
+  events: GameEvent[];
+}
+
+/** Starts the record of a new game. */
+export function startRecord(game: Game, lobby: Lobby, id: string, now: number): Game {
+  const numbers = Object.fromEntries(Object.keys(game.room.players).map((playerId, i) => [playerId, `p${i + 1}`]));
+  const { previousGameId } = lobby;
+  const record: GameRecord = {
+    id,
+    ...(previousGameId && { previousId: previousGameId }),
+    startedAt: now,
+    numbers,
+    teams: teamsOf(game, numbers),
+  };
+  return { ...game, record };
+}
+
+/** What happened. The card and player are only needed where the game itself doesn't show them. */
+export type NewEvent = { type: GameEventType; card?: string; player?: PlayerId };
+
+/** Adds what just happened. `before` and `after` are the game around that one change. */
+export function recordEvent(before: Game, after: Game, event: NewEvent, now: number): Game {
+  const { record } = before;
+  if (!record) return after; // A debug game, or one from before we kept records.
+
+  // An undo can bring back a round and clue giver that were already over.
+  const { room, currentCard } = event.type === "undo" ? after : before;
+  const card = event.card ?? currentCard?.id;
+  // Saving undefined would fail the tap itself.
+  const numberOf = (id: PlayerId) => record.numbers[id] ?? "unknown";
+  const added: GameEvent = {
+    at: now,
+    type: event.type,
+    round: room.round,
+    clueGiver: numberOf(room.turn.clueGiver),
+    ...(card && { card }),
+    ...(event.player && { player: numberOf(event.player) }),
+  };
+  return {
+    ...after,
+    record: {
+      ...record,
+      teams: { ...record.teams, ...teamsOf(before, record.numbers) }, // Shuffling changes them.
+      events: [...(record.events ?? []), added],
+    },
+  };
+}
+
+/** The part of a game we save for good, or null if it has no record. */
+export function toHistory(game: Game): GameHistory | null {
+  const { record, room, deck } = game;
+  if (!record) return null;
+  const { numbers: _ids, events = [], ...rest } = record;
+  // A game always ends with a Got it. Corrections can come after it.
+  const lastGotIt = events.filter(({ type }) => type === "got_it").at(-1);
+  return {
+    ...rest,
+    ...(room.screen === "results" && lastGotIt && { finishedAt: lastGotIt.at }),
+    settings: room.settings,
+    cardCount: Object.keys(deck.cards).length,
+    scores: room.scores,
+    events,
+  };
+}
+
+function teamsOf({ room }: Game, numbers: GameRecord["numbers"]): GameRecord["teams"] {
+  return Object.fromEntries(Object.entries(room.players).map(([id, { team }]) => [numbers[id]!, team]));
+}

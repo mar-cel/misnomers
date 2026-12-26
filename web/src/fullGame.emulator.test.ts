@@ -1,4 +1,4 @@
-import { type Card, type GameRoom, type PlayerId, type Room, teamNamer, totalScores } from "@misnomers/shared";
+import { type Card, type GameHistory, type GameRoom, type PlayerId, type Room, teamNamer, totalScores } from "@misnomers/shared";
 import { deleteApp, getApp, initializeApp } from "firebase/app";
 import { getAuth, signOut } from "firebase/auth";
 import { get, getDatabase, ref } from "firebase/database";
@@ -42,6 +42,12 @@ const readAs = (id: PlayerId, path: string) => {
   return get(ref(getDatabase(getApp(name)), `games/${code}/${path}`));
 };
 
+/** Reads as an admin, because no phone can. */
+async function readAsAdmin(path: string) {
+  const url = `http://127.0.0.1:9000/${path}.json?ns=demo-misnomers-default-rtdb`;
+  return (await fetch(url, { headers: { Authorization: "Bearer owner" } })).json();
+}
+
 it("plays a whole game, with every card guessed once in every round, then plays again", async () => {
   await phones[1]!.startGame(code);
   const cardCount = NAMES.length * CARDS_PER_PLAYER;
@@ -76,6 +82,8 @@ it("plays a whole game, with every card guessed once in every round, then plays 
     expect(new Set(guessed.slice(round * cardCount, (round + 1) * cardCount)).size).toBe(cardCount);
   }
 
+  const { id } = await readAsAdmin(`games/${code}/record`);
+
   // Play again, with everyone tapping it at once. It's the same test because getting here is slow.
   await Promise.all(phones.map((phone) => phone.openGame(code).playAgain()));
   const lobby = (await phones[0]!.findRoom(code)) as Room;
@@ -92,6 +100,19 @@ it("plays a whole game, with every card guessed once in every round, then plays 
     phones.slice(1).map((phone) => players[phone.playerId]!.team === players[phones[0]!.playerId]!.team);
   expect(teammates(second)).not.toEqual(teammates(room));
   expect(second.teamNames).toBeUndefined();
+
+  // The first game is still in the history, without names or titles, and phones can't read it.
+  const saved: GameHistory = await readAsAdmin(`history/${id}`);
+  expect(saved.scores).toEqual(room.scores);
+  expect(saved.finishedAt).toBeGreaterThan(saved.startedAt);
+  expect(saved.events.filter(({ type }) => type === "got_it")).toHaveLength(3 * cardCount);
+  for (const secret of ["Ana", ...phones.map((phone) => phone.playerId)]) {
+    expect(JSON.stringify(saved)).not.toContain(secret);
+  }
+  const { record } = await readAsAdmin(`games/${code}`);
+  expect(await readAsAdmin(`history/${record.id}`)).toMatchObject({ previousId: id });
+  await expect(readAs(phones[0]!.playerId, "record")).rejects.toThrow(/permission/i);
+  await expect(get(ref(getDatabase(getApp(NAMES[0]!)), `history/${id}`))).rejects.toThrow(/permission/i);
 });
 
 it("lets one person per team name it, for everyone to see", async () => {
