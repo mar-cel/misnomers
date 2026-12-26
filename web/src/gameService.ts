@@ -39,7 +39,9 @@ export interface GameService {
   endTurn(): Promise<void>;
   /** New random teams, until the first turn starts. */
   shuffleTeams(): Promise<void>;
-  /** Names this player's team, if they're the one picked for it. */
+  /** Keeps teammates out while this player types a name, or lets them back in. */
+  editTeamName(editing: boolean): Promise<void>;
+  /** Names this player's team, unless a teammate is typing. */
   nameTeam(name: string): Promise<void>;
   /** Passes over a clue giver who isn't there. */
   skipPlayer(missingId: PlayerId): Promise<void>;

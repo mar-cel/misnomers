@@ -1,7 +1,7 @@
 import { battingOrder, type GameRoom, type Team, teamName } from "@misnomers/shared";
 import { ClueRule, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
-import { NameTeam } from "./NameTeam";
+import { NameTeam, NamingStatus } from "./NameTeam";
 import { StartOrWait } from "./StartOrWait";
 import { useTap } from "./useTap";
 
@@ -14,10 +14,9 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
     <main>
       <TopBar title="Teams" help="teams" />
       <div className="headline solid" data-team={me.team}>
-        <h1>You're on {teamName(room, me.team)}</h1>
+        <h1><NameTeam service={service} room={room} prefix="You're on" /></h1>
+        <NamingStatus service={service} room={room} />
       </div>
-      {/* The key clears the form when the teams change. */}
-      <NameTeam key={battingOrder(room.players, me.team).join()} service={service} room={room} />
       <p>Picked at random. The numbers are the order for giving clues, all game.</p>
       <div className="teams">
         <TeamList service={service} room={room} team="A" />

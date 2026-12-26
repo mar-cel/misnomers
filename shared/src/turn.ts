@@ -27,6 +27,7 @@ export function startTurn(game: Game, playerId: PlayerId, now: number): GameResu
   const started = {
     ...room,
     screen: "turn" as const,
+    naming: null,
     turn: { ...room.turn, startedAt: now, points: 0, lastCard: null },
     vetoes: null,
     lastTurn: room.lastTurn ? { ...room.lastTurn, cards: null } : null,

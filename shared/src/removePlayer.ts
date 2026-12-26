@@ -15,16 +15,13 @@ export function removePlayer(saved: Lobby | Game, playerId: PlayerId, removedId:
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
   if (!room.players[removedId]) return { ok: false, error: "stale_tap" }; // Someone else was faster.
 
-  // Without the key, their phone can't take the place back.
-  const { [removedId]: _key, ...seatKeys } = saved.seatKeys ?? {};
-  if (room.screen === "lobby") {
-    return { ok: true, saved: { ...removeFromLobby(saved as Lobby, removedId), seatKeys } };
-  }
+  if (room.screen === "lobby") return { ok: true, saved: removeFromLobby(saved as Lobby, removedId) };
   if (room.screen === "turn" || room.screen === "results") return { ok: false, error: "wrong_screen" };
 
   const gameRoom = room as GameRoom;
   if (isVoting(gameRoom)) return { ok: false, error: "vote_open" };
   if (!canRemove(gameRoom, removedId)) return { ok: false, error: "team_too_small" };
+  const seatKeys = withoutSeatKey(saved, removedId);
   // Their cards stay in the deck, because they may already be scored.
   const removed = { ...saved, seatKeys, room: removeFromGame(gameRoom, removedId) } as Game;
   return { ok: true, saved: withoutUndo(removed) };
@@ -34,10 +31,16 @@ export function canRemove(room: GameRoom, removedId: PlayerId): boolean {
   return battingOrder(room.players, room.players[removedId]!.team).length > MIN_TEAM_SIZE;
 }
 
-function removeFromLobby(lobby: Lobby, removedId: PlayerId): Lobby {
+/** Without the key, their phone can't take the place back. */
+function withoutSeatKey(saved: Lobby | Game, removedId: PlayerId): Record<PlayerId, string> {
+  const { [removedId]: _key, ...seatKeys } = saved.seatKeys ?? {};
+  return seatKeys;
+}
+
+export function removeFromLobby(lobby: Lobby, removedId: PlayerId): Lobby {
   const { [removedId]: _player, ...players } = lobby.room.players;
   const { [removedId]: _cards, ...myCards } = lobby.myCards ?? {};
-  return { ...lobby, room: { ...lobby.room, players }, myCards };
+  return { ...lobby, room: { ...lobby.room, players }, myCards, seatKeys: withoutSeatKey(lobby, removedId) };
 }
 
 function removeFromGame(room: GameRoom, removedId: PlayerId): GameRoom {

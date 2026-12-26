@@ -11,6 +11,7 @@ import {
   type RoundType,
 } from "@misnomers/shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
 import type { RoomService } from "./roomService";
@@ -43,7 +44,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
   return (
     <main>
       <div className="row">
-        <button type="button" className="back" onClick={onClose}>← Back</button>
+        <BackButton onClick={onClose} />
         <HelpButton screen="settings" />
       </div>
       <h1>Settings</h1>

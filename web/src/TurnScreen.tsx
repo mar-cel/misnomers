@@ -1,7 +1,7 @@
 import { canUndo, type Card, type GameRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { Clock } from "./Clock";
-import { cardsLeft, ClueRule, Guessers, myTeam, ScoreBoard, TopBar } from "./GameParts";
+import { cardsLeft, ClueRule, Guessers, MyTeam, ScoreBoard, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { TapToast } from "./TapToast";
@@ -59,7 +59,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const disabled = locked || !card || secondsLeft === 0;
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={myTeam(room, service.playerId)} room={room} />
+      <TopBar title={`Round ${room.round}`} detail={`${room.turn.points} this turn`} help="clue_giver" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -92,7 +92,7 @@ function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft:
   const isMyTeam = giver.team === team;
   return (
     <main className={isMyTeam ? "turn" : "turn other-team"}>
-      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={myTeam(room, service.playerId)} room={room} />
+      <TopBar title={`Round ${room.round}`} detail={cardsLeft(room)} help="guessing" team={<MyTeam room={room} playerId={service.playerId} />} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <div className={isMyTeam ? "headline solid" : "headline"} data-team={giver.team}>
         <h1>{isMyTeam ? "Your team is guessing" : "Other team is guessing"}</h1>

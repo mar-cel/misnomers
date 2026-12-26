@@ -7,6 +7,7 @@ import {
   type GameResult,
   gotIt,
   nameTeam,
+  editTeamName,
   setScored,
   shuffleTeams,
   type PlayerId,
@@ -64,7 +65,8 @@ export function createFakeGame(game: Game): FakeGame {
       endVote: () => save(endVote(game, playerId, Date.now())),
       endTurn: () => save(endTurn(game, playerId, Date.now())),
       shuffleTeams: () => save(shuffleTeams(game, playerId, Math.random)),
-      nameTeam: (name) => save(nameTeam(game, playerId, name)),
+      editTeamName: (editing) => save(editTeamName(game, playerId, editing, Date.now())),
+      nameTeam: (name) => save(nameTeam(game, playerId, name, Date.now())),
       skipPlayer: (missingId) => save(skipPlayer(game, playerId, missingId)),
       removePlayer: async (removedId) => {
         const result = removePlayer(game, playerId, removedId);

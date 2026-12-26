@@ -162,6 +162,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       endVote: () => tap("endVote", { code }),
       endTurn: () => tap("endTurn", { code }),
       shuffleTeams: () => tap("shuffleTeams", { code }),
+      editTeamName: (editing) => tap("editTeamName", { code, editing }),
       nameTeam: (name) => tap("nameTeam", { code, name }),
       skipPlayer: (missingId) => tap("skipPlayer", { code, missingId }),
       removePlayer: (removedId) => tap("removePlayer", { code, removedId }),

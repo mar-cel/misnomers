@@ -93,7 +93,7 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
         />
       )}
       <div className="footer">
-        <StartGame service={service} room={room} writingCount={writing.length} />
+        <StartGame service={service} room={room} writing={writing} />
       </div>
     </main>
   );
@@ -102,16 +102,27 @@ export function LobbyScreen({ service, room, onEditCards, onOpenSettings, onLeav
 interface StartGameProps {
   service: RoomService;
   room: Room;
-  writingCount: number;
+  writing: { id: PlayerId; name: string }[];
 }
 
-function StartGame({ service, room, writingCount }: StartGameProps) {
+function StartGame({ service, room, writing }: StartGameProps) {
   const [confirming, setConfirming] = useState(false);
   const playerCount = Object.keys(room.players).length;
   const missingCount = MIN_PLAYERS - playerCount;
 
   // The pop-up goes away too if someone joins while it's open.
-  if (writingCount > 0) return <p>Waiting for {people(writingCount)} to finish.</p>;
+  if (writing.length > 0) {
+    const waiting = <p>Waiting for {people(writing.length)} to finish.</p>;
+    const enoughDone = playerCount - writing.length >= MIN_PLAYERS;
+    if (!enoughDone || !room.players[service.playerId]?.doneWriting) return waiting;
+    // The key closes the pop-up when someone finishes or joins, because it names the people left out.
+    return (
+      <>
+        {waiting}
+        <StartWithout key={writing.map(({ id }) => id).join()} service={service} room={room} writing={writing} />
+      </>
+    );
+  }
   if (missingCount > 0) return <p>Everyone here is done. You need {people(missingCount, "more ")} to start.</p>;
 
   return (
@@ -126,6 +137,27 @@ function StartGame({ service, room, writingCount }: StartGameProps) {
           cancelLabel="Not yet"
           confirmLabel="Start"
           onConfirm={() => service.startGame(room.code)}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function StartWithout({ service, room, writing }: StartGameProps) {
+  const [confirming, setConfirming] = useState(false);
+  const label = `Start without ${writing.length === 1 ? writing[0]!.name : people(writing.length)}`;
+  const names = writing.map(({ name }) => name).join(", ");
+  return (
+    <>
+      <button type="button" onClick={() => setConfirming(true)}>{label}</button>
+      {confirming && (
+        <ConfirmDialog
+          title={`${label}?`}
+          text={`Still writing: ${names}. Nobody can join after this, until you play again.`}
+          cancelLabel="Not yet"
+          confirmLabel="Start"
+          onConfirm={() => service.startGame(room.code, { withoutIds: writing.map(({ id }) => id) })}
           onClose={() => setConfirming(false)}
         />
       )}
