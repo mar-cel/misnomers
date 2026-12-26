@@ -13,4 +13,16 @@ export const UndoIcon = () => <Icon><path d="M8 4 3.5 8.5 8 13" /><path d="M4 8.
 const THUMB = "M7 11 11 3c1.8 0 2.7 1.3 2.3 3l-.8 3.5h6a1.9 1.9 0 0 1 1.8 2.4l-1.9 6.7A2 2 0 0 1 16.5 20H7zM7 11H3.5v9H7";
 export const ThumbUpIcon = () => <Icon><path d={THUMB} /></Icon>;
 export const ThumbDownIcon = () => <Icon><path d={THUMB} transform="rotate(180 12 12)" /></Icon>;
+export const LinkIcon = () => (
+  <Icon>
+    <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6" />
+    <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+  </Icon>
+);
+export const QrIcon = () => (
+  <Icon>
+    <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
+    <path d="M14 14h2v2M20 14v2.5M14 20h2.5M20 20h0" />
+  </Icon>
+);
 export const CrossIcon = () => <Icon><path d="m6 6 12 12m0-12L6 18" /></Icon>;

@@ -319,23 +319,17 @@ it("stops suggesting when you keep the current count", async () => {
   expect(screen.getByRole("button", { name: "Start game" })).toBeTruthy();
 });
 
-it("shares a link to the room, or copies it where there's no share sheet", async () => {
+it("copies a link to the room, or shows it where copying isn't allowed", async () => {
   await submitCards();
   const url = `${location.origin}/#FROG`;
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-  await save("Share link");
+  await save("Copy link");
   expect(writeText).toHaveBeenCalledWith(url);
   expect(screen.getByText("Link copied.")).toBeTruthy();
 
-  const share = vi.fn(async () => {});
-  Object.defineProperty(navigator, "share", { value: share, configurable: true });
-  await save("Share link");
-  expect(share).toHaveBeenCalledWith(expect.objectContaining({ url }));
-  Reflect.deleteProperty(navigator, "share");
-
   writeText.mockRejectedValueOnce(new Error("not allowed"));
-  await save("Share link");
+  await save("Copy link");
   expect(screen.getByText(url)).toBeTruthy();
   Reflect.deleteProperty(navigator, "clipboard");
 });
