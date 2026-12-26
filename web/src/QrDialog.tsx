@@ -21,8 +21,8 @@ export function QrDialog({ code, url, onClose }: Props) {
       {/* The empty margin around the code is part of it. Scanners need it. */}
       <QRCodeSVG value={url} title={`QR code for ${url}`} marginSize={4} bgColor="var(--qr)" fgColor="var(--on-qr)" />
       <div className="row">
+        <button type="button" className="round small" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
         <p>{url.replace(/^https?:\/\//, "")}</p>
-        <button type="button" className="round" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
       </div>
       {copied !== undefined && (
         <p role="status">{copied ? "Link copied." : "Couldn't copy. Press and hold the address instead."}</p>
