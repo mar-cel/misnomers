@@ -21,6 +21,7 @@ import {
   startFromLobby,
   startTurn as beginTurn,
   submitCards as saveCards,
+  takeSeatBack as giveSeat,
   type Card,
   type CardsError,
   type SettingsError,
@@ -62,18 +63,35 @@ export const createRoom = onCall(async (request): Promise<string> => {
 export const joinRoom = onCall(async (request): Promise<JoinResult> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
-  const { name } = request.data;
+  const { name, seatKey } = request.data;
   if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
+  // Optional, so a page opened before this existed can still join.
+  if (seatKey !== undefined && !isSeatKey(seatKey)) throw new HttpsError("invalid-argument", "Expected a key.");
 
   let result: JoinResult | undefined;
-  await roomRef(code).transaction((saved: Room | null) => {
+  await gameRef(code).transaction((saved: Lobby | null) => {
     // The first run sees null before the real data loads. Returning null makes it run again.
     if (saved === null) return null;
-    result = addPlayer(withPlayers(saved), playerId, name);
-    return result.ok ? result.room : undefined;
+    result = addPlayer(withPlayers(saved.room), playerId, name);
+    if (!result.ok) return undefined;
+    const seatKeys = seatKey ? { ...saved.seatKeys, [playerId]: seatKey } : (saved.seatKeys ?? {});
+    return { ...saved, room: result.room, seatKeys };
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result;
+});
+
+/** Gives a phone that lost its sign-in its old place back, if the key fits. The room shows whether it did. */
+export const takeSeatBack = onCall(async (request): Promise<void> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  const { seatKey } = request.data;
+  if (!isSeatKey(seatKey)) throw new HttpsError("invalid-argument", "Expected a key.");
+
+  await gameRef(code).transaction((saved: Lobby | Game | null) => {
+    if (saved === null) return null;
+    return giveSeat({ ...saved, room: withPlayers(saved.room) } as Lobby | Game, playerId, seatKey) ?? undefined;
+  });
 });
 
 /** Saves the caller's cards and marks them done, together or not at all. */
@@ -205,6 +223,11 @@ function requireStep(request: CallableRequest): number {
   const step: unknown = request.data?.step;
   if (typeof step !== "number") throw new HttpsError("invalid-argument", "Expected a step.");
   return step;
+}
+
+/** Made by the phone: 16 random bytes in hex. */
+function isSeatKey(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 }
 
 function isCardList(value: unknown): value is Card[] {

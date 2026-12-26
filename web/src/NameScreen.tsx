@@ -7,7 +7,7 @@ import { TextField } from "./TextField";
 const ERROR_TEXT: Record<JoinError, string> = {
   name_required: "Enter your name.",
   name_too_long: `Use ${MAX_NAME_LENGTH} characters or fewer.`,
-  name_taken: "Someone here already has that name. Try another.",
+  name_taken: "Someone here already has that name. If it's you, ask someone in the lobby to tap × next to it, then try again.",
   game_started: "This game has already started.",
 };
 

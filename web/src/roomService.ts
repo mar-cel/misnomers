@@ -11,7 +11,10 @@ export interface RoomService {
   playerId: PlayerId;
   /** Creates an empty room with settings for about this many people, and returns its code. */
   createRoom(groupSize: number): Promise<string>;
-  /** The room with this code, or null if there is none. */
+  /**
+   * The room with this code, or null if there is none. If this phone had a place in it
+   * under a sign-in it has since lost, it gets that place back first.
+   */
   findRoom(code: string): Promise<Room | GameRoom | null>;
   joinRoom(code: string, name: string): Promise<JoinResult>;
   /** Replaces this player's cards and marks them done. */
