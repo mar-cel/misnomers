@@ -16,7 +16,7 @@ Anyone can change the settings before the game starts: cards per person, turn le
 
 There's no app to install, no sign-up, no host and no player limit.
 
-![The lobby, writing cards, your turn, the end of a turn and the results](docs/screens.png)
+![The lobby, the settings, writing cards, your turn, the end of a turn and the results](docs/screens.png)
 
 ## How it works
 
