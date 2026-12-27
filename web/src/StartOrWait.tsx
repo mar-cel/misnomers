@@ -72,7 +72,7 @@ function SkipPlayerDialog({ service, room, onClose }: DialogProps) {
       <ConfirmDialog
         key="remove"
         title={`Remove ${missing.name}?`}
-        text={`They're out for the rest of this game and can't rejoin it. Their cards stay in the deck.`}
+        text={"They can ask to join again. Their cards stay in the deck."}
         cancelLabel="Cancel"
         confirmLabel="Remove"
         onConfirm={() => service.removePlayer(missingId)}

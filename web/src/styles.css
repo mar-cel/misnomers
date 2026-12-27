@@ -178,6 +178,12 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 
 .notice { padding: 12px 14px; border-radius: 12px; color: var(--text); background: var(--notice); }
 
+/* The text wraps, and the buttons stay on the right. */
+.join-request { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.join-request p { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
+.join-request .error { flex-basis: 100%; color: var(--error); }
+.in-progress { color: var(--text); font-weight: 700; }
+
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stepper button { width: 56px; font-size: 24px; }
 .stepper output { font-size: 24px; font-weight: 700; }

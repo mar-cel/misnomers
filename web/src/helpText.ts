@@ -1,7 +1,7 @@
 import { MIN_PLAYERS } from "@misnomers/shared";
 
 export type HelpScreen =
-  | "start" | "create" | "name" | "cards" | "lobby" | "settings"
+  | "start" | "create" | "name" | "cards" | "lobby" | "settings" | "wait_to_join"
   | "teams" | "clue_giver" | "guessing" | "between_turns" | "between_rounds" | "results";
 
 /** The first lines of the panel, about the screen behind it. */
@@ -14,7 +14,12 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Your guess sets how many cards each person writes and how long turns are.",
     "Any number of people can still join, and anyone can change the settings later.",
   ],
-  name: ["Use a name your friends will recognise. Two people can't have the same one."],
+  name: ["Use a name your friends will recognise. Two people can't have the same one.", "If the game has started, you can ask to join it. One person in the game has to accept."],
+  wait_to_join: [
+    "Everyone in the game sees your name, except the person giving clues. One of them has to accept.",
+    "You'll be on the smaller team and give clues after your teammates. You don't write any cards until they play again.",
+    "If everyone says no, you can join when they play again.",
+  ],
   cards: [
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
     "The description helps a clue giver who doesn't know what your card means.",
@@ -25,7 +30,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Not enough cards, or too many? Anyone can tap the gray line in the lobby to pick another number.",
   ],
   lobby: [
-    "People can join with the code until the game starts.",
+    "People can join with the code. Once the game has started, they have to ask, and one of you has to accept.",
     "A check means that person is done, and a clock means they're still writing. Tap the pencil to edit your own cards.",
     `Once everyone here is done and there are at least ${MIN_PLAYERS} people, anyone can start the game.`,
     `Someone never finishes? Once ${MIN_PLAYERS} people are done, any of them can start without the others.`,
@@ -44,6 +49,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
     "Not happy with them? Anyone can tap the crossed arrows at the top to shuffle the teams, until the first turn starts.",
     "Tap your team's name to change the name or icon, here or later in the game. One person per team can type at a time.",
     "Teams take turns, and the order stays the same all game.",
+    "Someone wants to join later? Tap the logo at the top of any game screen to show the QR code."
   ],
   clue_giver: [
     "Get your team to guess the card, following the clue rule.",

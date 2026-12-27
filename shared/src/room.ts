@@ -24,11 +24,14 @@ export interface Room {
   teamAnimals?: Record<Team, Animal> | null;
 }
 
-export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started";
+export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started" | "denied";
 
 export type JoinResult =
   | { ok: true; room: Room }
   | { ok: false; error: JoinError };
+
+/** What a phone hears back. The watched room shows the rest. */
+export type JoinAnswer = { ok: true } | { ok: false; error: JoinError };
 
 export function createRoom(
   code: string,
@@ -53,9 +56,8 @@ export function joinRoom(room: Room, playerId: PlayerId, rawName: string): JoinR
   const name = rawName.trim();
 
   if (room.screen !== "lobby") return { ok: false, error: "game_started" };
-  if (name === "") return { ok: false, error: "name_required" };
-  if (name.length > MAX_NAME_LENGTH) return { ok: false, error: "name_too_long" };
-  if (isNameTaken(room, playerId, name)) return { ok: false, error: "name_taken" };
+  const error = checkName(room.players ?? {}, playerId, name); // The database drops empty objects.
+  if (error) return { ok: false, error };
 
   // Same ID joining again (e.g. a retry) updates the name and keeps the rest of the player.
   return {
@@ -64,9 +66,12 @@ export function joinRoom(room: Room, playerId: PlayerId, rawName: string): JoinR
   };
 }
 
-function isNameTaken(room: Room, playerId: PlayerId, name: string): boolean {
-  // The database drops empty objects, so players can be missing.
-  return Object.entries(room.players ?? {}).some(
-    ([id, player]) => id !== playerId && player.name.toLowerCase() === name.toLowerCase(),
+/** Why this trimmed name can't be used, or null if it can. */
+export function checkName(others: Record<PlayerId, { name: string }>, playerId: PlayerId, name: string): JoinError | null {
+  if (name === "") return "name_required";
+  if (name.length > MAX_NAME_LENGTH) return "name_too_long";
+  const isTaken = Object.entries(others).some(
+    ([id, other]) => id !== playerId && other.name.toLowerCase() === name.toLowerCase(),
   );
+  return isTaken ? "name_taken" : null;
 }

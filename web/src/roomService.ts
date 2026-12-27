@@ -1,4 +1,4 @@
-import type { GameRoom, JoinResult, PlayerId, Room, Card, CardsRejected, SaveCardResult, SettingsChange, StartOptions, WrittenCard } from "@misnomers/shared";
+import type { GameRoom, JoinAnswer, PlayerId, Room, Card, CardsRejected, SaveCardResult, SettingsChange, StartOptions, WrittenCard } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
@@ -18,7 +18,10 @@ export interface RoomService {
    * under a sign-in it has since lost, it gets that place back first.
    */
   findRoom(code: string): Promise<Room | GameRoom | null>;
-  joinRoom(code: string, name: string): Promise<JoinResult>;
+  /** With `ask`, a game that has started gets a request to join, which the watched room shows. */
+  joinRoom(code: string, name: string, ask?: boolean): Promise<JoinAnswer>;
+  /** Takes back this player's request to join. */
+  cancelRequest(code: string): Promise<void>;
   /** Adds a card, or replaces the one called oldTitle, unless someone already wrote it. The watched room shows who's done. */
   saveCard(code: string, card: Card, oldTitle?: string): Promise<SaveCardResult>;
   /** Replaces all of this player's cards at once. For debug mode. */

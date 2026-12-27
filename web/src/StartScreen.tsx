@@ -1,3 +1,4 @@
+import { isInRoom } from "@misnomers/shared";
 import { type FormEvent, useState } from "react";
 import { HelpButton } from "./HelpButton";
 import { Logo, SLOGAN } from "./Logo";
@@ -27,7 +28,7 @@ export function StartScreen({ service, onRoomFound, onCreate }: Props) {
     setBusy(true);
     try {
       const room = await service.findRoom(code);
-      if (room) return onRoomFound(code, service.playerId in room.players);
+      if (room) return onRoomFound(code, isInRoom(room, service.playerId));
       setError(`There's no game called ${code}. Check the code.`);
     } catch {
       setError(CONNECTION_ERROR);

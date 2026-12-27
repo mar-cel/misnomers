@@ -2,6 +2,7 @@ import { type Animal, pickAnimals } from "./animals";
 import type { Lobby } from "./cards";
 import type { GameRecord } from "./history";
 import { removeFromLobby } from "./removePlayer";
+import type { JoinRequests } from "./joinRequest";
 import type { GameSettings } from "./settings";
 import type { Player, PlayerId, Room } from "./room";
 import type { PrivateRecap, RecapCard } from "./recap";
@@ -64,6 +65,7 @@ export interface GameRoom {
   points?: Record<PlayerId, number> | null; // cards guessed from each clue giver, all rounds. Missing in older games.
   vetoes?: Vetoes | null; // for this turn or the last one
   lastRoundCards?: TeamCards | null; // titles, set when a round ends
+  requests?: JoinRequests | null; // people who asked to join since the game started
 }
 
 /** The whole game, split by who can read it. Only our function sees all of it. */

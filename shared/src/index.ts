@@ -7,6 +7,7 @@ export * from "./history";
 export * from "./turn";
 export * from "./cards";
 export * from "./duplicates";
+export * from "./joinRequest";
 export * from "./playAgain";
 export * from "./recap";
 export * from "./removePlayer";

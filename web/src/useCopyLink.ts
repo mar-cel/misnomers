@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 
 const TOAST_MS = 3000;
 
+/** Uses the address the game was opened on, so it also works on another domain. */
+export const roomLink = (code: string) => `${location.origin}/#${code}`;
+
 /** Copies a link. `copies` is above 0 while the toast shows, and `failed` is true where copying isn't allowed. */
 export function useCopyLink(url: string) {
   const [copies, setCopies] = useState(0);
