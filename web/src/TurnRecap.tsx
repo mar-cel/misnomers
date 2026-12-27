@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { TeamIcon } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, CrossIcon, SkipIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
+import { shownName } from "./people";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
@@ -88,7 +89,7 @@ function Recap({ service, room, lastTurn }: Props & { lastTurn: NonNullable<Game
       <section className="recap">
         <h2>
           <TeamIcon room={room} team={giver.team} label={teamName(room, giver.team)} />
-          <span>{lastTurn.clueGiver === service.playerId ? "You" : giver.name} <strong>+{lastTurn.points}</strong></span>
+          <span>{shownName(lastTurn.clueGiver, giver.name, service.playerId)} <strong>+{lastTurn.points}</strong></span>
           {voting && <small>Vote <strong role="timer">0:{String(secondsLeft).padStart(2, "0")}</strong></small>}
         </h2>
         {scored.length > 0 && list("Scored", scored, "veto")}
