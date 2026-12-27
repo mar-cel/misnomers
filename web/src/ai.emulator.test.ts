@@ -9,6 +9,7 @@ import type { RoomService } from "./roomService";
 // Stands in for Claude. The npm script gives our function this address.
 let server: Server;
 let answer: unknown;
+let nextAnswers: unknown[] = []; // used first, one per question
 let questions: string[];
 let ana: RoomService;
 let ben: RoomService;
@@ -19,6 +20,7 @@ beforeAll(async () => {
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
       questions.push(JSON.parse(body).messages[0].content);
+      if (nextAnswers.length > 0) answer = nextAnswers.shift();
       response.writeHead(answer ? 200 : 500, { "Content-Type": "application/json" });
       response.end(
         JSON.stringify({
@@ -99,6 +101,20 @@ it("gives no description when AI has none, writes too much or fails", async () =
   for (answer of [{ description: "" }, { description: "x".repeat(201) }, undefined]) {
     expect(await ana.suggestDescription(code, "Mars")).toBeNull();
   }
+});
+
+it("asks up to twice more when a description uses the title's words, then blacks them out", async () => {
+  const code = await openRoom();
+  const describe = () => ana.suggestDescription(code, "Synchronized swimming");
+  const bad = { description: "A team of swimmers" };
+  nextAnswers = [bad, bad, { description: "Matching moves in a pool" }];
+  expect(await describe()).toBe("Matching moves in a pool");
+  expect(questions).toHaveLength(3);
+  nextAnswers = [bad, bad, { description: "They swim in sync" }];
+  expect(await describe()).toBe("They <REDACTED> in sync");
+  expect(questions).toHaveLength(6);
+  nextAnswers = [bad, undefined, undefined]; // AI fails on the way
+  expect(await describe()).toBe("A team of <REDACTED>");
 });
 
 it("rejects a card that means the same as someone else's, and doesn't ask twice about a saved one", async () => {
