@@ -249,7 +249,7 @@ export function CardsScreen({ service, code, settings, savedCards, aiCardsUsed, 
       <div className="row">
         <BackButton onClick={onBack} />
         <Logo />
-        <HelpButton screen="cards" hasAi={hasAi} />
+        <HelpButton hasAi={hasAi} />
       </div>
       <h1 className="cards-title">
         Your cards

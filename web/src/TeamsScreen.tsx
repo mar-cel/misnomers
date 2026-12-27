@@ -16,7 +16,7 @@ export function TeamsScreen({ service, room }: { service: GameService; room: Gam
   );
   return (
     <main>
-      <TopBar title="Teams" help="teams" extra={shuffle} room={room} />
+      <TopBar title="Teams" extra={shuffle} room={room} />
       <JoinRequestLine service={service} room={room} />
       <TeamCards service={service} room={room} />
       {error && <p role="alert" className="error">{error}</p>}

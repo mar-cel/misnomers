@@ -45,7 +45,7 @@ export function SettingsScreen({ service, room, onClose }: Props) {
       <div className="row">
         <BackButton onClick={onClose} />
         <Logo />
-        <HelpButton screen="settings" />
+        <HelpButton />
       </div>
       <h1>Settings</h1>
       <p>Open to everyone until the game starts.</p>

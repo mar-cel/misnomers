@@ -7,6 +7,7 @@ import { App } from "./App";
 import { createFakeGame } from "./fakeGameService";
 import { createFakeRoomService } from "./fakeRoomService";
 import type { GameService } from "./gameService";
+import { CARDS_TOPIC, HELP_INTRO } from "./helpText";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 const CARDS_PER_PLAYER = 4; // for the default group size
@@ -356,11 +357,11 @@ it("keeps your cards and marks you done when the card count goes down", async ()
   expect(await service.myCards("FROG")).toHaveLength(3); // the extra one is kept
 });
 
-it("opens help about the current screen, and closes it with a swipe down", async () => {
+it("opens help, and closes it with a swipe down", async () => {
   await openCardsScreen();
   tap("Help");
-  expect(screen.getByText(/Each card is something for people to guess/)).toBeTruthy();
-  expect(screen.getByText("Writing good cards")).toBeTruthy();
+  expect(screen.getByText(HELP_INTRO[0]!)).toBeTruthy();
+  expect(screen.getByText(CARDS_TOPIC)).toBeTruthy();
 
   const swipe = (from: number, to: number) => {
     const sheet = screen.getByRole("dialog");

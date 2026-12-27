@@ -17,7 +17,7 @@ export function RoomTop({ code, settings, onOpenSettings }: Props) {
     <header className="room-top">
       <div className="row">
         <h1><Logo withSlogan /></h1>
-        <HelpButton screen="lobby" />
+        <HelpButton />
       </div>
       <RoomCode code={code} />
       <button

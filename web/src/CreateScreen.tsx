@@ -33,7 +33,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
       <div className="row">
         <BackButton onClick={onBack} />
         <Logo />
-        <HelpButton screen="create" />
+        <HelpButton />
       </div>
       <h1>New game</h1>
       <h2>About how many people are playing?</h2>

@@ -16,7 +16,7 @@ export function WaitToJoinScreen({ room, request, onCancel, onBack }: Props) {
   const { title, text } = waitText(room, request);
   return (
     <main>
-      <div className="row"><Logo /><HelpButton screen="wait_to_join" /></div>
+      <div className="row"><Logo /><HelpButton /></div>
       <h1>{title}</h1>
       <p>{text}</p>
       <div className="footer">
