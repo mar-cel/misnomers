@@ -2,13 +2,12 @@ import { useState } from "react";
 import { CopiedToast } from "./CopiedToast";
 import { LinkIcon, QrIcon } from "./Icons";
 import { QrDialog } from "./QrDialog";
-import { useCopyLink } from "./useCopyLink";
+import { roomLink, useCopyLink } from "./useCopyLink";
 
 /** The room's code, with two ways to invite: a link to paste, and a QR code for people nearby. */
 export function RoomCode({ code }: { code: string }) {
   const [showQr, setShowQr] = useState(false);
-  // The address the game was opened on, so it also works on another domain.
-  const url = `${location.origin}/#${code}`;
+  const url = roomLink(code);
   const { copies, failed, copy } = useCopyLink(url);
 
   return (
@@ -21,7 +20,7 @@ export function RoomCode({ code }: { code: string }) {
       {/* Where copying isn't allowed, show the link instead. */}
       {failed && <p role="status" className="share-message">{url}</p>}
       <CopiedToast copies={copies} />
-      {showQr && <QrDialog code={code} url={url} onClose={() => setShowQr(false)} />}
+      {showQr && <QrDialog code={code} onClose={() => setShowQr(false)} />}
     </div>
   );
 }

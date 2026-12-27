@@ -116,7 +116,7 @@ function StartGame({ service, room, writing }: StartGameProps) {
       {confirming && (
         <ConfirmDialog
           title={`Start with ${playerCount} players?`}
-          text="Nobody can join or change their cards after this."
+          text="Nobody can change their cards after this. New people have to ask to join."
           cancelLabel="Not yet"
           confirmLabel="Start"
           onConfirm={() => service.startGame(room.code)}
@@ -137,7 +137,7 @@ function StartWithout({ service, room, writing }: StartGameProps) {
       {confirming && (
         <ConfirmDialog
           title={`${label}?`}
-          text={`Still writing: ${names}. Nobody can join after this, until you play again.`}
+          text={`Still writing: ${names}. They can ask to join once the game has started.`}
           cancelLabel="Not yet"
           confirmLabel="Start"
           onConfirm={() => service.startGame(room.code, { withoutIds: writing.map(({ id }) => id) })}

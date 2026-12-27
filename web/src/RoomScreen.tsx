@@ -1,4 +1,4 @@
-import type { Card, GameRoom, Room } from "@misnomers/shared";
+import { type Card, type GameRoom, isInRoom, type Room } from "@misnomers/shared";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { clearDraft } from "./draft";
 import { GameScreen } from "./GameScreen";
@@ -7,6 +7,7 @@ import { Logo } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { CardsScreen } from "./CardsScreen";
 import { SettingsScreen } from "./SettingsScreen";
+import { WaitToJoinScreen } from "./WaitToJoinScreen";
 
 interface Props {
   service: RoomService;
@@ -21,6 +22,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   const [room, setRoom] = useState<Room | GameRoom>();
   const [closed, setClosed] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [asked, setAsked] = useState(false); // to join a game that had started
   const [opened, setOpened] = useState<"cards" | "lobby" | "settings">();
 
   // Like collecting a Flow while the screen is visible. The returned function stops it.
@@ -34,6 +36,18 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
     } catch (error) {
       setLeaving(false);
       throw error; // The pop-up shows it.
+    }
+  }
+
+  async function cancelRequest() {
+    setLeaving(true);
+    try {
+      await service.cancelRequest(code);
+      const now = await service.findRoom(code);
+      // Someone may have let them in just before.
+      if (!now || !isInRoom(now, service.playerId)) return onNewGame();
+    } finally {
+      setLeaving(false);
     }
   }
 
@@ -54,6 +68,33 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
   if (!room.players[service.playerId]) {
     if (opened) setOpened(undefined); // so joining again starts with the cards
     if (leaving) return <main><p>Leaving…</p></main>; // Nobody else removed them.
+    const request = "requests" in room ? room.requests?.[service.playerId] : undefined;
+    if (request) {
+      if (!asked) setAsked(true);
+      return (
+        <WaitToJoinScreen
+          service={service}
+          room={room as GameRoom}
+          request={request}
+          onCancel={cancelRequest}
+          onBack={onNewGame}
+          onRename={onJoinAgain}
+        />
+      );
+    }
+    if (asked && room.screen === "lobby") {
+      return (
+        <main>
+          <Logo />
+          <h1>{code} is playing again</h1>
+          <p>You can join before the new game starts.</p>
+          <div className="footer">
+            <button type="button" className="primary" onClick={onJoinAgain}>Join</button>
+            <button type="button" onClick={onNewGame}>Back to start</button>
+          </div>
+        </main>
+      );
+    }
     return (
       <main>
         <Logo />
@@ -61,17 +102,17 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
         <p>
           {room.screen === "lobby"
             ? `Someone removed you from ${code}.`
-            : `${code} is going on without you. If they play again, you can join from here.`}
+            : `${code} is going on without you. You can ask to join again.`}
         </p>
         <div className="footer">
-          {room.screen === "lobby" && (
-            <button type="button" className="primary" onClick={onJoinAgain}>Join again</button>
-          )}
+          <button type="button" className="primary" onClick={onJoinAgain}>Join again</button>
           <button type="button" onClick={onNewGame}>Back to start</button>
         </div>
       </main>
     );
   }
+
+  if (asked) setAsked(false);
 
   // Checked first, so someone still editing their cards moves on with everyone else.
   if (room.screen !== "lobby") {

@@ -1,5 +1,5 @@
-import { type JoinError, MAX_NAME_LENGTH } from "@misnomers/shared";
-import { type FormEvent, useState } from "react";
+import { type GameRoom, type JoinError, MAX_NAME_LENGTH, type Room } from "@misnomers/shared";
+import { type FormEvent, useEffect, useState } from "react";
 import { BackButton } from "./BackButton";
 import { HelpButton } from "./HelpButton";
 import { Logo } from "./Logo";
@@ -10,7 +10,8 @@ const ERROR_TEXT: Record<JoinError, string> = {
   name_required: "Enter your name.",
   name_too_long: `Use ${MAX_NAME_LENGTH} characters or fewer.`,
   name_taken: "Someone here already has that name. If it's you, ask someone in the lobby to tap × next to it, then try again.",
-  game_started: "This game has already started.",
+  game_started: "This game has just started. Try again.",
+  asked_too_soon: "Everyone said no. You can ask again in a few minutes.",
 };
 
 interface Props {
@@ -24,14 +25,19 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [screen, setScreen] = useState<(Room | GameRoom)["screen"]>("lobby");
+
+  // The game can start or end while they type.
+  useEffect(() => service.watchRoom(code, (room) => setScreen(room.screen)), [service, code]);
 
   async function join(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
-      const result = await service.joinRoom(code, name);
+      const result = await service.joinRoom(code, name, screen !== "lobby");
       if (result.ok) return onJoined();
-      setError(ERROR_TEXT[result.error]);
+      const isTakenInGame = result.error === "name_taken" && screen !== "lobby";
+      setError(isTakenInGame ? "Someone here already has that name. Use another one." : ERROR_TEXT[result.error]);
     } catch {
       setError(CONNECTION_ERROR);
     }
@@ -61,7 +67,16 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
           autoCapitalize="words"
           autoFocus
         />
-        <button className="primary" disabled={busy}>Continue</button>
+        {screen === "lobby"
+          ? <button className="primary" disabled={busy}>Continue</button>
+          : (
+            <>
+              <p className="in-progress">
+                {screen === "results" ? "This game is over. You'll join if they play again." : "The game is currently in progress."}
+              </p>
+              <button className="primary" disabled={busy}>{screen === "results" ? "Wait to join" : "Request to join"}</button>
+            </>
+          )}
       </form>
     </main>
   );

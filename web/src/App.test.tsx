@@ -6,6 +6,7 @@ import { newGame } from "../../shared/src/testGame";
 import { App } from "./App";
 import { createFakeGame } from "./fakeGameService";
 import { createFakeRoomService } from "./fakeRoomService";
+import type { GameService } from "./gameService";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 const CARDS_PER_PLAYER = 4; // for the default group size
@@ -740,4 +741,73 @@ it("sets the longest card title when creating a game", async () => {
   type("Your name", "Marcel");
   tap("Continue");
   expect((await screen.findByLabelText<HTMLInputElement>("Title")).maxLength).toBe(70);
+});
+
+// Joining a game that has started. Teams: A is p1, p2 and B is p3, p4. p3 is up first.
+
+let phoneOf: (id: string) => GameService;
+
+function openStarted(changes?: Parameters<typeof newGame>[1]) {
+  cleanup();
+  const fake = createFakeRoomService(undefined, newGame(3, changes));
+  service = fake;
+  phoneOf = (id) => fake.phone("FROG", id);
+  render(<App service={service} />);
+}
+
+async function askToJoin() {
+  await openNameScreen();
+  expect(screen.getByText("The game is currently in progress.")).toBeTruthy();
+  type("Your name", "Ana");
+  tap("Request to join");
+  await screen.findByText("Waiting for someone to let you in");
+}
+
+/** Another phone's answer to this phone's request. */
+const answerAs = (id: string, accept: boolean) => act(() => phoneOf(id).answerRequest(service.playerId, accept));
+
+it("asks to join a game in progress, and joins once someone accepts", async () => {
+  openStarted();
+  await askToJoin();
+  refresh();
+  await screen.findByText("Waiting for someone to let you in");
+  await answerAs("p1", true);
+  expect(await screen.findByText("Waiting for Player 3.")).toBeTruthy();
+  expect(screen.getByText("Player 4, You")).toBeTruthy();
+});
+
+it("goes back to the start after canceling the request", async () => {
+  openStarted();
+  await askToJoin();
+  tap("Cancel");
+  await screen.findByLabelText("Game code");
+  expect((await service.findRoom("FROG"))!).toMatchObject({ requests: null });
+});
+
+it("counts down 5 minutes after everyone declined, then lets them ask again", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    openStarted();
+    await askToJoin();
+    for (const id of ["p1", "p2", "p3", "p4"]) await answerAs(id, false);
+    expect(screen.getByText("Nobody let you in")).toBeTruthy();
+    const button = () => screen.getByRole<HTMLButtonElement>("button", { name: /^Ask again/ });
+    expect(button().textContent).toMatch(/^Ask again in (5:00|4:59)$/);
+    expect(button().disabled).toBe(true);
+
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+    expect(button().textContent).toBe("Ask again");
+    tap("Ask again");
+    await screen.findByText("Waiting for someone to let you in");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("offers to wait for the next game once this one is over", async () => {
+  openStarted({ screen: "results" });
+  await openNameScreen();
+  type("Your name", "Ana");
+  tap("Wait to join");
+  expect(await screen.findByText("This game is over")).toBeTruthy();
 });

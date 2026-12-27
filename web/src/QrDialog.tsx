@@ -2,16 +2,16 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
 import { CopiedToast } from "./CopiedToast";
 import { LinkIcon } from "./Icons";
-import { useCopyLink } from "./useCopyLink";
+import { roomLink, useCopyLink } from "./useCopyLink";
 
 interface Props {
   code: string;
-  url: string;
   onClose: () => void;
 }
 
 /** Friends scan this with their camera app, which opens the link to the room. */
-export function QrDialog({ code, url, onClose }: Props) {
+export function QrDialog({ code, onClose }: Props) {
+  const url = roomLink(code);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   const { copies, failed, copy } = useCopyLink(url);

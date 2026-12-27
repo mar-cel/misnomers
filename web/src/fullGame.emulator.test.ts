@@ -421,6 +421,39 @@ it("keeps extra cards out of the game, and deletes only your own", async () => {
   expect(room.turn.cardsLeft).toBe(3 * NAMES.length);
 });
 
+it("lets someone join a running game once one player accepts, after the turn", async () => {
+  await phones[0]!.startGame(code);
+  const late = await connectToEmulators("127.0.0.1", `asking-${code}`);
+  const id = late.playerId;
+  expect(await late.joinRoom(code, "ana", true)).toEqual({ ok: false, error: "name_taken" });
+  expect(await late.joinRoom(code, "Late", true)).toEqual({ ok: true });
+  const { clueGiver } = (await readRoom()).turn;
+  await gameOf(clueGiver).startTurn();
+  await gameOf(clueGiver).answerRequest(id, false);
+  await gameOf(phones.find(({ playerId }) => playerId !== clueGiver)!.playerId).answerRequest(id, true);
+  expect((await readRoom()).requests![id]).toMatchObject({ accepted: true, declinedBy: { [clueGiver]: true } });
+  expect((await readRoom()).players[id]).toBeUndefined();
+
+  await writeAsAdmin(`games/${code}/room/turn/startedAt`, 1); // so time is up
+  await gameOf(clueGiver).endTurn();
+  const room = await readRoom();
+  expect(room.players[id]!.name).toBe("Late");
+  expect(room.requests).toBeUndefined();
+});
+
+it("makes someone wait after everyone declined, and lets them cancel before that", async () => {
+  await phones[0]!.startGame(code);
+  const late = await connectToEmulators("127.0.0.1", `declined-${code}`);
+  await late.joinRoom(code, "Late", true);
+  await late.cancelRequest(code);
+  expect((await readRoom()).requests).toBeUndefined();
+
+  await late.joinRoom(code, "Late", true);
+  await Promise.all(phones.map((phone) => phone.openGame(code).answerRequest(late.playerId, false)));
+  expect((await readRoom()).requests![late.playerId]!.deniedUntil).toBeGreaterThan(Date.now());
+  expect(await late.joinRoom(code, "Late", true)).toEqual({ ok: false, error: "asked_too_soon" });
+});
+
 it("rejects cards and new players once the game has started", async () => {
   await phones[0]!.startGame(code);
   const late = await connectToEmulators("127.0.0.1", `late-${code}`);

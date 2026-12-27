@@ -18,7 +18,8 @@ export type GameEventType =
   | "score_card" // skipped, then voted in
   | "veto" // voted out
   | "skip_player"
-  | "remove_player";
+  | "remove_player"
+  | "add_player"; // joined after the game started
 
 export interface GameEvent {
   at: number; // server time in ms
@@ -26,7 +27,7 @@ export interface GameEvent {
   round: number; // from 1
   clueGiver: PlayerNumber;
   card?: string; // its ID in the deck, like "c7"
-  player?: PlayerNumber; // who was removed
+  player?: PlayerNumber; // who was removed or added
 }
 
 /** Kept with the live game, readable by nobody. Events are only ever added, even by an undo. */
@@ -64,6 +65,14 @@ export function startRecord(game: Game, lobby: Lobby, id: string, now: number): 
     teams: teamsOf(game, numbers),
   };
   return { ...game, record };
+}
+
+/** For someone who joins later. Someone who was here before keeps their number. */
+export function numberPlayer(game: Game, id: PlayerId): Game {
+  const { record } = game;
+  if (!record || record.numbers[id]) return game;
+  const last = Math.max(0, ...Object.values(record.numbers).map((number) => Number(number.slice(1))));
+  return { ...game, record: { ...record, numbers: { ...record.numbers, [id]: `p${last + 1}` } } };
 }
 
 /** What happened. The card and player are only needed where the game itself doesn't show them. */

@@ -1,9 +1,12 @@
 import type { Lobby } from "./cards";
 import type { Game, GameError } from "./game";
-import type { PlayerId } from "./room";
+import type { Player, PlayerId } from "./room";
 import { isVoting } from "./veto";
 
-/** Takes a finished game back to the lobby: same people, teams, settings and code, but no cards yet. */
+/**
+ * Takes a finished game back to the lobby: same people, teams, settings and code, but no cards yet.
+ * People still waiting to join come along, unless everyone declined them. They can join with the code.
+ */
 export function playAgain(
   game: Game,
   playerId: PlayerId,
@@ -15,9 +18,11 @@ export function playAgain(
   if (isVoting(room)) return { ok: false, error: "vote_open" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
 
-  const players = Object.fromEntries(
-    Object.entries(room.players).map(([id, { name, team }]) => [id, { name, team }]),
-  );
+  const waiting = Object.entries(room.requests ?? {}).filter(([, { deniedUntil }]) => deniedUntil === undefined);
+  const players: Record<PlayerId, Player> = Object.fromEntries([
+    ...Object.entries(room.players).map(([id, { name, team }]) => [id, { name, team }]),
+    ...waiting.map(([id, { name }]) => [id, { name }]),
+  ]);
   return {
     ok: true,
     lobby: {
