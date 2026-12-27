@@ -99,7 +99,7 @@ main p { overflow-wrap: anywhere; }
 .turn .buttons { position: relative; justify-content: center; align-items: center; gap: 28px; }
 /* Just above the buttons, so it never hides them or the card. */
 .turn .buttons .bottom-toast { position: absolute; inset: auto -8px calc(100% + 8px); }
-.turn .buttons .bottom-toast span { padding: 0 16px; }
+.turn .buttons .bottom-toast span { padding: 0 20px; }
 
 .next-round { padding: 10px 16px; border-radius: 16px; background: var(--brand-soft); }
 .next-round h1 { color: var(--brand); font-size: 24px; }

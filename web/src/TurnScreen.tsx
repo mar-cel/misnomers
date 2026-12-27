@@ -75,7 +75,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
         {/* The key restarts the animation on another tap. */}
-        <Toast>{lastCardTaps > 0 && <span key={lastCardTaps}>Last card, nothing left to skip to</span>}</Toast>
+        <Toast>{lastCardTaps > 0 && <span key={lastCardTaps}>This is the last card</span>}</Toast>
         <button
           className="undo"
           aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
