@@ -270,6 +270,7 @@ li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-b
 .one-card .plain + .plain { margin: 0 -8px 0 -4px; } /* lines the icon up with the text's end */
 .add-card { align-self: center; }
 .form-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.form-buttons .write { margin-right: auto; }
 .new-card { gap: 10px; }
 
 .buttons { display: flex; gap: 12px; }
@@ -338,9 +339,9 @@ details p { padding-bottom: 10px; }
 .qr .row p { min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* Toasts slide up from the bottom, during a turn too. */
-.guessed-card, .tap-icon, .copied-toast span { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
+.guessed-card, .tap-icon, .bottom-toast span { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
 @keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
-@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .copied-toast span { animation: none; } }
-.copied-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
-.copied-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
-.copied-toast .icon { width: 20px; height: 20px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .bottom-toast span { animation: none; } }
+.bottom-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
+.bottom-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
+.bottom-toast .icon { width: 20px; height: 20px; margin: 0; }

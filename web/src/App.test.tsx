@@ -534,6 +534,61 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   expect(screen.queryByText("About Mars")).toBeNull();
 });
 
+it("lets AI fill in an empty card, up to 3 times", async () => {
+  const sparkles = () => screen.queryByRole<HTMLButtonElement>("button", { name: "Write a card with AI" });
+  const write = () => act(async () => tap("Write a card with AI"));
+  let left = 3;
+  service.hasAi = true;
+  service.suggestDescription = async (_code, title) => `About ${title}`;
+  service.writeCard = async () => ({ card: { title: "Shark tank", description: "Investors who bite" }, left: --left });
+  await openCardsScreen();
+  type("Description", "Mine");
+  expect(sparkles()).toBeNull(); // so it can't replace what you typed
+  type("Description", "");
+  await write();
+  expect(screen.getByText("2 AI cards left for you this game")).toBeTruthy();
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Title").value).toBe("Shark tank");
+  expect(sparkles()).toBeNull();
+  expect(await service.myCards("FROG")).toEqual([]); // until you save it
+  type("Title", "Fish tank");
+  await save("Create card");
+  expect(await screen.findByText("About Fish tank")).toBeTruthy(); // the old one no longer fits
+
+  tap("Edit Fish tank");
+  expect(sparkles()).toBeNull();
+  tap("Cancel");
+  tap("Add a card");
+  await write();
+  expect(screen.getByText("1 AI card left for you this game")).toBeTruthy();
+  await save("Create card");
+  expect(await screen.findByText("Investors who bite")).toBeTruthy();
+  tap("Add a card");
+  await write();
+  expect(screen.getByText("No AI cards left for you this game")).toBeTruthy();
+  tap("Cancel");
+  tap("Add a card");
+  expect(sparkles()!.disabled).toBe(true);
+});
+
+it("says so when AI can't write a card, and remembers how many you used", async () => {
+  open({ me: { name: "Marcel", aiCards: 2 }, p1: done("Gus") });
+  service.hasAi = true;
+  service.writeCard = async () => null;
+  type("Game code", "frog");
+  tap("Join game");
+  await screen.findByLabelText("Title");
+  await act(async () => tap("Write a card with AI"));
+  expect(screen.getByRole("alert").textContent).toMatch(/^AI couldn't write a card/);
+
+  await act(async () => void (await service.changeSettings("FROG", { aiHelp: false })));
+  expect(screen.queryByRole("button", { name: "Write a card with AI" })).toBeNull();
+  await act(async () => void (await service.changeSettings("FROG", { aiHelp: true })));
+  service.writeCard = async () => ({ card: { title: "Van" }, left: 0 });
+  await act(async () => tap("Write a card with AI"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("No AI cards left for you this game")).toBeTruthy();
+});
+
 it("shows AI help as off and locked while AI is off for the whole app", async () => {
   service.hasAi = false;
   await writeCards();
@@ -553,6 +608,7 @@ it.each(["the whole app", "this game"])("doesn't mention or ask AI while it's of
   expect(document.body.textContent).not.toMatch(/\bAI\b/);
   tap("Close");
   expect(screen.queryByPlaceholderText(/\bAI\b/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /\bAI\b/ })).toBeNull();
   await addCards(1);
   expect(service.suggestDescription).not.toHaveBeenCalled();
 });
