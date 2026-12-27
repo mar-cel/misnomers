@@ -5,6 +5,7 @@ import type { GameService } from "./gameService";
 import { CautionIcon, CheckIcon, CrownIcon, DownIcon, RightIcon, TrophyIcon } from "./Icons";
 import { animateHeight } from "./motion";
 import { NameTeam } from "./NameTeam";
+import { shownName } from "./people";
 
 interface Props {
   service: GameService;
@@ -50,7 +51,7 @@ function TeamCard({ service, room, team }: Props & { team: Team }) {
               {isTurn
                 ? <i className="dot" role="img" aria-label="Giving clues" />
                 : <span role="img" aria-label={screen === "teams" ? "Goes first" : "Up next"}><RightIcon /></span>}
-              {room.turn.clueGiver === service.playerId ? "You" : giver.name}
+              {shownName(room.turn.clueGiver, giver.name, service.playerId)}
             </p>
           )}
           {(hasGiver || screen === "teams") && <Teammates room={room} playerId={service.playerId} team={team} />}
@@ -82,7 +83,7 @@ function Players({ players, myId, open, onToggle }: PlayersProps) {
             <Fragment key={id}>
               <span>
                 {open && points !== undefined && <strong>{points} </strong>}
-                {id === myId ? "You" : name}
+                {shownName(id, name, myId)}
                 {isBest && <i role="img" aria-label="Most points"><CrownIcon /></i>}
                 {!open && i < players.length - 1 && ","}
               </span>{" "}
