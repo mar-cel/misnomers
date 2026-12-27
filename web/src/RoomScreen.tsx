@@ -92,6 +92,7 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
         service={service}
         code={code}
         settings={lobby.settings}
+        aiCardsUsed={lobby.players[service.playerId]?.aiCards ?? 0}
         onBack={() => setOpened("lobby")}
       />
     );

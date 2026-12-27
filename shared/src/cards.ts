@@ -4,6 +4,7 @@ import type { PlayerId, Room } from "./room";
 import { MAX_CARDS } from "./settings";
 
 export const MAX_DESCRIPTION_LENGTH = 200;
+export const MAX_AI_CARDS = 3; // whole cards AI writes, per person and game
 
 /** A game before it starts, split by who can read it. */
 export interface Lobby {
@@ -22,6 +23,12 @@ export type CardsError =
   | "title_required"
   | "title_too_long"
   | "description_too_long";
+
+/** A card from AI, and how many more the player can get in this game. */
+export interface WrittenCard {
+  card: Card;
+  left: number;
+}
 
 export type SaveCardResult = { ok: true } | { ok: false; error: CardsError | "duplicate" };
 
@@ -78,6 +85,30 @@ export function addDescription(lobby: Lobby, playerId: PlayerId, title: string, 
   if (lobby.room.screen !== "lobby" || !mine.some(fits)) return null;
   const cards = mine.map((card) => (fits(card) ? { ...card, description } : card));
   return { ...lobby, myCards: { ...lobby.myCards, [playerId]: cards } };
+}
+
+/** Uses up one of a player's AI cards, or returns null if they can't have another one. */
+export function takeAiCard(lobby: Lobby, playerId: PlayerId): Lobby | null {
+  const { screen, players, settings } = lobby.room;
+  const used = players[playerId]?.aiCards ?? 0;
+  if (screen !== "lobby" || !players[playerId] || !settings.aiHelp || used >= MAX_AI_CARDS) return null;
+  return withAiCards(lobby, playerId, used + 1);
+}
+
+/** For when AI had no card after all. */
+export function giveAiCardBack(lobby: Lobby, playerId: PlayerId): Lobby | null {
+  const used = lobby.room.players[playerId]?.aiCards ?? 0;
+  return lobby.room.screen === "lobby" && used > 0 ? withAiCards(lobby, playerId, used - 1) : null;
+}
+
+function withAiCards(lobby: Lobby, playerId: PlayerId, aiCards: number): Lobby {
+  const { room } = lobby;
+  return { ...lobby, room: { ...room, players: { ...room.players, [playerId]: { ...room.players[playerId]!, aiCards } } } };
+}
+
+/** Every card in this room, also from the games before. */
+export function allCards({ myCards = {}, pastCards = [] }: Lobby): Card[] {
+  return [myCards, ...pastCards].flatMap((byPlayer) => Object.values(byPlayer).flat());
 }
 
 /**
