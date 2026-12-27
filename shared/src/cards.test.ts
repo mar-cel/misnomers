@@ -3,7 +3,7 @@ import type { Card } from "./game";
 import { joinRoom } from "./room";
 import { DEFAULT_ADVANCED } from "./settings";
 import { lobby as roomWith } from "./testGame";
-import { addDescription, MAX_DESCRIPTION_LENGTH, saveCard, submitCards, type Lobby } from "./cards";
+import { addDescription, giveAiCardBack, MAX_AI_CARDS, MAX_DESCRIPTION_LENGTH, saveCard, submitCards, takeAiCard, type Lobby } from "./cards";
 
 const CARDS_PER_PLAYER = 4; // for the default group size
 
@@ -140,5 +140,31 @@ describe("saveCard", () => {
     ]);
     expect(addDescription(lobby, "p1", "Van", "Other")).toBeNull();
     expect(addDescription(lobby, "p1", "Gone", "Other")).toBeNull();
+  });
+});
+
+describe("AI cards", () => {
+  const take = (lobby: Lobby | null) => takeAiCard(lobby!, "p1");
+
+  it("gives each player a few, and one back when AI has none", () => {
+    let lobby: Lobby | null = { room: roomWith(2) };
+    for (let i = 0; i < MAX_AI_CARDS; i++) lobby = take(lobby);
+    expect(lobby!.room.players.p1!.aiCards).toBe(MAX_AI_CARDS);
+    expect(take(lobby)).toBeNull();
+    expect(takeAiCard(lobby!, "p2")).not.toBeNull();
+    expect(take(giveAiCardBack(lobby!, "p1"))).toEqual(lobby);
+    expect(giveAiCardBack({ room: roomWith(1) }, "p1")).toBeNull();
+  });
+
+  it("keeps counting when a card is saved", () => {
+    const lobby = submit(take({ room: roomWith(1) })!, "p1", cards());
+    expect(lobby.room.players.p1!.aiCards).toBe(1);
+  });
+
+  it("gives none to strangers, with AI help off or once the game started", () => {
+    const room = roomWith(1);
+    expect(takeAiCard({ room }, "stranger")).toBeNull();
+    expect(take({ room: { ...room, settings: { ...room.settings, aiHelp: false } } })).toBeNull();
+    expect(take({ room: { ...room, screen: "turn" } })).toBeNull();
   });
 });
