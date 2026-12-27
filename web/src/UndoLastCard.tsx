@@ -3,7 +3,7 @@ import type { GameService } from "./gameService";
 import { UndoIcon } from "./Icons";
 import { useTap } from "./useTap";
 
-/** After the last card ended the round, the clue giver can say it was a mistake. */
+/** Only without vetoes: after the last card ended the round, the clue giver can say it was a mistake. */
 export function UndoLastCard({ service, room }: { service: GameService; room: GameRoom }) {
   const { busy, error, send } = useTap();
   if (!canUndo(room, service.playerId)) return null;

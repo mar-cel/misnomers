@@ -150,7 +150,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       <TextField
         multiline
         label="Description"
-        placeholder={hasAi ? "Optional, or let AI write it" : "Optional, if not everyone knows it"}
+        placeholder={`Help others who don't know what this is${hasAi ? ", otherwise AI will try" : ""}`}
         maxLength={MAX_DESCRIPTION_LENGTH}
         value={description}
         onChange={setDescription}

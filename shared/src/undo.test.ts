@@ -10,7 +10,10 @@ const START = 1_000_000;
 const load = (result: GameResult) => saveAndLoad(unwrap(result));
 
 // p3 gives clues for team B, with cards c1, c2, c3.
-const playing = (cardCount = 3, round = 1) => load(startTurn(newGame(cardCount, { round }), "p3", START));
+const playing = (cardCount = 3, round = 1, vetoes = false) => {
+  const settings = { ...newGame().room.settings, vetoes };
+  return load(startTurn(newGame(cardCount, { round, settings }), "p3", START));
+};
 const tap = (game: Game, action: "got" | "skip") => {
   const { step, clueGiver } = game.room.turn;
   return load(action === "got" ? gotIt(game, clueGiver, step, START + 5000, noShuffle) : skipCard(game, clueGiver, step, START + 5000));
@@ -61,7 +64,7 @@ describe("during the turn", () => {
   });
 });
 
-describe("after the last card", () => {
+describe("after the last card, with vetoes off", () => {
   it.each([[1, "between_rounds"], [3, "results"]])("reopens round %i", (round, screen) => {
     const before = playing(1, round);
     const over = tap(before, "got");
@@ -74,6 +77,14 @@ describe("after the last card", () => {
     expect(after.room.lastRoundCards).toBeUndefined();
     expect(after.room.turn.startedAt).toBe(START + 85_000); // 5 seconds were used
     expect(state(tap(after, "got")).screen).toBe(screen);
+  });
+
+  it("isn't possible with vetoes on, because a vote can take the point back", () => {
+    for (const round of [1, 3]) {
+      const over = tap(playing(1, round, true), "got");
+      expect(canUndo(over.room, "p3")).toBe(false);
+      expect(undo(over)).toEqual({ ok: false, error: "stale_tap" });
+    }
   });
 
   it("isn't possible once the game moves on", () => {

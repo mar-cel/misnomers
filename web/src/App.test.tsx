@@ -515,7 +515,7 @@ it("fills in a missing description, but never one you wrote or cleared", async (
   service.hasAi = true;
   service.suggestDescription = async (_code, title) => `About ${title}`;
   await openCardsScreen();
-  expect(screen.getByPlaceholderText(/let AI write it/)).toBeTruthy();
+  expect(screen.getByPlaceholderText("Help others who don't know what this is, otherwise AI will try")).toBeTruthy();
   type("Title", "Van");
   type("Description", "Mine");
   await save("Create card");

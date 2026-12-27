@@ -56,7 +56,8 @@ it("saves who gave the clues for each tap, and when, without names or titles", (
 });
 
 it("keeps the tap that was undone, and gives the undo to the round it reopened", () => {
-  let game = got(start(recorded(1), 2000), 3000);
+  const settings = { ...newGame().room.settings, vetoes: false }; // else there's no undo after a round
+  let game = got(start(recorded(1, { settings }), 2000), 3000);
   expect(game.room.round).toBe(2);
   game = apply(game, { type: "undo" }, 4000, (g) => unwrap(undoTap(g, "p3", g.room.turn.step, 4000)));
   expect(toHistory(game)!.events.slice(1)).toEqual([

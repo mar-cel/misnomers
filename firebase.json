@@ -8,9 +8,14 @@
   "hosting": {
     "public": "web/dist",
     "predeploy": "npm run build",
+    "cleanUrls": true,
     "headers": [
       {
         "source": "/",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/debug",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
