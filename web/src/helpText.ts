@@ -20,22 +20,22 @@ export const HELP_TOPICS: { title: string; text: string[] }[] = [
     title: "Rounds",
     text: [
       "Say anything: any clue except the title.",
-      "One word: say one word. You can repeat it. No gestures.",
-      "Charades: act it out. No speaking.",
+      "One word: say one word. No gestures or sounds. You can repeat the word, but can't change it.",
+      "Charades: act it out. You can make sounds, but can't say words.",
       "A round ends when every card is guessed. Your group can change the rounds in Settings.",
     ],
   },
   {
     title: "Turns",
     text: [
-      "Skipped cards come back later in the round.",
-      "Your phone beeps when time is up, but not if your iPhone is in silent mode.",
+      "You can skip cards, or undo a mistaken press.",
+      "Your phone beeps when time is up.",
     ],
   },
   {
     title: "Points and vetoes",
     text: [
-      "Each guessed card is 1 point. Most points after the last round wins.",
+      "Each guessed card is 1 point. The team with the most points after the last round wins.",
       "Clue broke the rule? Tap the thumbs down. Everyone votes after the turn, and a tie keeps the point.",
       "Skipped a card your team did guess? Tap its thumbs up after your turn to ask for the point.",
     ],
