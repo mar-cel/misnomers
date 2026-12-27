@@ -441,7 +441,7 @@ it("lets someone join a running game once one player accepts, after the turn", a
   expect(room.requests).toBeUndefined();
 });
 
-it("makes someone wait after everyone declined, and lets them cancel before that", async () => {
+it("keeps someone out of this game after everyone declined, and lets them cancel before that", async () => {
   await phones[0]!.startGame(code);
   const late = await connectToEmulators("127.0.0.1", `declined-${code}`);
   await late.joinRoom(code, "Late", true);
@@ -450,8 +450,8 @@ it("makes someone wait after everyone declined, and lets them cancel before that
 
   await late.joinRoom(code, "Late", true);
   await Promise.all(phones.map((phone) => phone.openGame(code).answerRequest(late.playerId, false)));
-  expect((await readRoom()).requests![late.playerId]!.deniedUntil).toBeGreaterThan(Date.now());
-  expect(await late.joinRoom(code, "Late", true)).toEqual({ ok: false, error: "asked_too_soon" });
+  expect((await readRoom()).requests![late.playerId]!.denied).toBe(true);
+  expect(await late.joinRoom(code, "Late", true)).toEqual({ ok: false, error: "denied" });
 });
 
 it("rejects cards and new players once the game has started", async () => {

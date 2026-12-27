@@ -3,16 +3,13 @@ import { numberPlayer, recordEvent } from "./history";
 import { checkName, type JoinError, type PlayerId, type Room } from "./room";
 import { isVoting } from "./veto";
 
-/** How long someone waits to ask again after everyone said no. */
-export const DENIED_MS = 5 * 60 * 1000;
-
 /** Someone who wants to join a game that has already started. */
 export interface JoinRequest {
   name: string;
   askedAt: number; // server time in ms
   declinedBy?: Record<PlayerId, true>; // it's hidden on their phones
   accepted?: true; // joins once the turn and any vote are over
-  deniedUntil?: number; // set once everyone declined
+  denied?: true; // everyone declined, so they can't join until the next game
 }
 
 export type JoinRequests = Record<PlayerId, JoinRequest>;
@@ -26,19 +23,19 @@ export function isInRoom(room: Room | GameRoom, playerId: PlayerId): boolean {
 }
 
 /** Still needs an answer. */
-const isOpen = ({ accepted, deniedUntil }: JoinRequest) => !accepted && deniedUntil === undefined;
+const isOpen = ({ accepted, denied }: JoinRequest) => !accepted && !denied;
 
 export function requestToJoin(game: Game, playerId: PlayerId, rawName: string, now: number): RequestResult {
   const { room } = game;
   const requests = room.requests ?? {};
   const mine = requests[playerId];
   if (room.players[playerId]) return { ok: true, game };
-  if (mine && now < (mine.deniedUntil ?? 0)) return { ok: false, error: "asked_too_soon" };
+  if (mine?.denied) return { ok: false, error: "denied" };
   // Sending it twice doesn't clear the answers so far.
-  if (mine && mine.deniedUntil === undefined) return { ok: true, game };
+  if (mine) return { ok: true, game };
 
   const name = rawName.trim();
-  const waiting = Object.entries(requests).filter(([, request]) => request.deniedUntil === undefined);
+  const waiting = Object.entries(requests).filter(([, request]) => !request.denied);
   const error = checkName({ ...room.players, ...Object.fromEntries(waiting) }, playerId, name);
   if (error) return { ok: false, error };
   return { ok: true, game: withRequests(game, { ...requests, [playerId]: { name, askedAt: now } }) };
@@ -58,10 +55,10 @@ export function answerRequest(game: Game, playerId: PlayerId, requesterId: Playe
   return { ok: true, game: withRequests(game, { ...requests, [requesterId]: answered }) };
 }
 
-/** After everyone said no the request stays, so canceling doesn't skip the wait. */
+/** After everyone said no the request stays, so they can't cancel it and ask again. */
 export function cancelRequest(game: Game, playerId: PlayerId): AnswerResult {
   const { [playerId]: mine, ...requests } = game.room.requests ?? {};
-  if (!mine || mine.deniedUntil !== undefined) return { ok: false, error: "stale_tap" };
+  if (!mine || mine.denied) return { ok: false, error: "stale_tap" };
   const { [playerId]: _key, ...seatKeys } = game.seatKeys ?? {};
   return { ok: true, game: withRequests({ ...game, seatKeys }, requests) };
 }
@@ -80,19 +77,19 @@ export function requestToAnswer(room: GameRoom, playerId: PlayerId): { id: Playe
  */
 export function settleRequests(game: Game, now: number, random: Random): Game {
   if (!game.room.requests) return game;
-  const closed = closeDeclined(game, now);
+  const closed = closeDeclined(game);
   const { screen, requests } = closed.room;
   if (screen === "turn" || screen === "results" || isVoting(closed.room)) return closed;
   const accepted = Object.entries(requests ?? {}).filter(([, request]) => request.accepted);
   return accepted.reduce((next, [id, { name }]) => addPlayer(next, id, name, now, random), closed);
 }
 
-function closeDeclined(game: Game, now: number): Game {
+function closeDeclined(game: Game): Game {
   const { players, requests } = game.room;
   const ids = Object.keys(players);
   const closed = Object.entries(requests ?? {}).map(([id, request]): [PlayerId, JoinRequest] => {
     const isDenied = isOpen(request) && ids.length > 0 && ids.every((playerId) => request.declinedBy?.[playerId]);
-    return [id, isDenied ? { name: request.name, askedAt: request.askedAt, deniedUntil: now + DENIED_MS } : request];
+    return [id, isDenied ? { name: request.name, askedAt: request.askedAt, denied: true } : request];
   });
   return withRequests(game, Object.fromEntries(closed));
 }

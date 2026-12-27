@@ -18,7 +18,7 @@ export function playAgain(
   if (isVoting(room)) return { ok: false, error: "vote_open" };
   if (!room.players[playerId]) return { ok: false, error: "not_in_game" };
 
-  const waiting = Object.entries(room.requests ?? {}).filter(([, { deniedUntil }]) => deniedUntil === undefined);
+  const waiting = Object.entries(room.requests ?? {}).filter(([, { denied }]) => !denied);
   const players: Record<PlayerId, Player> = Object.fromEntries([
     ...Object.entries(room.players).map(([id, { name, team }]) => [id, { name, team }]),
     ...waiting.map(([id, { name }]) => [id, { name }]),

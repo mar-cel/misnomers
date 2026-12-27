@@ -11,7 +11,7 @@ const ERROR_TEXT: Record<JoinError, string> = {
   name_too_long: `Use ${MAX_NAME_LENGTH} characters or fewer.`,
   name_taken: "Someone here already has that name. If it's you, ask someone in the lobby to tap × next to it, then try again.",
   game_started: "This game has just started. Try again.",
-  asked_too_soon: "Everyone said no. You can ask again in a few minutes.",
+  denied: "Nobody let you in. You can join their next game.",
 };
 
 interface Props {

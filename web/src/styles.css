@@ -183,7 +183,6 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 .join-request p { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
 .join-request .error { flex-basis: 100%; color: var(--error); }
 .in-progress { color: var(--text); font-weight: 700; }
-.countdown { font-variant-numeric: tabular-nums; }
 
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stepper button { width: 56px; font-size: 24px; }

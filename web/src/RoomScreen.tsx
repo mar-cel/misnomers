@@ -73,12 +73,10 @@ export function RoomScreen({ service, code, onNewGame, onJoinAgain }: Props) {
       if (!asked) setAsked(true);
       return (
         <WaitToJoinScreen
-          service={service}
           room={room as GameRoom}
           request={request}
           onCancel={cancelRequest}
           onBack={onNewGame}
-          onRename={onJoinAgain}
         />
       );
     }

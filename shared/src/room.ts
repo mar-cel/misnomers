@@ -23,7 +23,7 @@ export interface Room {
   teamAnimals?: Record<Team, Animal> | null;
 }
 
-export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started" | "asked_too_soon";
+export type JoinError = "name_required" | "name_too_long" | "name_taken" | "game_started" | "denied";
 
 export type JoinResult =
   | { ok: true; room: Room }

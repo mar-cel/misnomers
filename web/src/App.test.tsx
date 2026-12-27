@@ -757,7 +757,7 @@ function openStarted(changes?: Parameters<typeof newGame>[1]) {
 
 async function askToJoin() {
   await openNameScreen();
-  expect(screen.getByText("The game is currently in progress.")).toBeTruthy();
+  await screen.findByText("The game is currently in progress."); // Once the room has loaded.
   type("Your name", "Ana");
   tap("Request to join");
   await screen.findByText("Waiting for someone to let you in");
@@ -773,7 +773,7 @@ it("asks to join a game in progress, and joins once someone accepts", async () =
   await screen.findByText("Waiting for someone to let you in");
   await answerAs("p1", true);
   expect(await screen.findByText("Waiting for Player 3.")).toBeTruthy();
-  expect(screen.getByText("Player 4, You")).toBeTruthy();
+  expect(screen.getByText(/, You$/)).toBeTruthy(); // last on a random team
 });
 
 it("goes back to the start after canceling the request", async () => {
@@ -784,30 +784,22 @@ it("goes back to the start after canceling the request", async () => {
   expect((await service.findRoom("FROG"))!).toMatchObject({ requests: null });
 });
 
-it("counts down 5 minutes after everyone declined, then lets them ask again", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  try {
-    openStarted();
-    await askToJoin();
-    for (const id of ["p1", "p2", "p3", "p4"]) await answerAs(id, false);
-    expect(screen.getByText("Nobody let you in")).toBeTruthy();
-    const button = () => screen.getByRole<HTMLButtonElement>("button", { name: /^Ask again/ });
-    expect(button().textContent).toMatch(/^Ask again in (5:00|4:59)$/);
-    expect(button().disabled).toBe(true);
-
-    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
-    expect(button().textContent).toBe("Ask again");
-    tap("Ask again");
-    await screen.findByText("Waiting for someone to let you in");
-  } finally {
-    vi.useRealTimers();
-  }
+it("keeps someone out after everyone declined, until the others play again", async () => {
+  openStarted();
+  await askToJoin();
+  for (const id of ["p1", "p2", "p3", "p4"]) await answerAs(id, false);
+  expect(screen.getByText("Nobody let you in")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  tap("Back to start");
+  type("Game code", "frog");
+  tap("Join game");
+  expect(await screen.findByText("Nobody let you in")).toBeTruthy();
 });
 
 it("offers to wait for the next game once this one is over", async () => {
   openStarted({ screen: "results" });
   await openNameScreen();
   type("Your name", "Ana");
-  tap("Wait to join");
+  fireEvent.click(await screen.findByRole("button", { name: "Wait to join" }));
   expect(await screen.findByText("This game is over")).toBeTruthy();
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Lobby, submitCards } from "./cards";
 import { battingOrder, type Game, startFromLobby } from "./game";
 import { startRecord } from "./history";
-import { answerRequest, cancelRequest, DENIED_MS, requestToAnswer, requestToJoin, settleRequests } from "./joinRequest";
+import { answerRequest, cancelRequest, requestToAnswer, requestToJoin, settleRequests } from "./joinRequest";
 import { playAgain } from "./playAgain";
 import { removePlayer } from "./removePlayer";
 import { takeSeatBack } from "./seat";
@@ -96,22 +96,20 @@ describe("declining", () => {
     expect(requestToAnswer(room, "p2")).toEqual({ id: "ana", name: "Ana" });
   });
 
-  it("makes them wait 5 minutes once everyone declined, even if they cancel", () => {
-    const denied = run(newGame(), 1000, ask(), ...everyoneDeclines);
-    expect(denied.room.requests!.ana).toEqual({ name: "Ana", askedAt: 0, deniedUntil: 1000 + DENIED_MS });
+  it("keeps them out of this game once everyone declined, even if they cancel", () => {
+    const denied = run(newGame(), 0, ask(), ...everyoneDeclines);
+    expect(denied.room.requests!.ana).toEqual({ name: "Ana", askedAt: 0, denied: true });
+    expect(requestToAnswer(denied.room, "p1")).toBeUndefined();
     expect(cancelRequest(denied, "ana")).toEqual({ ok: false, error: "stale_tap" });
-    expect(requestToJoin(denied, "ana", "Ana", 999 + DENIED_MS)).toEqual({ ok: false, error: "asked_too_soon" });
-
-    const again = run(denied, 1000 + DENIED_MS, ask("ana", "Ana", 1000 + DENIED_MS));
-    expect(requestToAnswer(again.room, "p1")).toEqual({ id: "ana", name: "Ana" });
+    expect(requestToJoin(denied, "ana", "Ana", 0)).toEqual({ ok: false, error: "denied" });
   });
 
   it("closes the request when the only one who hadn't declined is removed", () => {
     const joined = run(newGame(), 0, ask("ben", "Ben"), answer("p1", true, "ben"), ask(), ...everyoneDeclines);
-    expect(joined.room.requests!.ana!.deniedUntil).toBeUndefined();
+    expect(joined.room.requests!.ana!.denied).toBeUndefined();
     const removed = removePlayer(joined, "p1", "ben");
     if (!removed.ok) throw new Error(removed.error);
-    expect(settleRequests(removed.saved as Game, 0, noShuffle).room.requests!.ana!.deniedUntil).toBe(DENIED_MS);
+    expect(settleRequests(removed.saved as Game, 0, noShuffle).room.requests!.ana!.denied).toBe(true);
   });
 });
 

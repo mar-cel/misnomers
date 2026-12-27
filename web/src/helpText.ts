@@ -18,7 +18,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   wait_to_join: [
     "Everyone in the game sees your name, except the person giving clues. One of them has to accept.",
     "You'll be on the smaller team and give clues after your teammates. You don't write any cards until they play again.",
-    "If everyone says no, you can ask again after 5 minutes.",
+    "If everyone says no, you can join when they play again.",
   ],
   cards: [
     "Each card is something for people to guess: a person, a place, a thing or an inside joke.",
