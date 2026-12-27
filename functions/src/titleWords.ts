@@ -22,7 +22,7 @@ export function redactTitleWords(title: string, text: string): string {
   return text.replace(WORD, (word) => (isForbidden(word) ? REDACTED : word));
 }
 
-/** "The Who" and "1984" have nothing to check word by word, so they're looked for as a whole. */
+/** "The Who" and "???" have nothing to check word by word, so they're looked for as a whole. */
 function hasWords(title: string): boolean {
   return (title.match(WORD) ?? []).map(plain).some(isChecked);
 }
@@ -37,9 +37,9 @@ function forbiddenBy(title: string) {
   return (word: string) => isChecked(plain(word)) && stems.has(stem(plain(word)));
 }
 
-/** Not filler, and with at least one letter. */
+/** Numbers count too. Symbols never get here, because WORD skips them. */
 function isChecked(word: string): boolean {
-  return /\p{L}/u.test(word) && !FILLER_WORDS.has(word);
+  return !FILLER_WORDS.has(word);
 }
 
 /** Ignores capitals and accents. */

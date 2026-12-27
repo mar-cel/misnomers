@@ -23,7 +23,7 @@ export const AI_SECRETS = AI_KEY ? [AI_KEY] : [];
 
 // For every description, whoever wrote the title.
 const DESCRIPTION_RULES = `- Give a hint for each key word of the title, or for as many as fit. Someone who hears only the description should be able to work out the words.
-- Never use any word of the title, not even in another form, such as "swimmers" for "swimming". Saying one breaks the rules. Check your answer for them before you give it.
+- Never use any word or number of the title, not even in another form, such as "swimmers" for "swimming". Saying one breaks the rules. Check your answer for them before you give it.
 - Keep it succinct: ideally one or two short sentences and under 100 characters, in the card's language. Only a strange or unusual title that needs more help may use up to 180 characters.
 - Sound like a funny friend: casual, a little witty, and light slang is fine. No emoji. The joke never replaces a hint.
 - Make it memorable, with a vivid image that fits only this card, because the same cards come back in later rounds with one-word clues and charades. Avoid stock phrases such as "a popular" or "a famous".`;

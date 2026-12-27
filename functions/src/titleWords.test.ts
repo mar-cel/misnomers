@@ -10,6 +10,7 @@ it.each([
   ["Go fish", "Go to the pond", ["go"]],
   ["The Who", "Rock band, the who's who of London", ["The Who"]],
   ["1984", "Orwell's 1984", ["1984"]],
+  ["Apollo 13", "Tom Hanks in space, with 13 in the name", ["13"]],
   ["Beyoncé", "BEYONCE, twice: Beyoncé", ["beyonce", "beyoncé"]],
 ])("finds the words of %s", (title, text, found) => {
   expect(titleWordsIn(title, text)).toEqual(found);
@@ -21,7 +22,7 @@ it.each([
   ["Grandma's casserole", "Your mom's mom made it"],
   ["Bigfoot", "Hairy forest legend who needs size 30 shoes"],
   ["The Who", "The band that smashed their guitars, whoever they are"],
-  ["Apollo 13", "Tom Hanks had 13 problems up there"], // only words with a letter count
+  ["Apollo 13", "Tom Hanks had 113 problems in 1995"], // other numbers are fine
   ["Salt & pepper", "Table shakers & friends"],
   ["???", "Nobody knows"],
 ])("lets a description of %s through", (title, text) => {
@@ -30,6 +31,7 @@ it.each([
 
 it("redacts only those words", () => {
   expect(redactTitleWords("Taylor Swift", "A real swift one, on Swift's tour.")).toBe("A real <REDACTED> one, on <REDACTED>'s tour.");
+  expect(redactTitleWords("Area 51", "Aliens at #51!")).toBe("Aliens at #<REDACTED>!");
   expect(redactTitleWords("The end", "The credits roll")).toBe("The credits roll");
   expect(redactTitleWords("The Who", "It's the who, obviously")).toBe("It's <REDACTED>, obviously");
 });
