@@ -27,7 +27,7 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
     <main className="results">
       {!voting && leader(room) === team && <Confetti />}
       {!voting && leader(room) === otherTeam(team) && <Slime />}
-      <TopBar title="Game over" help="results" room={room} />
+      <TopBar title="Game over" room={room} />
       <h1 className="outcome">{outcome(leader(room), team, voting)}</h1>
       <h2 className="section-title">Standings</h2>
       <TeamCards service={service} room={room} />

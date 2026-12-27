@@ -38,7 +38,7 @@ export function StartScreen({ service, onRoomFound, onCreate }: Props) {
 
   return (
     <main>
-      <div className="row end"><HelpButton screen="start" /></div>
+      <div className="row end"><HelpButton /></div>
       <header className="intro">
         <h1><Logo /></h1>
         <p>{SLOGAN[0]}<br />{SLOGAN[1]}</p>

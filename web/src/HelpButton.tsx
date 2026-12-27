@@ -1,11 +1,11 @@
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
 import { Details } from "./Details";
-import { AI_CARDS_HELP, HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
+import { AI_CARDS_HELP, CARDS_TOPIC, HELP_INTRO, HELP_TOPICS } from "./helpText";
+import { CrossIcon } from "./Icons";
 import { LookPicker } from "./LookPicker";
 import { slideOut } from "./motion";
 
 interface HelpProps {
-  screen: HelpScreen;
   clueRule?: ReactNode;
   /** Adds what AI does with your cards. */
   hasAi?: boolean;
@@ -28,7 +28,7 @@ interface SheetProps extends HelpProps {
   onClose: () => void;
 }
 
-function HelpSheet({ screen, clueRule, hasAi, onClose }: SheetProps) {
+function HelpSheet({ clueRule, hasAi, onClose }: SheetProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const swipeStart = useRef<number>(undefined);
 
@@ -65,14 +65,14 @@ function HelpSheet({ screen, clueRule, hasAi, onClose }: SheetProps) {
         <div className="handle" />
         <div className="row">
           <h1>Help</h1>
-          <button type="button" className="small" onClick={close}>Close</button>
+          <button type="button" className="round" aria-label="Close" onClick={close}><CrossIcon /></button>
         </div>
         {clueRule && <p className="clue-rule">{clueRule}</p>}
-        {SCREEN_HELP[screen].map((line) => <p key={line}>{line}</p>)}
-        {hasAi && <p>{AI_CARDS_HELP}</p>}
+        {HELP_INTRO.map((line) => <p key={line}>{line}</p>)}
         {HELP_TOPICS.map(({ title, text }) => (
           <Details key={title} title={title}>
             {text.map((line) => <p key={line}>{line}</p>)}
+            {hasAi && title === CARDS_TOPIC && <p>{AI_CARDS_HELP}</p>}
           </Details>
         ))}
         <LookPicker />

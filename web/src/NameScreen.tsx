@@ -49,7 +49,7 @@ export function NameScreen({ service, code, onBack, onJoined }: Props) {
       <div className="row">
         <BackButton onClick={onBack} />
         <Logo />
-        <HelpButton screen="name" />
+        <HelpButton />
       </div>
       <h1>What's your name?</h1>
       <p>You're joining <strong>{code}</strong>.</p>

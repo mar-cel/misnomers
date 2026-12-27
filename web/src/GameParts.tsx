@@ -2,7 +2,6 @@ import { type Animal, battingOrder, type GameRoom, type PlayerId, type Team } fr
 import { type ReactNode, type SVGProps, useState } from "react";
 import { ANIMAL_PATHS } from "./animalPaths";
 import { HelpButton } from "./HelpButton";
-import type { HelpScreen } from "./helpText";
 import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { QrDialog } from "./QrDialog";
@@ -14,7 +13,6 @@ import { roundText } from "./roundText";
 interface TopBarProps {
   title: string;
   detail?: ReactNode;
-  help: HelpScreen;
   /** Next to the help button. */
   extra?: ReactNode;
   room: GameRoom;
@@ -23,7 +21,7 @@ interface TopBarProps {
 }
 
 /** Tapping the logo shows the QR code, for people who want to join during the game. */
-export function TopBar({ title, detail, help, extra, room, showRule }: TopBarProps) {
+export function TopBar({ title, detail, extra, room, showRule }: TopBarProps) {
   const [showQr, setShowQr] = useState(false);
   return (
     <header className="top-bar">
@@ -32,7 +30,7 @@ export function TopBar({ title, detail, help, extra, room, showRule }: TopBarPro
         <p><strong>{title}</strong>{detail && <span className="detail">{detail}</span>}</p>
       </div>
       {extra}
-      <HelpButton screen={help} clueRule={showRule ? clueRule(room) : undefined} />
+      <HelpButton clueRule={showRule ? clueRule(room) : undefined} />
       {showQr && <QrDialog code={room.code} onClose={() => setShowQr(false)} />}
     </header>
   );

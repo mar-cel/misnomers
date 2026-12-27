@@ -6,6 +6,7 @@ import { lobby, newGame, noShuffle, unwrap } from "../../shared/src/testGame";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
 import { GameScreen } from "./GameScreen";
 import type { GameService } from "./gameService";
+import { HELP_INTRO } from "./helpText";
 import { CONNECTION_ERROR } from "./roomService";
 
 // Teams: A is p1, p2 and B is p3, p4. p3 is up first. Turns last 60 seconds.
@@ -290,7 +291,7 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
   await tap("Help");
   expect(screen.getAllByText("Say anything:")).toHaveLength(2); // the turn screen and the panel
   expect(screen.getAllByText(/Just not the title/)).toHaveLength(2);
-  expect(screen.getByText(/Tap ✓ \(Got it\) when they guess it/)).toBeTruthy();
+  expect(screen.getByText(HELP_INTRO[0]!)).toBeTruthy();
   await wait(10_000);
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(screen.getByRole("timer", { hidden: true }).textContent).toBe("0:50");

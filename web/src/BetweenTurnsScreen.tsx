@@ -9,7 +9,7 @@ import { TurnRecap } from "./TurnRecap";
 export function BetweenTurnsScreen({ service, room }: { service: GameService; room: GameRoom }) {
   return (
     <main>
-      <TopBar title={`Round ${room.round}`} detail={<DeckCount room={room} />} help="between_turns" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={<DeckCount room={room} />} room={room} />
       <JoinRequestLine service={service} room={room} />
       <h2 className="section-title">Standings</h2>
       <TeamCards service={service} room={room} />

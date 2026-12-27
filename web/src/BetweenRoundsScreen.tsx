@@ -13,7 +13,7 @@ export function BetweenRoundsScreen({ service, room }: { service: GameService; r
   const round = roundText(room.settings.rounds[room.round - 1]!);
   return (
     <main>
-      <TopBar title={`Round ${room.round} of ${room.settings.rounds.length}`} help="between_rounds" room={room} />
+      <TopBar title={`Round ${room.round} of ${room.settings.rounds.length}`} room={room} />
       <JoinRequestLine service={service} room={room} />
       <h2 className="section-title">Up next</h2>
       <section className="next-round">
