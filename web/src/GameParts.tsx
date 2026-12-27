@@ -5,6 +5,7 @@ import { HelpButton } from "./HelpButton";
 import type { HelpScreen } from "./helpText";
 import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
+import { shownName } from "./people";
 import { ROUND_TEXT } from "./roundText";
 
 // Small pieces that several game screens share.
@@ -88,7 +89,7 @@ export function Teammates({ room, playerId, team }: { room: GameRoom; playerId: 
   const { clueGiver } = room.turn;
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
-    .map((id) => (id === playerId ? "You" : room.players[id]!.name));
+    .map((id) => shownName(id, room.players[id]!.name, playerId));
   return <p className="teammates"><PeopleIcon role="img" aria-label="Teammates" /><span>{names.join(", ")}</span></p>;
 }
 
