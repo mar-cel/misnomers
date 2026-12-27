@@ -1,4 +1,4 @@
-import type { GameRoom, Room } from "@misnomers/shared";
+import type { GameRoom, Room, Round } from "@misnomers/shared";
 import { getApp } from "firebase/app";
 import { get, getDatabase, ref, set } from "firebase/database";
 import { beforeAll, expect, it, vi } from "vitest";
@@ -93,14 +93,15 @@ it("doesn't let a phone write to a room or list all games", async () => {
 });
 
 it("keeps both changes when two people change settings at once", async () => {
+  const rounds: Round[] = ["charades", { name: "Humming", rule: "Hum a tune. No words." }];
   const code = await ana.createRoom(6);
   await ana.joinRoom(code, "Ana");
   await ben.joinRoom(code, "Ben");
   await Promise.all([
     ana.changeSettings(code, { cardsPerPlayer: 3 }),
-    ben.changeSettings(code, { turnSeconds: 45, rounds: ["charades"] }),
+    ben.changeSettings(code, { turnSeconds: 45, rounds }),
   ]);
-  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds: ["charades"], vetoSeconds: 20 };
+  const settings = { cardsPerPlayer: 3, turnSeconds: 45, rounds, vetoSeconds: 20 };
   expect(await ana.findRoom(code)).toMatchObject({ groupSize: 6, settings });
 
   await ana.changeSettings(code, { cardsPerPlayer: 99 });

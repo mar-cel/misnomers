@@ -1,7 +1,7 @@
 import type { GameRoom } from "@misnomers/shared";
 import { TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
-import { ROUND_TEXT } from "./roundText";
+import { roundText } from "./roundText";
 import { StartOrWait } from "./StartOrWait";
 import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
@@ -9,7 +9,7 @@ import { UndoLastCard } from "./UndoLastCard";
 
 /** The room is already on the next round here, so the finished one is round - 1. */
 export function BetweenRoundsScreen({ service, room }: { service: GameService; room: GameRoom }) {
-  const round = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
+  const round = roundText(room.settings.rounds[room.round - 1]!);
   return (
     <main>
       <TopBar title={`Round ${room.round} of ${room.settings.rounds.length}`} help="between_rounds" />

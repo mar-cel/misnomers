@@ -212,7 +212,7 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 .rounds li p { grid-column: 2 / -1; padding: 0; font-size: 15px; line-height: 1.35; }
 .rounds .plain:disabled { color: var(--line); }
 .rounds > .round { display: block; margin: 14px auto 10px; }
-@media (max-width: 360px) { .rounds li { column-gap: 8px; } .rounds .plain { width: 30px; } }
+@media (max-width: 360px) { .rounds li { column-gap: 6px; } .rounds li strong { font-size: 16px; } .rounds .plain { width: 30px; } }
 
 .add-round ul { padding: 0; list-style: none; }
 .add-round li + li { border-top: 1px solid var(--line); }
@@ -318,6 +318,7 @@ dialog[open] { display: flex; flex-direction: column; gap: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.55); animation: fade 0.2s; }
 dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
 dialog p { color: var(--text); }
+dialog p.hint { color: var(--muted); }
 
 .clue-rule { padding: 14px; border-radius: 12px; color: var(--text); background: var(--brand-soft); }
 

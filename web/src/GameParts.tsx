@@ -6,7 +6,7 @@ import type { HelpScreen } from "./helpText";
 import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { shownName } from "./people";
-import { ROUND_TEXT } from "./roundText";
+import { roundText } from "./roundText";
 
 // Small pieces that several game screens share.
 
@@ -98,6 +98,6 @@ export function ClueRule({ room }: { room: GameRoom }) {
 }
 
 function clueRule(room: GameRoom): ReactNode {
-  const { name, clueRule } = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
+  const { name, clueRule } = roundText(room.settings.rounds[room.round - 1]!);
   return <><strong>{name}:</strong> {clueRule}</>;
 }
