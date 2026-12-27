@@ -279,7 +279,11 @@ it("says when a link's game doesn't exist", async () => {
 });
 
 const roundNames = () =>
-  screen.getAllByRole("listitem").map((item) => item.querySelector("span")!.textContent);
+  screen.getAllByRole("listitem").map((item) => item.querySelector("strong")!.textContent);
+
+/** Picks from a list, and waits for the change to be saved. */
+const pick = (label: string, value: string) =>
+  act(async () => void fireEvent.change(screen.getByLabelText(label), { target: { value } }));
 
 /** Like tap, but waits for the change to be saved. */
 const save = (button: string) => act(async () => tap(button));
@@ -288,27 +292,28 @@ it("changes the turn length and rounds for everyone", async () => {
   await writeCards();
   expect(screen.getByRole("button", { name: "Settings: 4 cards each, 60-second turns, 3 rounds" })).toBeTruthy();
   tap(/^Settings:/);
-  await save("Raise: Turn length");
+  await pick("Turn length", "65");
   await save("Move up round 3, Charades");
   await save("Remove round 1, Say anything");
-  expect(roundNames()).toEqual(["1. Charades", "2. One word"]);
-  await act(async () =>
-    void fireEvent.change(screen.getByLabelText("Add a round"), { target: { value: "charades" } }),
-  );
-  expect(roundNames()).toEqual(["1. Charades", "2. One word", "3. Charades"]);
+  expect(roundNames()).toEqual(["Charades", "One word"]);
+  tap("Add a round");
+  await act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Charades/ })));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(roundNames()).toEqual(["Charades", "One word", "Charades"]);
+  expect(screen.getByText("Charades, One word, Charades")).toBeTruthy(); // while it's closed
   await act(() => service.changeSettings("FROG", { cardsPerPlayer: 3 })); // someone else's change
-  tap("Done");
+  tap("Back");
   expect(screen.getByRole("button", { name: "Settings: 3 cards each, 65-second turns, 3 rounds" })).toBeTruthy();
 });
 
 it("asks before raising the card count, then has you add the missing card", async () => {
   await writeCards();
   tap(/^Settings:/);
-  tap("Raise: Cards per person");
+  await pick("Cards per person", "5");
   expect(screen.getByText("Change to 5 cards each?")).toBeTruthy();
   await save("Use 5");
   expect(screen.queryByRole("dialog")).toBeNull();
-  tap("Done");
+  tap("Back");
   tap("Write my cards");
   expect(await countShown("4 of 5")).toBeTruthy();
   typeNewCard("one more");
@@ -725,11 +730,22 @@ it("changes the advanced settings", async () => {
   expect(skips().selectedOptions[0]!.text).toBe("No skips");
   await change("none");
   expect(skips().selectedOptions[0]!.text).toBe("No limit");
-  for (const name of ["Tap alerts", "Cards after each round", "Duplicate check", "AI help"]) {
+  await pick("Time to vote", "30");
+  for (const name of ["Vetoes", "Tap alerts", "Cards after each round", "Duplicate check", "AI help"]) {
     expect(isOn(name)).toBe(true);
     await act(async () => fireEvent.click(screen.getByLabelText(name)));
     expect(isOn(name)).toBe(false);
   }
+  expect(screen.queryByLabelText("Time to vote")).toBeNull(); // nothing to vote on
+  expect(await service.findRoom("FROG")).toMatchObject({ settings: { vetoes: false, vetoSeconds: 30, skipsPerTurn: null } });
+});
+
+it("lights up only the setting that changed", async () => {
+  await writeCards();
+  tap(/^Settings:/);
+  await act(() => service.changeSettings("FROG", { turnSeconds: 45 }));
+  const lit = [...document.querySelectorAll(".changed")].map((row) => row.querySelector("label, summary")!.textContent);
+  expect(lit).toEqual(["Turn length"]);
 });
 
 it("sets the longest card title when creating a game", async () => {

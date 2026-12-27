@@ -15,6 +15,8 @@ export const ClockIcon = () => <Icon><path d="M12 7.5V12l3 2M20.5 12a8.5 8.5 0 1
 export const RoundsIcon = () => <Icon><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5" /></Icon>;
 export const TrophyIcon = () => <Icon><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3.5 1.5 5 4 5M17 6h3.5c0 3.5-1.5 5-4 5M12 15v5M8 20h8" /></Icon>;
 export const DownIcon = () => <Icon><path d="M6 9.5l6 6 6-6" /></Icon>;
+export const UpArrowIcon = () => <Icon><path d="M12 19.5V5M5.5 11.5 12 5l6.5 6.5" /></Icon>;
+export const DownArrowIcon = () => <Icon><path d="M12 4.5V19M5.5 12.5 12 19l6.5-6.5" /></Icon>;
 export const RightIcon = () => <Icon><path d="M4 12h15M12.5 5l7 7-7 7" /></Icon>;
 export const PencilIcon = () => <Icon><path d="m4 20 1-4.5L16 4.5 19.5 8 8.5 19z" /></Icon>;
 export const ShuffleIcon = () => (
