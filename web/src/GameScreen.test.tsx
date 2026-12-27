@@ -280,7 +280,8 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
   open("p3");
   await tap("Start my turn");
   await tap("Help");
-  expect(screen.getAllByText(/Say anything except/)).toHaveLength(2); // the turn screen and the panel
+  expect(screen.getAllByText("Say anything:")).toHaveLength(2); // the turn screen and the panel
+  expect(screen.getAllByText(/Just not the title/)).toHaveLength(2);
   expect(screen.getByText(/Tap ✓ \(Got it\) when they guess it/)).toBeTruthy();
   await wait(10_000);
   expect(screen.getByRole("dialog")).toBeTruthy();

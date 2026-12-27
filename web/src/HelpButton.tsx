@@ -1,4 +1,4 @@
-import { type TouchEvent, useEffect, useRef, useState } from "react";
+import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
 import { Details } from "./Details";
 import { AI_CARDS_HELP, HELP_TOPICS, type HelpScreen, SCREEN_HELP } from "./helpText";
 import { LookPicker } from "./LookPicker";
@@ -6,7 +6,7 @@ import { slideOut } from "./motion";
 
 interface HelpProps {
   screen: HelpScreen;
-  clueRule?: string;
+  clueRule?: ReactNode;
   /** Adds what AI does with your cards. */
   hasAi?: boolean;
 }
@@ -67,7 +67,7 @@ function HelpSheet({ screen, clueRule, hasAi, onClose }: SheetProps) {
           <h1>Help</h1>
           <button type="button" className="small" onClick={close}>Close</button>
         </div>
-        {clueRule && <p className="clue-rule"><strong>Clue rule:</strong> {clueRule}</p>}
+        {clueRule && <p className="clue-rule">{clueRule}</p>}
         {SCREEN_HELP[screen].map((line) => <p key={line}>{line}</p>)}
         {hasAi && <p>{AI_CARDS_HELP}</p>}
         {HELP_TOPICS.map(({ title, text }) => (
