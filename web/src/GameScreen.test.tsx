@@ -124,7 +124,7 @@ it("says it's the last card instead of skipping it", async () => {
   open("p3", newGame(1));
   await tap("Start my turn");
   await tap("Skip");
-  expect(screen.getByRole("status").textContent).toBe("This is the last card");
+  expect(screen.getByRole("status").textContent).toBe("Last card, nothing left to skip to");
   expect(game.current().room.turn.step).toBe(0);
   expect(isDisabled("Got it")).toBe(false);
   await wait(2500);
