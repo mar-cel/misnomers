@@ -94,9 +94,10 @@ export function Teammates({ room, playerId, team }: { room: GameRoom; playerId: 
 }
 
 export function ClueRule({ room }: { room: GameRoom }) {
-  return <p className="clue-rule"><strong>Clue rule:</strong> {clueRule(room)}</p>;
+  return <p className="clue-rule">{clueRule(room)}</p>;
 }
 
-function clueRule(room: GameRoom): string {
-  return ROUND_TEXT[room.settings.rounds[room.round - 1]!].clueRule;
+function clueRule(room: GameRoom): ReactNode {
+  const { name, clueRule } = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
+  return <><strong>{name}:</strong> {clueRule}</>;
 }
