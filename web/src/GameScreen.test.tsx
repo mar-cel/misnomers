@@ -276,6 +276,14 @@ it("says when a tap can't connect, then lets you try again", async () => {
   expect(screen.getByText("card 1")).toBeTruthy();
 });
 
+it("shows a custom round's name and rule", async () => {
+  const start = newGame();
+  start.room.settings = { ...start.room.settings, rounds: [{ name: "Humming", rule: "Hum a tune. No words." }] };
+  open("p3", start);
+  await tap("Start my turn");
+  expect(screen.getByText("Humming:").parentElement!.textContent).toBe("Humming: Hum a tune. No words.");
+});
+
 it("starts help with this round's clue rule while the timer keeps running", async () => {
   open("p3");
   await tap("Start my turn");

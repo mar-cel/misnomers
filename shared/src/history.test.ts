@@ -110,6 +110,13 @@ it("marks when a game finished, and links the next one after Play again", () => 
   expect(toHistory(startRecord(newGame(), result.lobby, "game2", 5000))).toMatchObject({ previousId: "game1" });
 });
 
+it("doesn't keep what people wrote for a custom round", () => {
+  const settings = { ...newGame().room.settings, rounds: ["charades" as const, { name: "Humming", rule: "Hum a tune" }] };
+  const history = toHistory(recorded(1, { settings }))!;
+  expect(history.settings.rounds).toEqual(["charades", "custom"]);
+  expect(JSON.stringify(history)).not.toMatch(/hum/i);
+});
+
 it("still knows a player who was removed, or who came back with a new sign-in", () => {
   let game: Game = { ...recorded(3), seatKeys: { p3: "key" } };
   // Teams need 2 people to stay, so B gets a third.

@@ -1,20 +1,22 @@
-import { MAX_ROUNDS, ROUND_TYPES, type RoundType } from "@misnomers/shared";
-import { useEffect, useRef, useState } from "react";
+import { type CustomRound, MAX_ROUNDS, type Round } from "@misnomers/shared";
+import { useState } from "react";
+import { AddRoundDialog, CustomRoundDialog } from "./RoundDialogs";
 import { Details } from "./Details";
-import { CrossIcon, DownArrowIcon, PlusIcon, UpArrowIcon } from "./Icons";
-import { ROUND_TEXT } from "./roundText";
+import { CrossIcon, DownArrowIcon, PencilIcon, PlusIcon, UpArrowIcon } from "./Icons";
+import { roundText } from "./roundText";
 import { useJustChanged } from "./SettingRows";
 
 interface Props {
-  rounds: RoundType[];
+  rounds: Round[];
   disabled: boolean;
-  onChange: (rounds: RoundType[]) => void;
+  onChange: (rounds: Round[]) => void;
 }
 
 /** Closed, it names the rounds. Open, you can reorder, remove and add them. */
 export function RoundsSection({ rounds, disabled, onChange }: Props) {
   const [isAdding, setAdding] = useState(false);
-  const changed = useJustChanged(rounds.join());
+  const [editing, setEditing] = useState<CustomRound>();
+  const changed = useJustChanged(JSON.stringify(rounds));
 
   function moveUp(index: number) {
     const next = [...rounds];
@@ -22,21 +24,32 @@ export function RoundsSection({ rounds, disabled, onChange }: Props) {
     onChange(next);
   }
 
+  /** Finds the round by its text, because someone else may have moved it in the meantime. */
+  function replace(old: CustomRound, next: CustomRound) {
+    const isOld = (round: Round) => typeof round !== "string" && round.name === old.name && round.rule === old.rule;
+    onChange(rounds.map((round) => (isOld(round) ? next : round)));
+  }
+
   return (
     <Details
       title="Rounds"
-      closedText={rounds.map((round) => ROUND_TEXT[round].name).join(", ")}
+      closedText={rounds.map((round) => roundText(round).name).join(", ")}
       className={changed ? "settings-box rounds changed" : "settings-box rounds"}
     >
       <ol>
         {rounds.map((round, i) => {
-          const { name, intro } = ROUND_TEXT[round];
+          const { name, intro } = roundText(round);
           const label = `round ${i + 1}, ${name}`;
           return (
             <li key={i}>
               <span className="round-number">{i + 1}</span>
               <strong>{name}</strong>
               <div>
+                {typeof round !== "string" && (
+                  <button type="button" className="plain" aria-label={`Edit ${label}`} disabled={disabled} onClick={() => setEditing(round)}>
+                    <PencilIcon />
+                  </button>
+                )}
                 <button type="button" className="plain" aria-label={`Move up ${label}`} disabled={disabled || i === 0} onClick={() => moveUp(i)}>
                   <UpArrowIcon />
                 </button>
@@ -70,34 +83,7 @@ export function RoundsSection({ rounds, disabled, onChange }: Props) {
         </button>
       )}
       {isAdding && <AddRoundDialog onAdd={(round) => onChange([...rounds, round])} onClose={() => setAdding(false)} />}
+      {editing && <CustomRoundDialog old={editing} onSave={(round) => replace(editing, round)} onClose={() => setEditing(undefined)} />}
     </Details>
-  );
-}
-
-function AddRoundDialog({ onAdd, onClose }: { onAdd: (round: RoundType) => void; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-
-  return (
-    <dialog ref={dialog} className="add-round" aria-label="Add a round" onClose={onClose}>
-      <h1>Add a round</h1>
-      <ul>
-        {ROUND_TYPES.map((round) => (
-          <li key={round}>
-            <button
-              type="button"
-              onClick={() => {
-                onAdd(round);
-                onClose();
-              }}
-            >
-              <strong>{ROUND_TEXT[round].name}</strong>
-              <small>{ROUND_TEXT[round].intro}</small>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" onClick={onClose}>Cancel</button>
-    </dialog>
   );
 }

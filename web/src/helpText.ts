@@ -36,7 +36,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   settings: [
     "Cards per person: more cards make a longer game.",
     "Turn length: how long each clue giver gets.",
-    "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them.",
+    "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them, or add your own with Custom.",
     "Advanced: extras most groups can leave alone.",
   ],
   teams: [

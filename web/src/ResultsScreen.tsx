@@ -5,7 +5,7 @@ import { TeamIcon, TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { scrollToMiddle } from "./motion";
 import { Confetti, Slime } from "./ResultEffects";
-import { ROUND_TEXT } from "./roundText";
+import { roundText } from "./roundText";
 import { TeamCards } from "./TeamCards";
 import { TurnRecap } from "./TurnRecap";
 import { UndoLastCard } from "./UndoLastCard";
@@ -42,7 +42,7 @@ export function ResultsScreen({ service, room, onLeave }: Props) {
         <tbody>
           {room.scores.map((score, i) => (
             <tr key={i}>
-              <th scope="row">{ROUND_TEXT[room.settings.rounds[i]!].name}</th>
+              <th scope="row">{roundText(room.settings.rounds[i]!).name}</th>
               {teams.map((side) => <td key={side} data-team={side}>{score[side]}</td>)}
             </tr>
           ))}

@@ -306,6 +306,28 @@ it("changes the turn length and rounds for everyone", async () => {
   expect(screen.getByRole("button", { name: "Settings: 3 cards each, 65-second turns, 3 rounds" })).toBeTruthy();
 });
 
+it("adds a custom round, and edits it", async () => {
+  await writeCards();
+  tap(/^Settings:/);
+  tap("Add a round");
+  tap(/^Custom/);
+  await save("Add round");
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual(["Type a name first.", "Type a rule first."]);
+  type("Name", "Humming ");
+  type("Clue rule", "Hum a tune. No words.");
+  await save("Add round");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(roundNames().at(-1)).toBe("Humming");
+  expect(screen.getAllByRole("button", { name: /^Edit round/ })).toHaveLength(1); // only custom ones
+
+  tap("Edit round 4, Humming");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Clue rule").value).toBe("Hum a tune. No words.");
+  type("Name", "Whistling");
+  await act(() => service.changeSettings("FROG", { rounds: ["charades", { name: "Humming", rule: "Hum a tune. No words." }, "one_word"] }));
+  await save("Save"); // someone else moved it
+  expect(roundNames()).toEqual(["Charades", "Whistling", "One word"]);
+});
+
 it("asks before raising the card count, then has you add the missing card", async () => {
   await writeCards();
   tap(/^Settings:/);

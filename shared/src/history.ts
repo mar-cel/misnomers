@@ -2,9 +2,9 @@ import type { Lobby } from "./cards";
 import type { Game, Team } from "./game";
 import { lastTurnRound } from "./recap";
 import type { PlayerId } from "./room";
-import type { GameSettings } from "./settings";
+import type { GameSettings, RoundType } from "./settings";
 
-// What we keep about every game after its room is gone. No names and no card titles.
+// What we keep about every game after its room is gone. No names, card titles or custom rules.
 
 /** A player in the history, like "p3". Only means something within one game. */
 export type PlayerNumber = string;
@@ -45,7 +45,7 @@ export interface GameHistory {
   previousId?: string;
   startedAt: number;
   finishedAt?: number; // missing if the game was never finished
-  settings: GameSettings;
+  settings: Omit<GameSettings, "rounds"> & { rounds: (RoundType | "custom")[] };
   cardCount: number;
   teams: Record<PlayerNumber, Team>;
   scores: Record<Team, number>[]; // one entry per round
@@ -122,7 +122,7 @@ export function toHistory(game: Game): GameHistory | null {
   return {
     ...rest,
     ...(room.screen === "results" && lastScored && { finishedAt: lastScored.at }),
-    settings: room.settings,
+    settings: { ...room.settings, rounds: room.settings.rounds.map((round) => (typeof round === "string" ? round : "custom")) },
     cardCount: Object.keys(deck.cards).length,
     scores: room.scores,
     events,
