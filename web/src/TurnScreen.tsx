@@ -7,6 +7,7 @@ import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { JoinRequestLine } from "./JoinRequestLine";
 import { TapToast } from "./TapToast";
 import { TeamCards } from "./TeamCards";
+import { Toast } from "./Toast";
 import { useSecondsLeft } from "./useSecondsLeft";
 import { useTap } from "./useTap";
 
@@ -73,7 +74,8 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {Number.isFinite(skips) && <p className="skips-left">{skipsText(skips)}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
-        <div role="status" className="toast">{lastCardTaps > 0 && "This is the last card"}</div>
+        {/* The key restarts the animation on another tap. */}
+        <Toast>{lastCardTaps > 0 && <span key={lastCardTaps}>This is the last card</span>}</Toast>
         <button
           className="undo"
           aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
