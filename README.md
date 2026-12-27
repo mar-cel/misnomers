@@ -12,7 +12,7 @@ Two teams guess the same cards in every round, but the clues get stricter:
 2. **One word** per clue
 3. **Charades**, no talking
 
-Anyone can change the settings before the game starts: cards per person, turn length, rounds, skips and more. If someone breaks a clue rule, the group can vote the card out.
+Anyone can change the settings before the game starts: cards per person, turn length, rounds, skips and more. Groups can add rounds with their own rules, and people who show up late can ask to join a running game. If someone breaks a clue rule, the group can vote the card out.
 
 There's no app to install, no sign-up, no host and no player limit.
 
@@ -31,7 +31,7 @@ Phones never change the game themselves. The server makes every decision, so two
 - **Web app:** React and TypeScript
 - **Game rules:** plain TypeScript with automated tests
 - **Backend:** Firebase Cloud Functions, Realtime Database, Anonymous Auth and Hosting
-- **AI:** Claude Haiku writes missing card descriptions and spots cards that mean the same. It's called only from a Cloud Function, with a daily spending limit.
+- **AI:** Claude Haiku can write a few whole cards per person, fills in missing descriptions and spots cards that mean the same. It's called only from a Cloud Function, with a daily spending limit.
 - **Game stats:** every tap is saved without names or card titles, in Realtime Database for now. Postgres is planned.
 
 ## Run it locally
