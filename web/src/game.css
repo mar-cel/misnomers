@@ -71,7 +71,8 @@ main p { overflow-wrap: anywhere; }
 .players .icon { height: 1.4em; }
 .players i .icon { display: inline-block; width: 18px; height: 18px; margin: 0 0 0 5px; vertical-align: -3px; color: var(--brand); }
 .players [aria-expanded="true"] > span { display: grid; gap: 8px; }
-.players strong { display: inline-block; min-width: 20px; margin-right: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.players [aria-expanded="true"] > span > span { padding-left: 26px; text-indent: -26px; } /* a long name wraps under itself, not under the points */
+.players strong { display: inline-block; min-width: 20px; margin-right: 6px; text-align: right; text-indent: 0; font-variant-numeric: tabular-nums; }
 @keyframes fade-dot { to { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 .clock {

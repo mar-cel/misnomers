@@ -186,7 +186,7 @@ it("plays every round through to the results", async () => {
     await act(() => giver.gotIt(turn.step));
   }
   expect(screen.getByRole("heading", { name: "You won!" })).toBeTruthy();
-  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team A1Player 1, Player 2 ", "Team B2You, Player 4 1card 1"]);
+  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team A1Player 1, Player 2 ", "Team B2You (Player 3), Player 4 1card 1"]);
   expect(screen.getByRole("img", { name: "Won" }).closest("section")!.dataset.team).toBe("B");
 });
 
@@ -211,10 +211,10 @@ it("lists each team's players on the results, most points first", async () => {
   await act(() => game.phone("p3").gotIt(0));
   const names = (team: string) => within(screen.getByRole("region", { name: team })).getByRole("button", { name: /Player|You/ });
   const crowns = (team: string) => within(names(team)).queryAllByRole("img", { name: "Most points" }).length;
-  expect([names("Team A").textContent!.trim(), names("Team B").textContent!.trim()]).toEqual(["Player 1, Player 2", "Player 3, You"]);
+  expect([names("Team A").textContent!.trim(), names("Team B").textContent!.trim()]).toEqual(["Player 1, Player 2", "Player 3, You (Player 4)"]);
   expect([crowns("Team A"), crowns("Team B")]).toEqual([0, 2]); // Nobody has a point, and a tie.
   await act(async () => names("Team B").click());
-  expect(names("Team B").textContent!.trim()).toBe("2 Player 3 2 You");
+  expect(names("Team B").textContent!.trim()).toBe("2 Player 3 2 You (Player 4)");
 });
 
 it("holds the result while a vote is open, and shows the card to vote on", async () => {
@@ -280,7 +280,8 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
   open("p3");
   await tap("Start my turn");
   await tap("Help");
-  expect(screen.getAllByText(/Say anything except/)).toHaveLength(2); // the turn screen and the panel
+  expect(screen.getAllByText("Say anything:")).toHaveLength(2); // the turn screen and the panel
+  expect(screen.getAllByText(/Just not the title/)).toHaveLength(2);
   expect(screen.getByText(/Tap ✓ \(Got it\) when they guess it/)).toBeTruthy();
   await wait(10_000);
   expect(screen.getByRole("dialog")).toBeTruthy();
@@ -290,7 +291,7 @@ it("starts help with this round's clue rule while the timer keeps running", asyn
 it("shows your team, and who's guessing, on every screen of a turn", async () => {
   open("p1");
   expect(myTeam()).toBe("Team A");
-  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team AYou, Player 2", "Team BPlayer 3Player 4"]);
+  expect([teamCard("Team A"), teamCard("Team B")]).toEqual(["Team AYou (Player 1), Player 2", "Team BPlayer 3Player 4"]);
   await act(() => game.phone("p3").startTurn());
   expect(myTeam()).toBe("Team A");
   expect(teamCard("Team B")).toContain("Player 4");
@@ -298,7 +299,7 @@ it("shows your team, and who's guessing, on every screen of a turn", async () =>
 
   render(<GameScreen service={game.phone("p4")} onLeave={async () => {}} />);
   expect(myTeam()).toBe("Team B");
-  expect([teamCard("Team B"), teamCard("Team A")]).toEqual(["Team B0Player 3You", "Team A0"]);
+  expect([teamCard("Team B"), teamCard("Team A")]).toEqual(["Team B0Player 3You (Player 4)", "Team A0"]);
   await wait(60_000);
   expect(screen.getByRole("img", { name: "Teammates" }).parentElement!.textContent).toBe("Player 2");
   expect(myTeam()).toBe("Team B");

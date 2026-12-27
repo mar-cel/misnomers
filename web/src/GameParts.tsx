@@ -6,6 +6,7 @@ import type { HelpScreen } from "./helpText";
 import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { QrDialog } from "./QrDialog";
+import { shownName } from "./people";
 import { ROUND_TEXT } from "./roundText";
 
 // Small pieces that several game screens share.
@@ -93,14 +94,15 @@ export function Teammates({ room, playerId, team }: { room: GameRoom; playerId: 
   const { clueGiver } = room.turn;
   const names = battingOrder(room.players, team)
     .filter((id) => id !== clueGiver)
-    .map((id) => (id === playerId ? "You" : room.players[id]!.name));
+    .map((id) => shownName(id, room.players[id]!.name, playerId));
   return <p className="teammates"><PeopleIcon role="img" aria-label="Teammates" /><span>{names.join(", ")}</span></p>;
 }
 
 export function ClueRule({ room }: { room: GameRoom }) {
-  return <p className="clue-rule"><strong>Clue rule:</strong> {clueRule(room)}</p>;
+  return <p className="clue-rule">{clueRule(room)}</p>;
 }
 
-function clueRule(room: GameRoom): string {
-  return ROUND_TEXT[room.settings.rounds[room.round - 1]!].clueRule;
+function clueRule(room: GameRoom): ReactNode {
+  const { name, clueRule } = ROUND_TEXT[room.settings.rounds[room.round - 1]!];
+  return <><strong>{name}:</strong> {clueRule}</>;
 }

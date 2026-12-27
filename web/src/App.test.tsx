@@ -773,7 +773,7 @@ it("asks to join a game in progress, and joins once someone accepts", async () =
   await screen.findByText("Waiting for someone to let you in");
   await answerAs("p1", true);
   expect(await screen.findByText("Waiting for Player 3.")).toBeTruthy();
-  expect(screen.getByText(/, You$/)).toBeTruthy(); // last on a random team
+  expect(screen.getByText(/, You \(Ana\)$/)).toBeTruthy(); // last on a random team
 });
 
 it("goes back to the start after canceling the request", async () => {
