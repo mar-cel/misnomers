@@ -8,7 +8,11 @@ import {
   type GameResult,
   gotIt as scoreCard,
   joinRoom as addPlayer,
-  type JoinResult,
+  answerRequest as saveAnswer,
+  cancelRequest as dropRequest,
+  requestToJoin,
+  settleRequests,
+  type JoinAnswer,
   type Lobby,
   type NewEvent,
   playAgain as backToLobby,
@@ -96,26 +100,36 @@ export const createRoom = onCall(async (request): Promise<string> => {
   throw new HttpsError("resource-exhausted", "No free game code found.");
 });
 
-/** Adds the caller to a room, or says why they can't join. */
-export const joinRoom = onCall(async (request): Promise<JoinResult> => {
+/**
+ * Adds the caller to a room, or says why they can't join. With `ask`, a game that has started
+ * gets a request that its players can accept. Older pages don't send that.
+ */
+export const joinRoom = onCall(async (request): Promise<JoinAnswer> => {
   const playerId = requirePlayerId(request);
   const code = requireCode(request);
-  const { name, seatKey } = request.data;
+  const { name, seatKey, ask } = request.data;
   if (typeof name !== "string") throw new HttpsError("invalid-argument", "Expected a name.");
   // Optional, so a page opened before this existed can still join.
   if (seatKey !== undefined && !isSeatKey(seatKey)) throw new HttpsError("invalid-argument", "Expected a key.");
 
-  let result: JoinResult | undefined;
-  await gameRef(code).transaction((saved: Lobby | null) => {
+  const now = Date.now();
+  let result: JoinAnswer | undefined;
+  await gameRef(code).transaction((saved: Lobby | Game | null) => {
     // The first run sees null before the real data loads. Returning null makes it run again.
     if (saved === null) return null;
-    result = addPlayer(withPlayers(saved.room), playerId, name);
-    if (!result.ok) return undefined;
     const seatKeys = seatKey ? { ...saved.seatKeys, [playerId]: seatKey } : (saved.seatKeys ?? {});
-    return active({ ...saved, room: result.room, seatKeys });
+    if (ask === true && saved.room.screen !== "lobby") {
+      const asked = requestToJoin({ ...saved, room: withPlayers(saved.room) } as Game, playerId, name, now);
+      result = asked;
+      return asked.ok ? active({ ...asked.game, seatKeys }) : undefined;
+    }
+    const joined = addPlayer(withPlayers(saved.room as Room), playerId, name);
+    result = joined;
+    return joined.ok ? active({ ...saved, room: joined.room, seatKeys } as Lobby) : undefined;
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
-  return result;
+  // The game holds the deck, so never send it back.
+  return result.ok ? { ok: true } : result;
 });
 
 /** Gives a phone that lost its sign-in its old place back, if the key fits. The room shows whether it did. */
@@ -384,6 +398,19 @@ export const skipPlayer = onCall((request) => {
   return play(request, (saved, playerId) => passOver(saved as Game, playerId, missingId), { type: "skip_player" });
 });
 
+/** Lets someone join a game that has started, or hides their request on the caller's phone. */
+export const answerRequest = onCall((request) => {
+  const { requesterId, accept } = request.data ?? {};
+  if (typeof requesterId !== "string") throw new HttpsError("invalid-argument", "Expected a player.");
+  if (typeof accept !== "boolean") throw new HttpsError("invalid-argument", "Expected true or false.");
+  return play(request, (saved, playerId) => saveAnswer(saved as Game, playerId, requesterId, accept));
+});
+
+/** Takes back the caller's own request to join. */
+export const cancelRequest = onCall((request) =>
+  play(request, (saved, playerId) => dropRequest(saved as Game, playerId)),
+);
+
 /** Takes a finished game back to the lobby for another one. */
 export const playAgain = onCall(async (request): Promise<TapResult> => {
   const playerId = requirePlayerId(request);
@@ -417,7 +444,7 @@ export const removePlayer = onCall(async (request): Promise<TapResult> => {
     if (!result.ok) return undefined;
     // A lobby has no record, so it stays as it is.
     const event = { type: "remove_player" as const, player: removedId };
-    return active(recordEvent(saved as Game, result.saved as Game, event, now));
+    return active(settleRequests(recordEvent(saved as Game, result.saved as Game, event, now), now, Math.random));
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);
   return result.ok ? { ok: true } : result;
@@ -449,7 +476,9 @@ async function play(
     if (!result.ok) return undefined;
     const recorded = event ? recordEvent(saved as Game, result.game, event, now) : result.game;
     // Whichever tap ends a vote, its result belongs in the history too.
-    result = { ok: true, game: recordVotes(saved as Game, recorded, now) };
+    const voted = recordVotes(saved as Game, recorded, now);
+    // Whatever ends the turn or the vote also lets accepted people in.
+    result = { ok: true, game: settleRequests(voted, now, Math.random) };
     return active(result.game);
   });
   if (!result) throw new HttpsError("not-found", `No room ${code}.`);

@@ -4,6 +4,7 @@ import { Clock } from "./Clock";
 import { ClueRule, TopBar, TurnCounts } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
+import { JoinRequestLine } from "./JoinRequestLine";
 import { TapToast } from "./TapToast";
 import { TeamCards } from "./TeamCards";
 import { useSecondsLeft } from "./useSecondsLeft";
@@ -62,7 +63,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} help="clue_giver" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} help="clue_giver" room={room} showRule />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
@@ -99,7 +100,8 @@ function skipsText(left: number): string {
 function EveryoneElseView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} help="guessing" room={room} />
+      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} help="guessing" room={room} showRule />
+      <JoinRequestLine service={service} room={room} />
       <Clock secondsLeft={secondsLeft} />
       <TeamCards service={service} room={room} />
       <ClueRule room={room} />

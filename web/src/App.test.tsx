@@ -6,6 +6,7 @@ import { newGame } from "../../shared/src/testGame";
 import { App } from "./App";
 import { createFakeGame } from "./fakeGameService";
 import { createFakeRoomService } from "./fakeRoomService";
+import type { GameService } from "./gameService";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
 const CARDS_PER_PLAYER = 4; // for the default group size
@@ -304,6 +305,28 @@ it("changes the turn length and rounds for everyone", async () => {
   await act(() => service.changeSettings("FROG", { cardsPerPlayer: 3 })); // someone else's change
   tap("Back");
   expect(screen.getByRole("button", { name: "Settings: 3 cards each, 65-second turns, 3 rounds" })).toBeTruthy();
+});
+
+it("adds a custom round, and edits it", async () => {
+  await writeCards();
+  tap(/^Settings:/);
+  tap("Add a round");
+  tap(/^Custom/);
+  await save("Add round");
+  expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual(["Type a name first.", "Type a rule first."]);
+  type("Name", "Humming ");
+  type("Clue rule", "Hum a tune. No words.");
+  await save("Add round");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(roundNames().at(-1)).toBe("Humming");
+  expect(screen.getAllByRole("button", { name: /^Edit round/ })).toHaveLength(1); // only custom ones
+
+  tap("Edit round 4, Humming");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Clue rule").value).toBe("Hum a tune. No words.");
+  type("Name", "Whistling");
+  await act(() => service.changeSettings("FROG", { rounds: ["charades", { name: "Humming", rule: "Hum a tune. No words." }, "one_word"] }));
+  await save("Save"); // someone else moved it
+  expect(roundNames()).toEqual(["Charades", "Whistling", "One word"]);
 });
 
 it("asks before raising the card count, then has you add the missing card", async () => {
@@ -812,4 +835,65 @@ it("sets the longest card title when creating a game", async () => {
   type("Your name", "Marcel");
   tap("Continue");
   expect((await screen.findByLabelText<HTMLInputElement>("Title")).maxLength).toBe(70);
+});
+
+// Joining a game that has started. Teams: A is p1, p2 and B is p3, p4. p3 is up first.
+
+let phoneOf: (id: string) => GameService;
+
+function openStarted(changes?: Parameters<typeof newGame>[1]) {
+  cleanup();
+  const fake = createFakeRoomService(undefined, newGame(3, changes));
+  service = fake;
+  phoneOf = (id) => fake.phone("FROG", id);
+  render(<App service={service} />);
+}
+
+async function askToJoin() {
+  await openNameScreen();
+  await screen.findByText("The game is currently in progress."); // Once the room has loaded.
+  type("Your name", "Ana");
+  tap("Request to join");
+  await screen.findByText("Waiting for someone to let you in");
+}
+
+/** Another phone's answer to this phone's request. */
+const answerAs = (id: string, accept: boolean) => act(() => phoneOf(id).answerRequest(service.playerId, accept));
+
+it("asks to join a game in progress, and joins once someone accepts", async () => {
+  openStarted();
+  await askToJoin();
+  refresh();
+  await screen.findByText("Waiting for someone to let you in");
+  await answerAs("p1", true);
+  expect(await screen.findByText("Waiting for Player 3.")).toBeTruthy();
+  expect(screen.getByText(/, You \(Ana\)$/)).toBeTruthy(); // last on a random team
+});
+
+it("goes back to the start after canceling the request", async () => {
+  openStarted();
+  await askToJoin();
+  tap("Cancel");
+  await screen.findByLabelText("Game code");
+  expect((await service.findRoom("FROG"))!).toMatchObject({ requests: null });
+});
+
+it("keeps someone out after everyone declined, until the others play again", async () => {
+  openStarted();
+  await askToJoin();
+  for (const id of ["p1", "p2", "p3", "p4"]) await answerAs(id, false);
+  expect(screen.getByText("Nobody let you in")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  tap("Back to start");
+  type("Game code", "frog");
+  tap("Join game");
+  expect(await screen.findByText("Nobody let you in")).toBeTruthy();
+});
+
+it("offers to wait for the next game once this one is over", async () => {
+  openStarted({ screen: "results" });
+  await openNameScreen();
+  type("Your name", "Ana");
+  fireEvent.click(await screen.findByRole("button", { name: "Wait to join" }));
+  expect(await screen.findByText("This game is over")).toBeTruthy();
 });

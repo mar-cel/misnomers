@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { defaultSettings, type Game, type GameSettings, type PlayerId, startGame } from "@misnomers/shared";
+import { defaultSettings, type Game, type GameSettings, type PlayerId, requestToJoin, startGame } from "@misnomers/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lobby, newGame, noShuffle, unwrap } from "../../shared/src/testGame";
@@ -274,6 +274,14 @@ it("says when a tap can't connect, then lets you try again", async () => {
   expect(screen.getByRole("alert").textContent).toBe(CONNECTION_ERROR);
   await tap("Start my turn");
   expect(screen.getByText("card 1")).toBeTruthy();
+});
+
+it("shows a custom round's name and rule", async () => {
+  const start = newGame();
+  start.room.settings = { ...start.room.settings, rounds: [{ name: "Humming", rule: "Hum a tune. No words." }] };
+  open("p3", start);
+  await tap("Start my turn");
+  expect(screen.getByText("Humming:").parentElement!.textContent).toBe("Humming: Hum a tune. No words.");
 });
 
 it("starts help with this round's clue rule while the timer keeps running", async () => {
@@ -635,4 +643,36 @@ it("waits with Undo until the last tap has arrived", async () => {
   expect(isDisabled("Undo Got it")).toBe(true);
   await act(async () => arrive());
   expect(isDisabled("Undo Got it")).toBe(false);
+});
+
+/** Everyone but the clue giver can answer, on every screen until someone accepts. */
+it("shows a request to join to everyone but the clue giver, and hides it after the cross", async () => {
+  open("p1");
+  await act(() => game.save(requestToJoin(game.current(), "ana", "Ana", 0)));
+  const line = () => screen.queryByText("Ana")?.parentElement?.textContent;
+  const viewAs = (id: PlayerId) => {
+    cleanup();
+    render(<GameScreen service={game.phone(id)} onLeave={async () => {}} />);
+  };
+  expect(line()).toBe("Ana wants to join");
+  await act(() => game.phone("p3").startTurn());
+  expect(line()).toBe("Ana wants to join");
+  await tap("Hide Ana's request");
+  expect(line()).toBeUndefined();
+
+  viewAs("p3");
+  expect(line()).toBeUndefined(); // giving clues
+  viewAs("p4");
+  await tap("Let Ana in");
+  expect(line()).toBeUndefined();
+  await wait(61_000);
+  expect(game.current().room.players.ana!.name).toBe("Ana");
+});
+
+it("shows the QR code when you tap the logo", async () => {
+  open("p1");
+  await tap("QR code");
+  expect(screen.getByText("Scan to join FROG")).toBeTruthy();
+  await tap("Close");
+  expect(screen.queryByText("Scan to join FROG")).toBeNull();
 });

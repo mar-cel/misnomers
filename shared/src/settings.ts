@@ -3,6 +3,14 @@ import type { PlayerId } from "./room";
 
 export type RoundType = "say_anything" | "one_word" | "charades";
 
+/** A round the group made up. */
+export interface CustomRound {
+  name: string;
+  rule: string;
+}
+
+export type Round = RoundType | CustomRound;
+
 /** Most groups never change these, so they sit in a collapsed section. */
 export interface AdvancedSettings {
   skipsPerTurn: number | null; // null means no limit
@@ -18,7 +26,7 @@ export interface AdvancedSettings {
 export interface GameSettings extends AdvancedSettings {
   cardsPerPlayer: number;
   turnSeconds: number;
-  rounds: RoundType[];
+  rounds: Round[];
 }
 
 /** What can still change in the lobby. */
@@ -34,6 +42,8 @@ export const MIN_TURN_SECONDS = 30;
 export const MAX_TURN_SECONDS = 90;
 export const TURN_SECONDS_STEP = 5;
 export const MAX_ROUNDS = 6;
+export const MAX_ROUND_NAME_LENGTH = 20;
+export const MAX_ROUND_RULE_LENGTH = 100; // so it fits on the turn screen
 export const MAX_SKIPS = 10;
 export const MIN_VETO_SECONDS = 10;
 export const MAX_VETO_SECONDS = 60;
@@ -109,7 +119,7 @@ function pickChanges(settings: GameSettings, change: SettingsChange): GameSettin
     duplicateCheck = settings.duplicateCheck,
     aiHelp = settings.aiHelp,
   } = change;
-  return { ...settings, cardsPerPlayer, turnSeconds, rounds, skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck, aiHelp };
+  return { ...settings, cardsPerPlayer, turnSeconds, rounds: cleanRounds(rounds), skipsPerTurn, vetoes, vetoSeconds, tapAlerts, roundCards, duplicateCheck, aiHelp };
 }
 
 function isValid(settings: GameSettings): boolean {
@@ -132,10 +142,29 @@ function isBetween(value: number, min: number, max: number): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
-function isRoundList(rounds: RoundType[]): boolean {
+function isRoundList(rounds: Round[]): boolean {
   return (
     Array.isArray(rounds) &&
     isBetween(rounds.length, 1, MAX_ROUNDS) &&
-    rounds.every((round) => ROUND_TYPES.includes(round))
+    rounds.every((round) => ROUND_TYPES.includes(round as RoundType) || isCustomRound(round))
   );
+}
+
+function isCustomRound(round: unknown): boolean {
+  const { name, rule } = (round ?? {}) as Partial<CustomRound>;
+  return isText(name, MAX_ROUND_NAME_LENGTH) && isText(rule, MAX_ROUND_RULE_LENGTH);
+}
+
+function isText(value: unknown, maxLength: number): boolean {
+  return typeof value === "string" && value.trim() !== "" && value.length <= maxLength;
+}
+
+/** Keeps only the two fields of a custom round, because the request can hold anything. */
+function cleanRounds(rounds: Round[]): Round[] {
+  if (!Array.isArray(rounds)) return rounds; // isValid rejects it
+  return rounds.map((round) => (isCustomRound(round) ? cleanRound(round as CustomRound) : round));
+}
+
+export function cleanRound({ name, rule }: CustomRound): CustomRound {
+  return { name: name.trim(), rule: rule.trim() };
 }

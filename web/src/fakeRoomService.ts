@@ -1,5 +1,6 @@
-import { AI_ON, changeSettings, createRoom, deleteCards, type GameRoom, joinRoom, playAgain, removePlayer, saveCard, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
+import { AI_ON, cancelRequest, changeSettings, createRoom, deleteCards, type Game, type GameRoom, joinRoom, playAgain, type PlayerId, removePlayer, requestToJoin, saveCard, startFromLobby, submitCards, type Lobby, type Room } from "@misnomers/shared";
 import { createFakeGame, type FakeGame } from "./fakeGameService";
+import type { GameService } from "./gameService";
 import type { RoomService } from "./roomService";
 
 const PLAYER_ID = "me";
@@ -7,8 +8,13 @@ const CODES = ["MOON", "LAMP", "KITE", "SOUP"];
 
 const GUS_AND_HANA = { p1: { name: "Gus", doneWriting: true }, p2: { name: "Hana" } };
 
-/** For tests. Keeps rooms in memory. Starts with room FROG, where Gus is done and Hana is writing. */
-export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): RoomService {
+export interface FakeRoomService extends RoomService {
+  /** Another player's phone, in a game that has started. */
+  phone(code: string, playerId: PlayerId): GameService;
+}
+
+/** For tests. Keeps rooms in memory. Starts with room FROG, where Gus is done and Hana is writing, or the given game is on. */
+export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA, started?: Game): FakeRoomService {
   const lobbies = new Map<string, Lobby>();
   const games = new Map<string, FakeGame>();
   const watchers = new Map<string, Set<(room: Room | GameRoom) => void>>();
@@ -17,6 +23,16 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
     const { code } = lobby.room;
     lobbies.set(code, lobby);
     watchers.get(code)?.forEach((onChange) => onChange(lobby.room));
+  }
+
+  /** Also tells the room's watchers about every change in the game. */
+  function open(code: string, game: Game): FakeGame {
+    const fake = createFakeGame(game);
+    games.set(code, fake);
+    fake.phone(PLAYER_ID).watchGame((room) => {
+      if (games.get(code) === fake) watchers.get(code)?.forEach((onChange) => onChange(room));
+    });
+    return fake;
   }
 
   function find(code: string): Lobby {
@@ -29,6 +45,7 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
     games.get(code)?.current().room ?? lobbies.get(code)?.room ?? null;
 
   save({ room: { ...createRoom("FROG"), players } });
+  if (started) open("FROG", started);
 
   return {
     playerId: PLAYER_ID,
@@ -45,11 +62,22 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
       return currentRoom(code);
     },
 
-    async joinRoom(code, name) {
+    async joinRoom(code, name, ask) {
+      const game = games.get(code);
+      if (game && ask) {
+        const asked = requestToJoin(game.current(), PLAYER_ID, name, Date.now());
+        if (asked.ok) await game.save(asked);
+        return asked;
+      }
       const lobby = find(code);
       const result = joinRoom(lobby.room, PLAYER_ID, name);
       if (result.ok) save({ ...lobby, room: result.room });
       return result;
+    },
+
+    async cancelRequest(code) {
+      const game = games.get(code)!;
+      await game.save(cancelRequest(game.current(), PLAYER_ID));
     },
 
     async saveCard(code, card, oldTitle) {
@@ -106,9 +134,10 @@ export function createFakeRoomService(players: Room["players"] = GUS_AND_HANA): 
     async startGame(code, options) {
       const result = startFromLobby(find(code), PLAYER_ID, Math.random, options);
       if (!result.ok) return;
-      games.set(code, createFakeGame(result.game));
-      watchers.get(code)?.forEach((onChange) => onChange(result.game.room));
+      open(code, result.game);
     },
+
+    phone: (code, playerId) => games.get(code)!.phone(playerId),
 
     openGame: (code) => ({
       ...games.get(code)!.phone(PLAYER_ID),

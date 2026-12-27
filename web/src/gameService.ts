@@ -47,6 +47,8 @@ export interface GameService {
   skipPlayer(missingId: PlayerId): Promise<void>;
   /** Takes someone out of the game, between turns. */
   removePlayer(removedId: PlayerId): Promise<void>;
+  /** Lets someone join, or hides their request on this phone. */
+  answerRequest(requesterId: PlayerId, accept: boolean): Promise<void>;
   /** After the results: takes everyone back to the lobby to write new cards. */
   playAgain(): Promise<void>;
 }

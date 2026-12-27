@@ -1,3 +1,4 @@
+import { isInRoom } from "@misnomers/shared";
 import { useEffect, useState } from "react";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 
@@ -17,7 +18,7 @@ export function OpenLinkScreen({ service, code, onRoomFound, onBack }: Props) {
     service.findRoom(code).then(
       (room) => {
         if (left) return;
-        if (room) onRoomFound(code, service.playerId in room.players);
+        if (room) onRoomFound(code, isInRoom(room, service.playerId));
         else setError(`There's no game called ${code}.`);
       },
       () => !left && setError(CONNECTION_ERROR),

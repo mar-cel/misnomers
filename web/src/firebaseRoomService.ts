@@ -1,4 +1,4 @@
-import { AI_ON, type JoinResult, type GameRoom, type Room, type Card, type SaveCardResult, withPlayers, type WrittenCard } from "@misnomers/shared";
+import { AI_ON, type GameRoom, isInRoom, type JoinAnswer, type Room, type Card, type SaveCardResult, withPlayers, type WrittenCard } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -59,7 +59,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
   const isOwnPhone = app.name === "[DEFAULT]";
 
   const callCreateRoom = httpsCallable<{ groupSize: number; maxTitleLength?: number }, string>(functions, "createRoom");
-  const callJoinRoom = httpsCallable<{ code: string; name: string; seatKey: string }, JoinResult>(functions, "joinRoom");
+  const callJoinRoom = httpsCallable<{ code: string; name: string; seatKey: string; ask: boolean }, JoinAnswer>(functions, "joinRoom");
   const callTakeSeatBack = httpsCallable<{ code: string; seatKey: string }, void>(functions, "takeSeatBack");
   const callSubmitCards = httpsCallable<{ code: string; cards: Card[] }, SubmitResult>(functions, "submitCards");
   const callSaveCard = httpsCallable<{ code: string; card: Card; oldTitle?: string }, SaveCardResult>(functions, "saveCard");
@@ -118,18 +118,19 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     createRoom: async (groupSize, maxTitleLength) => (await callCreateRoom({ groupSize, ...(maxTitleLength && { maxTitleLength }) })).data,
     findRoom: async (code) => {
       const room = await readRoom(code);
-      if (!room || user.uid in room.players) return room;
+      if (!room || isInRoom(room, user.uid)) return room;
       const seatKey = isOwnPhone ? findSeat(code) : undefined;
       if (!seatKey) return room;
       await callTakeSeatBack({ code, seatKey });
       return readRoom(code); // Read again even if it said no, because another tab may have just done it.
     },
-    joinRoom: async (code, name) => {
+    joinRoom: async (code, name, ask = false) => {
       const seatKey = newSeatKey();
-      const { data } = await callJoinRoom({ code, name, seatKey });
+      const { data } = await callJoinRoom({ code, name, seatKey, ask });
       if (data.ok && isOwnPhone) saveSeat(code, seatKey);
       return data;
     },
+    cancelRequest: (code) => tap("cancelRequest", { code }),
     saveCard: async (code, card, oldTitle) => (await callSaveCard({ code, card, ...(oldTitle !== undefined && { oldTitle }) })).data,
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     suggestDescription: async (code, title) => (await callSuggestDescription({ code, title })).data,
@@ -171,6 +172,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
       nameTeam: (name, animal) => tap("nameTeam", { code, name, animal }),
       skipPlayer: (missingId) => tap("skipPlayer", { code, missingId }),
       removePlayer: (removedId) => tap("removePlayer", { code, removedId }),
+      answerRequest: (requesterId, accept) => tap("answerRequest", { code, requesterId, accept }),
       playAgain: () => tap("playAgain", { code }),
     }),
   };
