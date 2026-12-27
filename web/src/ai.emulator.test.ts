@@ -9,6 +9,7 @@ import type { RoomService } from "./roomService";
 // Stands in for Claude. The npm script gives our function this address.
 let server: Server;
 let answer: unknown;
+let nextAnswers: unknown[] = []; // used first, one per question
 let questions: string[];
 let ana: RoomService;
 let ben: RoomService;
@@ -19,6 +20,7 @@ beforeAll(async () => {
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
       questions.push(JSON.parse(body).messages[0].content);
+      if (nextAnswers.length > 0) answer = nextAnswers.shift();
       response.writeHead(answer ? 200 : 500, { "Content-Type": "application/json" });
       response.end(
         JSON.stringify({
@@ -101,6 +103,56 @@ it("gives no description when AI has none, writes too much or fails", async () =
   }
 });
 
+it("asks up to twice more when a description uses the title's words, then blacks them out", async () => {
+  const code = await openRoom();
+  const describe = () => ana.suggestDescription(code, "Synchronized swimming");
+  const bad = { description: "A team of swimmers" };
+  nextAnswers = [bad, bad, { description: "Matching moves in a pool" }];
+  expect(await describe()).toBe("Matching moves in a pool");
+  expect(questions).toHaveLength(3);
+  nextAnswers = [bad, bad, { description: "They swim in sync" }];
+  expect(await describe()).toBe("They <REDACTED> in sync");
+  expect(questions).toHaveLength(6);
+  nextAnswers = [bad, undefined, undefined]; // AI fails on the way
+  expect(await describe()).toBe("A team of <REDACTED>");
+});
+
+it("writes a whole card, up to 3 per player, that isn't in the game yet", async () => {
+  const code = await openRoom();
+  await ana.saveCard(code, { title: "Mars" });
+  questions = [];
+  answer = {
+    cards: [
+      { title: "MARS", description: "Red planet" }, // Ana's
+      { title: "x".repeat(61), description: "Too long" },
+      { title: "Shark tank", description: "Sharks in glass" }, // says the title
+      { title: "Hot yoga", description: "Downward dog in a sauna" },
+    ],
+  };
+  const card = { title: "Hot yoga", description: "Downward dog in a sauna" };
+  expect(await ben.writeCard(code)).toEqual({ card, left: 2 });
+  expect(questions[0]).not.toContain("Mars"); // or AI could repeat someone's card
+  expect(await ben.myCards(code)).toEqual([]);
+
+  answer = { cards: [{ title: "Shark tank", description: "Sharks in glass" }] };
+  expect(await ben.writeCard(code)).toEqual({ card: { title: "Shark tank", description: "<REDACTED> in glass" }, left: 1 });
+  answer = undefined;
+  expect(await ben.writeCard(code)).toBeNull(); // and it isn't counted
+  answer = { cards: [card] };
+  expect(await ben.writeCard(code)).toEqual({ card, left: 0 });
+  questions = [];
+  expect(await ben.writeCard(code)).toBeNull();
+  expect(questions).toEqual([]);
+  expect(await ana.writeCard(code)).toEqual({ card, left: 2 });
+});
+
+it("never writes more than 3 cards when someone taps quickly", async () => {
+  const code = await openRoom();
+  answer = { cards: [{ title: "Hot yoga", description: "Downward dog in a sauna" }] };
+  const written = await Promise.all(Array.from({ length: 5 }, () => ana.writeCard(code)));
+  expect(written.filter(Boolean)).toHaveLength(3);
+});
+
 it("rejects a card that means the same as someone else's, and doesn't ask twice about a saved one", async () => {
   const code = await openRoom();
   expect(await ana.submitCards(code, cards("New York City", "Van"))).toEqual({ ok: true });
@@ -122,6 +174,7 @@ it("never asks AI when the game's setting is off", async () => {
   await ana.changeSettings(code, { aiHelp: false });
   answer = { matches: [{ newCard: 1, existingCard: 0 }], description: "Red planet" };
   expect(await ana.suggestDescription(code, "Mars")).toBeNull();
+  expect(await ana.writeCard(code)).toBeNull();
   await ana.submitCards(code, cards("New York City", "Van"));
   expect(await ben.submitCards(code, cards("Moon", "NYC"))).toEqual({ ok: true });
   expect(questions).toEqual([]);

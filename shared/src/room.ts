@@ -9,6 +9,7 @@ export type PlayerId = string;
 export interface Player {
   name: string;
   doneWriting?: boolean;
+  aiCards?: number; // whole cards AI wrote for them, since the last Play again
   team?: Team; // in the lobby, the one from the last game
 }
 

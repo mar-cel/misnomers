@@ -1,6 +1,7 @@
 import {
   cleanCard,
   isSameTitle,
+  MAX_AI_CARDS,
   MAX_DESCRIPTION_LENGTH,
   type Card,
   type CardsError,
@@ -11,10 +12,11 @@ import { BackButton } from "./BackButton";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { loadDraft, saveDraft } from "./draft";
 import { HelpButton } from "./HelpButton";
-import { CardsIcon, CautionIcon, CheckIcon, CrossIcon, PencilIcon, PlusIcon } from "./Icons";
+import { CardsIcon, CautionIcon, CheckIcon, CrossIcon, PencilIcon, PlusIcon, SparkleIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
 import { TextField } from "./TextField";
+import { Toast } from "./Toast";
 
 const ERROR_TEXT: Record<Exclude<CardsError, "title_too_long">, string> = {
   game_started: "This game has already started.",
@@ -24,6 +26,9 @@ const ERROR_TEXT: Record<Exclude<CardsError, "title_too_long">, string> = {
   description_too_long: `Keep each description to ${MAX_DESCRIPTION_LENGTH} characters.`,
 };
 
+const NO_AI_CARD = "AI couldn't write a card. Try again, or write your own.";
+const TOAST_MS = 3000;
+
 const TAKEN = "Someone already wrote this one.";
 
 interface Props {
@@ -31,11 +36,12 @@ interface Props {
   code: string;
   settings: GameSettings;
   savedCards: Card[];
+  aiCardsUsed: number;
   onBack: () => void;
 }
 
 /** Every card is saved right away, so there's nothing to submit. */
-export function CardsScreen({ service, code, settings, savedCards, onBack }: Props) {
+export function CardsScreen({ service, code, settings, savedCards, aiCardsUsed, onBack }: Props) {
   const cardCount = settings.cardsPerPlayer;
   const hasAi = service.hasAi && settings.aiHelp;
   const [draft] = useState(() => loadDraft(code));
@@ -50,11 +56,20 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
   const [deleting, setDeleting] = useState<Card>(); // the one the pop-up asks about
   const [busy, setBusy] = useState(false);
   const [describing, setDescribing] = useState<string[]>([]); // titles AI is writing a description for
-  const aiDescriptions = useRef(new Set<string>());
+  const [isWriting, setWriting] = useState(false); // AI is writing a whole card
+  const [aiCardsLeft, setAiCardsLeft] = useState(MAX_AI_CARDS - aiCardsUsed);
+  const [showsLeft, setShowsLeft] = useState(false); // the toast
+  const aiDescriptions = useRef(new Map<string, string>()); // and the titles AI wrote them for
   const titleInput = useRef<HTMLTextAreaElement>(null);
 
   // Saved on every change, so going back or a refresh never costs anyone a half-written card.
   useEffect(() => saveDraft(code, { title, description, oldTitle }), [code, title, description, oldTitle]);
+
+  useEffect(() => {
+    if (!showsLeft) return;
+    const timer = setTimeout(() => setShowsLeft(false), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [showsLeft, aiCardsLeft]);
 
   const missing = cardCount - cards.length;
   const oldPlace = cards.findIndex((card) => card.title === oldTitle); // -1 for a new card
@@ -84,11 +99,31 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
     const text = await service.suggestDescription(code, cardTitle).catch(() => null);
     setDescribing((before) => before.filter((other) => other !== cardTitle));
     if (!text) return;
-    aiDescriptions.current.add(text);
+    aiDescriptions.current.set(text, cardTitle);
     // The card may have changed or gone while AI was writing.
     setCards((now) =>
       now.map((card) => (card.title === cardTitle && !card.description ? { ...card, description: text } : card)),
     );
+  }
+
+  /** Fills in the empty form, so people can change the card before they save it. */
+  async function writeCard() {
+    (document.activeElement as HTMLElement | null)?.blur(); // Closes the keyboard, which would hide the toast.
+    setBusy(true);
+    setWriting(true);
+    setTitleError(undefined);
+    setSaveError(undefined);
+    const written = await service.writeCard(code).catch(() => null);
+    setBusy(false);
+    setWriting(false);
+    if (!written) return setSaveError(NO_AI_CARD);
+    const { card, left } = written;
+    setNewOpen(true);
+    setTitle(card.title);
+    setDescription(card.description ?? "");
+    if (card.description) aiDescriptions.current.set(card.description, card.title);
+    setAiCardsLeft(left);
+    setShowsLeft(true);
   }
 
   async function saveCard(event: FormEvent) {
@@ -102,7 +137,8 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
     const old = cards[oldPlace];
     const isRenamed = entry.title !== old?.title;
     // What AI wrote for the old title doesn't fit the new one.
-    if (isRenamed && entry.description === old?.description && aiDescriptions.current.has(entry.description ?? "")) {
+    const describedTitle = aiDescriptions.current.get(entry.description ?? "");
+    if (isRenamed && describedTitle !== undefined && describedTitle !== entry.title) {
       delete entry.description;
     }
 
@@ -136,7 +172,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       <TextField
         ref={titleInput}
         label="Title"
-        placeholder="A person, place, thing or joke"
+        placeholder={isWriting ? "Writing a card…" : "A person, place, thing or joke"}
         maxLength={settings.maxTitleLength}
         value={title}
         error={shownError}
@@ -150,7 +186,7 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       <TextField
         multiline
         label="Description"
-        placeholder={hasAi ? "Optional, or let AI write it" : "Optional, if not everyone knows it"}
+        placeholder={`Help others who don't know what this is${hasAi ? ", otherwise AI will try" : ""}`}
         maxLength={MAX_DESCRIPTION_LENGTH}
         value={description}
         onChange={setDescription}
@@ -158,6 +194,17 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
       />
       {saveError && <p role="alert" className="error">{saveError}</p>}
       <div className="form-buttons">
+        {hasAi && !isEditing && title === "" && description === "" && (
+          <button
+            type="button"
+            className="round write"
+            aria-label="Write a card with AI"
+            disabled={busy || aiCardsLeft <= 0}
+            onClick={() => void writeCard()}
+          >
+            <SparkleIcon />
+          </button>
+        )}
         {cards.length > 0 && (
           <button type="button" className="round" aria-label="Cancel" disabled={busy} onClick={closeForm}><CrossIcon /></button>
         )}
@@ -226,8 +273,16 @@ export function CardsScreen({ service, code, settings, savedCards, onBack }: Pro
 
       {isAdding && form}
       {!isAdding && !isEditing && missing > 0 && (
-        <button type="button" className="round add-card" aria-label="Add a card" onClick={() => openForm()}><PlusIcon /></button>
+        <button type="button" className="round primary add-card" aria-label="Add a card" onClick={() => openForm()}><PlusIcon /></button>
       )}
+
+      <Toast>
+        {showsLeft && (
+          <span key={aiCardsLeft}>
+            <SparkleIcon />{aiCardsLeft || "No"} AI {aiCardsLeft === 1 ? "card" : "cards"} left for you this game
+          </span>
+        )}
+      </Toast>
 
       {deleting && (
         <ConfirmDialog

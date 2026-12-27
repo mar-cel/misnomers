@@ -4,12 +4,14 @@ import { animateHeight } from "./motion";
 
 interface Props {
   title: string;
+  /** Shown under the title while it's closed. */
+  closedText?: string;
   className?: string;
   children: ReactNode;
 }
 
 /** A <details> that slides open and closed. */
-export function Details({ title, className, children }: Props) {
+export function Details({ title, closedText, className, children }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
   const running = useRef<Animation>(undefined);
 
@@ -29,7 +31,7 @@ export function Details({ title, className, children }: Props) {
 
   return (
     <details ref={details} className={className}>
-      <summary onClick={toggle}>{title}<DownIcon /></summary>
+      <summary onClick={toggle}>{title}<DownIcon />{closedText && <p>{closedText}</p>}</summary>
       {children}
     </details>
   );

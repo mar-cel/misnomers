@@ -48,7 +48,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   clue_giver: [
     "Get your team to guess the card, following the clue rule.",
     "Tap ✓ (Got it) when they guess it. Skip, on the right, puts the card at the bottom of the deck.",
-    "Tapped the wrong button? Undo, on the left, takes back your last tap. If it ended the round, Undo is on the next screen.",
+    "Tapped the wrong button? Undo, on the left, takes back your last tap. If it ended the round, you can fix it on the next screen.",
   ],
   guessing: [
     "Only the team with the open card guesses. The dot shows who's giving clues. Shout out as many guesses as you like.",
@@ -79,7 +79,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
 
 /** Added on the card screen when this game uses AI. */
 export const AI_CARDS_HELP =
-  "If you leave a description blank, AI writes one when it can, and you can edit it. It also notices when two people wrote the same card in other words.";
+  "If you leave a description blank, AI writes one when it can, and you can edit it. On an empty card, the sparkles have AI write the whole card, up to 3 times per game. It also notices when two people wrote the same card in other words.";
 
 export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {
