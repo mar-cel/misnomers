@@ -187,17 +187,46 @@ div.footer { display: flex; flex-direction: column; gap: 10px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stepper button { width: 56px; font-size: 24px; }
 .stepper output { font-size: 24px; font-weight: 700; }
-.setting { display: flex; flex-direction: column; gap: 8px; transition: background 0.4s; }
-.setting.changed { background: var(--notice); }
-.setting ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.setting li { display: flex; align-items: center; gap: 6px; }
-.setting li span { flex: 1; }
-.setting li button { min-width: 44px; padding: 0; }
-.advanced { padding: 0 14px; transition: background 0.4s; }
-.advanced.changed { background: var(--notice); }
+.setting { display: flex; flex-direction: column; gap: 8px; }
+.advanced { padding: 0 14px; }
 .advanced .setting { padding-bottom: 14px; }
-.advanced-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--line); }
-.advanced-row p { padding: 0; font-size: 14px; }
+
+/* The settings screen: each box holds rows, with lines between them. */
+.settings-box { padding: 8px 20px; border: 2px solid var(--brand); border-radius: 14px; background: var(--surface); }
+.settings-box > summary { flex-wrap: wrap; margin: -8px -12px; padding: 16px 12px; border-radius: 12px; font-size: 17px; transition: background 0.4s; }
+.settings-box > summary p { flex-basis: 100%; margin-top: -4px; padding: 0; font-size: 15px; font-weight: 400; }
+.settings-box[data-open="true"] > summary { margin-bottom: 0; padding-bottom: 8px; }
+.settings-box[data-open="true"] > summary p { display: none; }
+/* Room around the text for the color of a change. */
+.setting-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -12px; padding: 14px 12px; border-radius: 12px; transition: background 0.4s; }
+.setting-row label { font-size: 17px; }
+.setting-row p { padding: 0; font-size: 15px; line-height: 1.35; }
+.setting-row + .setting-row::before { content: ""; position: absolute; inset: 0 12px auto; height: 1px; background: var(--line); }
+.setting-row.changed, .settings-box.changed:not([data-open="true"]) > summary { background: var(--notice); }
+.setting-row.changed::before, .setting-row.changed + .setting-row::before { visibility: hidden; }
+.setting-group { margin: 0 -12px 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; transition: background 0.4s; }
+.setting-group[data-off="true"] { border-color: transparent; background: var(--brand-soft); }
+.setting-group[data-off="true"] label { color: var(--muted); }
+.settings-box select { flex: none; appearance: none; field-sizing: content; min-width: 56px; padding: 0 16px; border-color: var(--brand); font-weight: 600; font-size: 17px; text-align: center; text-align-last: center; }
+.settings-box select:disabled { opacity: 1; }
+
+.rounds ol { display: grid; gap: 18px; margin: 0; padding: 4px 0 0; list-style: none; }
+.rounds li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 12px; }
+.round-number { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--surface); background: var(--muted); font-size: 15px; font-weight: 700; }
+.rounds li strong { min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
+.rounds li div { display: flex; margin-right: -8px; }
+.rounds li p { grid-column: 2 / -1; padding: 0; font-size: 15px; line-height: 1.35; }
+.rounds .plain:disabled { color: var(--line); }
+.rounds > .round { display: block; margin: 14px auto 10px; }
+@media (max-width: 360px) { .rounds li { column-gap: 6px; } .rounds li strong { font-size: 16px; } .rounds .plain { width: 30px; } }
+
+.add-round ul { padding: 0; list-style: none; }
+.add-round li + li { border-top: 1px solid var(--line); }
+.add-round li button { display: block; width: 100%; padding: 14px 0; border: 0; color: var(--text); background: none; text-align: left; }
+.add-round li:first-child button { padding-top: 4px; }
+.add-round strong { font-weight: 600; }
+.add-round small { display: block; color: var(--muted); font-size: 15px; font-weight: 400; }
+
 input[role="switch"] {
   flex: none;
   appearance: none;
@@ -276,6 +305,7 @@ li.one-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding-b
 .one-card .plain + .plain { margin: 0 -8px 0 -4px; } /* lines the icon up with the text's end */
 .add-card { align-self: center; }
 .form-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.form-buttons .write { margin-right: auto; }
 .new-card { gap: 10px; }
 
 .buttons { display: flex; gap: 12px; }
@@ -294,6 +324,7 @@ dialog[open] { display: flex; flex-direction: column; gap: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.55); animation: fade 0.2s; }
 dialog h1 { font-size: 24px; overflow-wrap: anywhere; }
 dialog p { color: var(--text); }
+dialog p.hint { color: var(--muted); }
 
 .clue-rule { padding: 14px; border-radius: 12px; color: var(--text); background: var(--brand-soft); }
 
@@ -344,9 +375,9 @@ details p { padding-bottom: 10px; }
 .qr .row p { min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* Toasts slide up from the bottom, during a turn too. */
-.guessed-card, .tap-icon, .copied-toast span { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
+.guessed-card, .tap-icon, .bottom-toast span { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
 @keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
-@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .copied-toast span { animation: none; } }
-.copied-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
-.copied-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
-.copied-toast .icon { width: 20px; height: 20px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .bottom-toast span { animation: none; } }
+.bottom-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
+.bottom-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
+.bottom-toast .icon { width: 20px; height: 20px; margin: 0; }

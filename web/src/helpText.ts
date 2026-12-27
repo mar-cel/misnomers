@@ -41,7 +41,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
   settings: [
     "Cards per person: more cards make a longer game.",
     "Turn length: how long each clue giver gets.",
-    "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them.",
+    "Rounds: each one uses the same cards with a different clue rule. You can reorder, repeat or remove them, or add your own with Custom.",
     "Advanced: extras most groups can leave alone.",
   ],
   teams: [
@@ -85,7 +85,7 @@ export const SCREEN_HELP: Record<HelpScreen, string[]> = {
 
 /** Added on the card screen when this game uses AI. */
 export const AI_CARDS_HELP =
-  "If you leave a description blank, AI writes one when it can, and you can edit it. It also notices when two people wrote the same card in other words.";
+  "If you leave a description blank, AI writes one when it can, and you can edit it. On an empty card, the sparkles have AI write the whole card, up to 3 times per game. It also notices when two people wrote the same card in other words.";
 
 export const HELP_TOPICS: { title: string; text: string[] }[] = [
   {

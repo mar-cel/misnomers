@@ -1,4 +1,4 @@
-import { AI_ON, type GameRoom, isInRoom, type JoinAnswer, type Room, type Card, type SaveCardResult, withPlayers } from "@misnomers/shared";
+import { AI_ON, type GameRoom, isInRoom, type JoinAnswer, type Room, type Card, type SaveCardResult, withPlayers, type WrittenCard } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
@@ -68,6 +68,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     "suggestDescription",
     { timeout: 10_000 },
   );
+  const callWriteCard = httpsCallable<{ code: string }, WrittenCard | null>(functions, "writeCard", { timeout: 15_000 });
   const roomRef = (code: string) => ref(database, `games/${code}/room`);
 
   async function readRoom(code: string): Promise<Room | GameRoom | null> {
@@ -133,6 +134,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
     saveCard: async (code, card, oldTitle) => (await callSaveCard({ code, card, ...(oldTitle !== undefined && { oldTitle }) })).data,
     submitCards: async (code, cards) => (await callSubmitCards({ code, cards })).data,
     suggestDescription: async (code, title) => (await callSuggestDescription({ code, title })).data,
+    writeCard: async (code) => (await callWriteCard({ code })).data,
     myCards: async (code) => (await get(ref(database, `games/${code}/myCards/${user.uid}`))).val() ?? [],
     watchRoom,
     deleteCards: (code, titles) => tap("deleteCards", { code, titles }),

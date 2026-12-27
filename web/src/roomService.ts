@@ -1,4 +1,4 @@
-import type { GameRoom, JoinAnswer, PlayerId, Room, Card, CardsRejected, SaveCardResult, SettingsChange, StartOptions } from "@misnomers/shared";
+import type { GameRoom, JoinAnswer, PlayerId, Room, Card, CardsRejected, SaveCardResult, SettingsChange, StartOptions, WrittenCard } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 
 export const CONNECTION_ERROR = "Can't connect. Check your internet and try again.";
@@ -28,6 +28,8 @@ export interface RoomService {
   submitCards(code: string, cards: Card[]): Promise<SubmitResult>;
   /** A description AI wrote for this card, or null if it has none. It's saved too, unless the card has changed. */
   suggestDescription(code: string, title: string): Promise<string | null>;
+  /** A whole card from AI, not saved yet, or null if it can't write one. Each player gets a few per game. */
+  writeCard(code: string): Promise<WrittenCard | null>;
   /** Deletes some of this player's cards. With too few left, the watched room shows them as writing. */
   deleteCards(code: string, titles: string[]): Promise<void>;
   /** Changes only the settings given. If the rules say no, this resolves and the watched room shows why. */

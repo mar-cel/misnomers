@@ -1,13 +1,10 @@
 import {
   defaultSettings,
   MAX_CARDS,
-  MAX_ROUNDS,
   MAX_TURN_SECONDS,
   MIN_CARDS,
   MIN_TURN_SECONDS,
-  ROUND_TYPES,
   type Room,
-  type RoundType,
   type SettingsChange,
   TURN_SECONDS_STEP,
 } from "@misnomers/shared";
@@ -18,9 +15,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { HelpButton } from "./HelpButton";
 import { Logo } from "./Logo";
 import type { RoomService } from "./roomService";
-import { ROUND_TEXT } from "./roundText";
-import { Setting } from "./Setting";
-import { Stepper } from "./Stepper";
+import { RoundsSection } from "./RoundsSection";
+import { PickerRow, steps } from "./SettingRows";
 import { useTap } from "./useTap";
 
 interface Props {
@@ -37,7 +33,6 @@ export function SettingsScreen({ service, room, onClose }: Props) {
   const { busy, error, send } = useTap();
 
   const save = (change: SettingsChange) => service.changeSettings(room.code, change);
-  const saveRounds = (next: RoundType[]) => void send(() => save({ rounds: next }));
 
   function changeCards(count: number) {
     const someoneIsDone = Object.values(room.players).some((player) => player.doneWriting);
@@ -54,36 +49,30 @@ export function SettingsScreen({ service, room, onClose }: Props) {
       </div>
       <h1>Settings</h1>
       <p>Open to everyone until the game starts.</p>
+      {error && <p role="alert" className="error">{error}</p>}
 
-      <Setting title="Cards per person" value={cardsPerPlayer}>
-        <Stepper
-          label="Cards per person"
+      <section className="settings-box">
+        <PickerRow
+          title="Cards per person"
+          hint={`Suggested for ${room.groupSize} players: ${suggested.cardsPerPlayer}`}
           value={cardsPerPlayer}
-          min={MIN_CARDS}
-          max={MAX_CARDS}
+          choices={steps(MIN_CARDS, MAX_CARDS)}
+          text={(count) => count}
           disabled={busy}
           onChange={changeCards}
         />
-        <p>Suggested for {room.groupSize} players: {suggested.cardsPerPlayer}</p>
-      </Setting>
-
-      <Setting title="Turn length" value={turnSeconds}>
-        <Stepper
-          label="Turn length"
+        <PickerRow
+          title="Turn length"
+          hint={`Suggested for ${room.groupSize} players: ${suggested.turnSeconds} sec`}
           value={turnSeconds}
-          min={MIN_TURN_SECONDS}
-          max={MAX_TURN_SECONDS}
-          step={TURN_SECONDS_STEP}
-          unit=" sec"
+          choices={steps(MIN_TURN_SECONDS, MAX_TURN_SECONDS, TURN_SECONDS_STEP)}
+          text={(seconds) => `${seconds} sec`}
           disabled={busy}
           onChange={(seconds) => void send(() => save({ turnSeconds: seconds }))}
         />
-        <p>Suggested for {room.groupSize} players: {suggested.turnSeconds} sec</p>
-      </Setting>
+      </section>
 
-      <Setting title="Rounds" value={rounds.join()}>
-        <RoundList rounds={rounds} disabled={busy} onChange={saveRounds} />
-      </Setting>
+      <RoundsSection rounds={rounds} disabled={busy} onChange={(next) => void send(() => save({ rounds: next }))} />
 
       <AdvancedSection
         settings={room.settings}
@@ -91,11 +80,6 @@ export function SettingsScreen({ service, room, onClose }: Props) {
         disabled={busy}
         onChange={(change) => void send(() => save(change))}
       />
-
-      <div className="footer">
-        {error && <p role="alert" className="error">{error}</p>}
-        <button type="button" className="primary" onClick={onClose}>Done</button>
-      </div>
 
       {confirming !== undefined && (
         <ConfirmDialog
@@ -111,72 +95,5 @@ export function SettingsScreen({ service, room, onClose }: Props) {
         />
       )}
     </main>
-  );
-}
-
-interface RoundListProps {
-  rounds: RoundType[];
-  disabled: boolean;
-  onChange: (rounds: RoundType[]) => void;
-}
-
-function RoundList({ rounds, disabled, onChange }: RoundListProps) {
-  function moveUp(index: number) {
-    const next = [...rounds];
-    next.splice(index - 1, 0, ...next.splice(index, 1));
-    onChange(next);
-  }
-
-  return (
-    <>
-      <ol>
-        {rounds.map((round, i) => {
-          const name = `round ${i + 1}, ${ROUND_TEXT[round].name}`;
-          return (
-            <li key={i}>
-              <span>{i + 1}. {ROUND_TEXT[round].name}</span>
-              <button
-                type="button"
-                className="small"
-                aria-label={`Move up ${name}`}
-                disabled={disabled || i === 0}
-                onClick={() => moveUp(i)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="small"
-                aria-label={`Move down ${name}`}
-                disabled={disabled || i === rounds.length - 1}
-                onClick={() => moveUp(i + 1)}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="small"
-                aria-label={`Remove ${name}`}
-                disabled={disabled || rounds.length === 1}
-                onClick={() => onChange(rounds.filter((_, other) => other !== i))}
-              >
-                ×
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {rounds.length < MAX_ROUNDS && (
-        <select
-          aria-label="Add a round"
-          value=""
-          disabled={disabled}
-          onChange={(event) => onChange([...rounds, event.target.value as RoundType])}
-        >
-          <option value="" disabled>+ Add a round</option>
-          {ROUND_TYPES.map((round) => <option key={round} value={round}>{ROUND_TEXT[round].name}</option>)}
-        </select>
-      )}
-    </>
   );
 }

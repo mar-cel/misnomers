@@ -1,4 +1,4 @@
-import type { RoundType } from "@misnomers/shared";
+import type { Round, RoundType } from "@misnomers/shared";
 
 interface RoundText {
   name: string;
@@ -8,7 +8,7 @@ interface RoundText {
   clueRule: string;
 }
 
-export const ROUND_TEXT: Record<RoundType, RoundText> = {
+const ROUND_TEXT: Record<RoundType, RoundText> = {
   say_anything: {
     name: "Say anything",
     intro: "Use any words, sounds and gestures, except the title.",
@@ -25,3 +25,8 @@ export const ROUND_TEXT: Record<RoundType, RoundText> = {
     clueRule: "Act it out. Sound effects are fine, but no speaking. The description is just for you.",
   },
 };
+
+/** Custom rounds have one rule, for everywhere. */
+export function roundText(round: Round): RoundText {
+  return typeof round === "string" ? ROUND_TEXT[round] : { name: round.name, intro: round.rule, clueRule: round.rule };
+}

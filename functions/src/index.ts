@@ -31,6 +31,11 @@ import {
   saveCard as saveOneCard,
   type SaveCardResult,
   addDescription,
+  allCards,
+  giveAiCardBack,
+  MAX_AI_CARDS,
+  takeAiCard,
+  type WrittenCard,
   isAnimal,
   nameTeam as saveTeamName,
   cancelVeto as dropVeto,
@@ -57,7 +62,7 @@ import { getDatabase } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions";
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/scheduler";
-import { AI_SECRETS, describeCard, findNearDuplicates } from "./ai";
+import { AI_SECRETS, describeCard, findNearDuplicates, writeCard as askForCard } from "./ai";
 import { randomCode } from "./codes";
 import { newGameId, trySaveHistory } from "./history";
 import { closeOldRooms } from "./oldRooms";
@@ -235,6 +240,28 @@ export const suggestDescription = onCall({ secrets: AI_SECRETS }, async (request
     return addDescription(saved, playerId, title.trim(), description) ?? undefined;
   });
   return description;
+});
+
+/** Has AI write a whole card, or returns null if it can't. The phone saves it, so people can change it first. */
+export const writeCard = onCall({ secrets: AI_SECRETS }, async (request): Promise<WrittenCard | null> => {
+  const playerId = requirePlayerId(request);
+  const code = requireCode(request);
+  // Counted before asking, so quick taps can't get more than the limit.
+  let lobby: Lobby | null | undefined;
+  await gameRef(code).transaction((saved: Lobby | null) => {
+    if (saved === null) return null;
+    lobby = takeAiCard({ ...saved, room: withPlayers(saved.room) }, playerId);
+    return lobby ? active(lobby) : undefined;
+  });
+  if (!lobby) return null;
+
+  const { room } = lobby;
+  const card = await askForCard(code, room.settings.maxTitleLength, allCards(lobby));
+  if (card) return { card, left: MAX_AI_CARDS - room.players[playerId]!.aiCards! };
+  await gameRef(code).transaction((saved: Lobby | null) =>
+    saved === null ? null : (giveAiCardBack({ ...saved, room: withPlayers(saved.room) }, playerId) ?? undefined),
+  );
+  return null;
 });
 
 /** Deletes some of the caller's own cards, before the game starts. */

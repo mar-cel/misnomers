@@ -56,11 +56,19 @@ describe("changeSettings", () => {
     { cardsPerPlayer: 1 }, { cardsPerPlayer: 13 }, { cardsPerPlayer: 4.5 }, { cardsPerPlayer: "4" },
     { turnSeconds: 29 }, { turnSeconds: 91 }, { turnSeconds: null },
     { rounds: [] }, { rounds: ["mime"] }, { rounds: "charades" }, { rounds: Array(7).fill("charades") },
+    { rounds: [{ name: " ", rule: "Hum" }] }, { rounds: [{ name: "Hum" }] }, { rounds: [null] },
+    { rounds: [{ name: "a".repeat(21), rule: "Hum" }] }, { rounds: [{ name: "Hum", rule: "a".repeat(101) }] },
     { skipsPerTurn: -1 }, { skipsPerTurn: 11 }, { skipsPerTurn: "2" }, { vetoSeconds: 5 }, { vetoSeconds: 65 },
     { tapAlerts: "yes" }, { roundCards: null }, { duplicateCheck: 1 }, { aiHelp: "on" }, { vetoes: 0 },
   ])("rejects %o", (changes) => {
     const result = changeSettings({ room: roomWith(1) }, "p1", changes as SettingsChange);
     expect(result).toEqual({ ok: false, error: "bad_setting" });
+  });
+
+  it("takes custom rounds, without spaces around them or unknown fields", () => {
+    const round = { name: " Humming ", rule: "Hum a tune. No words. ", cheat: true };
+    const { rounds } = change({ room: roomWith(1) }, { rounds: ["charades", round] }).room.settings;
+    expect(rounds).toEqual(["charades", { name: "Humming", rule: "Hum a tune. No words." }]);
   });
 
   it("sets and removes the skip limit", () => {
