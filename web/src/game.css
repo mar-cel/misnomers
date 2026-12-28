@@ -200,8 +200,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .tap-toast button { pointer-events: auto; }
 /* Keeps the page from growing while the toast is still below the edge. */
 .turn { overflow: clip; }
-.tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
-.tint.got_it { background: var(--got-it); }
 .guessed-card {
   display: flex;
   align-items: center;
@@ -216,7 +214,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .guessed-card > span .icon { width: 26px; height: 26px; }
 .guessed-card strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .tap-icon { display: block; width: max-content; margin: 0 auto; padding: 12px 28px; border-radius: 28px; color: var(--on-tertiary); background: var(--tertiary); }
-@keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { padding: 4px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
 .recap h2 { display: flex; align-items: center; gap: 10px; min-height: 48px; }
