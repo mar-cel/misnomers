@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AddRoundDialog, CustomRoundDialog } from "./RoundDialogs";
 import { Details } from "./Details";
 import { CrossIcon, DownArrowIcon, PencilIcon, PlusIcon, UpArrowIcon } from "./Icons";
+import { RoundButton } from "./RoundButton";
 import { roundText } from "./roundText";
 import { useJustChanged } from "./SettingRows";
 
@@ -78,9 +79,7 @@ export function RoundsSection({ rounds, disabled, onChange }: Props) {
         })}
       </ol>
       {rounds.length < MAX_ROUNDS && (
-        <button type="button" className="round" aria-label="Add a round" disabled={disabled} onClick={() => setAdding(true)}>
-          <PlusIcon />
-        </button>
+        <RoundButton label="Add a round" disabled={disabled} onClick={() => setAdding(true)}><PlusIcon /></RoundButton>
       )}
       {isAdding && <AddRoundDialog onAdd={(round) => onChange([...rounds, round])} onClose={() => setAdding(false)} />}
       {editing && <CustomRoundDialog old={editing} onSave={(round) => replace(editing, round)} onClose={() => setEditing(undefined)} />}

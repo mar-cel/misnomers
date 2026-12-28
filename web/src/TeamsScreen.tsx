@@ -3,6 +3,7 @@ import { TopBar } from "./GameParts";
 import type { GameService } from "./gameService";
 import { ShuffleIcon } from "./Icons";
 import { JoinRequestLine } from "./JoinRequestLine";
+import { RoundButton } from "./RoundButton";
 import { StartOrWait } from "./StartOrWait";
 import { TeamCards } from "./TeamCards";
 import { useTap } from "./useTap";
@@ -10,9 +11,9 @@ import { useTap } from "./useTap";
 export function TeamsScreen({ service, room }: { service: GameService; room: GameRoom }) {
   const { busy, error, send } = useTap();
   const shuffle = (
-    <button type="button" className="round" aria-label="Shuffle teams" disabled={busy} onClick={() => void send(() => service.shuffleTeams())}>
+    <RoundButton label="Shuffle teams" disabled={busy} onClick={() => void send(() => service.shuffleTeams())}>
       <ShuffleIcon />
-    </button>
+    </RoundButton>
   );
   return (
     <main>

@@ -2,6 +2,7 @@ import { canCancelVeto, type GameRoom } from "@misnomers/shared";
 import { useEffect, useRef, useState } from "react";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, ThumbDownIcon, UndoIcon } from "./Icons";
+import { Toast } from "./Toast";
 import { useTap } from "./useTap";
 
 const TOAST_MS = 3000;
@@ -18,33 +19,29 @@ export function TapToast({ service, room }: Props) {
   const { busy, error, send } = useTap();
   const isGuessed = turn.lastTap === "got_it";
   const isRecent = useRecentStep(turn.step, isGuessed ? GUESSED_MS : TOAST_MS) === turn.step;
+  const hasTapped = isRecent && Boolean(turn.lastTap);
   const card = isRecent && isGuessed ? turn.lastCard : null;
   const isVetoed = Boolean(card && vetoes?.[card.id]?.votes[service.playerId]);
   return (
     <>
-      {/* The keys restart the animation when the next tap comes quickly. */}
-      <div className="tap-toast" role="status">
-        {card && (
-          <div key={turn.step} className="guessed-card">
-            <span role="img" aria-label="Got it"><CheckIcon /></span>
-            <strong>{card.title}</strong>
-            {room.settings.vetoes && (
-              <button
-                type="button"
-                className="circle"
-                disabled={busy || (isVetoed && !canCancelVeto(room, service.playerId, card.id))}
-                aria-label={`Thumbs down: ${card.title}`}
-                aria-pressed={isVetoed}
-                onClick={() => void send(() => (isVetoed ? service.cancelVeto(card.id) : service.vetoCard(card.id)))}
-              >
-                <ThumbDownIcon />
-              </button>
-            )}
-          </div>
+      <Toast inPage show={hasTapped && (!isGuessed || Boolean(card)) && turn.step} kind={isGuessed ? "guessed" : "quiet"}>
+        {card && <span role="img" aria-label="Got it"><CheckIcon /></span>}
+        {card && <strong>{card.title}</strong>}
+        {card && room.settings.vetoes && (
+          <button
+            type="button"
+            className="circle"
+            disabled={busy || (isVetoed && !canCancelVeto(room, service.playerId, card.id))}
+            aria-label={`Thumbs down: ${card.title}`}
+            aria-pressed={isVetoed}
+            onClick={() => void send(() => (isVetoed ? service.cancelVeto(card.id) : service.vetoCard(card.id)))}
+          >
+            <ThumbDownIcon />
+          </button>
         )}
-        {isRecent && turn.lastTap === "skip" && <span key={turn.step} role="img" aria-label="Skipped" className="tap-icon"><SkipIcon /></span>}
-        {isRecent && turn.lastTap === "undo" && <span key={turn.step} role="img" aria-label="Undone" className="tap-icon"><UndoIcon /></span>}
-      </div>
+        {turn.lastTap === "skip" && <span role="img" aria-label="Skipped"><SkipIcon /></span>}
+        {turn.lastTap === "undo" && <span role="img" aria-label="Undone"><UndoIcon /></span>}
+      </Toast>
       {error && <p role="alert" className="error">{error}</p>}
     </>
   );

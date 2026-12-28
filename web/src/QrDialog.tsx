@@ -2,6 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
 import { CopiedToast } from "./CopiedToast";
 import { LinkIcon } from "./Icons";
+import { RoundButton } from "./RoundButton";
 import { roomLink, useCopyLink } from "./useCopyLink";
 
 interface Props {
@@ -22,7 +23,7 @@ export function QrDialog({ code, onClose }: Props) {
       {/* The empty margin around the code is part of it. Scanners need it. */}
       <QRCodeSVG value={url} title={`QR code for ${url}`} marginSize={4} bgColor="var(--qr)" fgColor="var(--on-qr)" />
       <div className="row">
-        <button type="button" className="round small" aria-label="Copy link" onClick={copy}><LinkIcon /></button>
+        <RoundButton size="small" label="Copy link" onClick={copy}><LinkIcon /></RoundButton>
         <p>{url.replace(/^https?:\/\//, "")}</p>
       </div>
       {failed && <p role="status">Couldn't copy. Press and hold the address instead.</p>}

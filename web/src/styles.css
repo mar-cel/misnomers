@@ -14,8 +14,6 @@
   --brand: #1b2549;
   --on-brand: #fff;
   --brand-soft: #ecedf0;
-  --got-it: #1b2549;
-  --on-got-it: #fff;
   --tertiary: #d9dbe0;
   --on-tertiary: #1b2549;
   --urgent: #c21a2c;
@@ -51,8 +49,6 @@
   --brand: #c9d4ff;
   --on-brand: #131a3a;
   --brand-soft: #30343f;
-  --got-it: #c9d4ff;
-  --on-got-it: #131a3a;
   --tertiary: #4b505d;
   --on-tertiary: #fff;
   --urgent: #d93040;
@@ -337,11 +333,13 @@ dialog p.hint { color: var(--muted); }
 .clue-rule { padding: 14px; border-radius: 12px; color: var(--text); background: var(--brand-soft); }
 
 .row.end { justify-content: flex-end; }
-button.round { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
-.round .icon { width: 24px; height: 24px; }
-button.round.small { position: relative; width: 36px; min-height: 36px; }
+/* RoundButton.tsx sets the size. */
+button.round { --size: 44px; --icon-size: 24px; flex: none; width: var(--size); min-height: var(--size); padding: 0; border-radius: 50%; font-size: 18px; }
+button.round.small { --size: 36px; --icon-size: 20px; position: relative; }
+button.round.big { --size: 72px; --icon-size: 32px; }
+button.round.biggest { --size: 100px; --icon-size: 52px; }
+.round .icon { width: var(--icon-size); height: var(--icon-size); }
 .round.small::after { content: ""; position: absolute; inset: -4px; } /* a bigger area to tap */
-.round.small .icon { width: 20px; height: 20px; }
 
 /* The help panel slides up from the bottom. */
 dialog.sheet {
@@ -383,9 +381,8 @@ details p { padding-bottom: 10px; }
 .qr .row p { min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* Toasts slide up from the bottom, during a turn too. */
-.guessed-card, .tap-icon, .bottom-toast span { box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: slide-in 0.3s ease-out; }
+.toast-area { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 28px; color: var(--on-brand); background: var(--brand); box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); font-weight: 600; animation: slide-in 0.3s ease-out; }
+.toast > .icon { width: 20px; height: 20px; margin: 0; }
 @keyframes slide-in { from { transform: translateY(calc(100% + 40px)); } }
-@media (prefers-reduced-motion: reduce) { .guessed-card, .tap-icon, .bottom-toast span { animation: none; } }
-.bottom-toast { position: fixed; z-index: 2; inset: auto 0 16px; display: flex; justify-content: center; pointer-events: none; }
-.bottom-toast span { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border-radius: 24px; color: var(--on-got-it); background: var(--got-it); font-weight: 600; }
-.bottom-toast .icon { width: 20px; height: 20px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
