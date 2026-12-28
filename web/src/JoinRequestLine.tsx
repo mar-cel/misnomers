@@ -1,6 +1,7 @@
 import { type GameRoom, requestToAnswer } from "@misnomers/shared";
 import type { GameService } from "./gameService";
 import { CheckIcon, CrossIcon } from "./Icons";
+import { RoundButton } from "./RoundButton";
 import { useTap } from "./useTap";
 
 /** Someone wants to join. Stays on every game screen until someone lets them in, or this player taps the cross. */
@@ -14,12 +15,8 @@ export function JoinRequestLine({ service, room }: { service: GameService; room:
   return (
     <div className="notice join-request">
       <p role="status"><strong>{name}</strong> wants to join</p>
-      <button type="button" className="round" aria-label={`Hide ${name}'s request`} disabled={busy} onClick={() => answer(false)}>
-        <CrossIcon />
-      </button>
-      <button type="button" className="round primary" aria-label={`Let ${name} in`} disabled={busy} onClick={() => answer(true)}>
-        <CheckIcon />
-      </button>
+      <RoundButton label={`Hide ${name}'s request`} disabled={busy} onClick={() => answer(false)}><CrossIcon /></RoundButton>
+      <RoundButton primary label={`Let ${name} in`} disabled={busy} onClick={() => answer(true)}><CheckIcon /></RoundButton>
       {error && <p role="alert" className="error">{error}</p>}
     </div>
   );

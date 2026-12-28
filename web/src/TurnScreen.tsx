@@ -1,10 +1,12 @@
-import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
+import { canUndo, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
+import { CardDeck, type DeckCard, type DeckMove } from "./CardDeck";
 import { Clock } from "./Clock";
 import { ClueRule, TopBar, TurnCounts } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { JoinRequestLine } from "./JoinRequestLine";
+import { RoundButton } from "./RoundButton";
 import { TapToast } from "./TapToast";
 import { TeamCards } from "./TeamCards";
 import { Toast } from "./Toast";
@@ -27,7 +29,8 @@ export function TurnScreen({ service, room }: Props) {
 }
 
 function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
-  const [card, setCard] = useState<Card | null>(null);
+  const [card, setCard] = useState<DeckCard | null>(null);
+  const [move, setMove] = useState<DeckMove>();
   const [locked, setLocked] = useState(false);
   const [lastCardTaps, setLastCardTaps] = useState(0); // above 0 while the toast shows
   const { busy, error, send } = useTap();
@@ -55,6 +58,8 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   }
 
   function tap(action: "gotIt" | "skipCard" | "undoTap") {
+    if (action === "undoTap") setMove({ tap: room.turn.lastTap === "skip" ? "skip" : "got_it", undo: true });
+    else setMove({ tap: action === "gotIt" ? "got_it" : "skip" });
     setLocked(action !== "undoTap"); // after an Undo, all buttons work right away
     void send(() => service[action](room.turn.step));
   }
@@ -64,31 +69,25 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} room={room} showRule />
+      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} animatePoints />} room={room} showRule />
       <Clock secondsLeft={secondsLeft} />
-      <section className="current-card">
-        <h1>{card?.title}</h1>
-        {card?.description && <p>{card.description}</p>}
-      </section>
+      <CardDeck card={card} move={move} hasMore={room.turn.cardsLeft > 1} />
       <ClueRule room={room} />
       {Number.isFinite(skips) && <p className="skips-left">{skipsText(skips)}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
-        {/* The key restarts the animation on another tap. */}
-        <Toast>{lastCardTaps > 0 && <span key={lastCardTaps}>This is the last card</span>}</Toast>
-        <button
-          className="undo"
-          aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
+        <Toast show={lastCardTaps}>This is the last card</Toast>
+        <RoundButton
+          size="big"
+          label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
           // While a tap is on its way, Undo would still mean the one before.
           disabled={isOver || busy || !canUndo(room, service.playerId)}
           onClick={() => tap("undoTap")}
         >
           <UndoIcon />
-        </button>
-        <button className="primary got-it" aria-label="Got it" disabled={disabled} onClick={() => tap("gotIt")}>
-          <CheckIcon />
-        </button>
-        <button className="skip" aria-label="Skip" disabled={disabled || skips <= 0} onClick={skip}><SkipIcon /></button>
+        </RoundButton>
+        <RoundButton size="biggest" primary label="Got it" disabled={disabled} onClick={() => tap("gotIt")}><CheckIcon /></RoundButton>
+        <RoundButton size="big" label="Skip" disabled={disabled || skips <= 0} onClick={skip}><SkipIcon /></RoundButton>
       </div>
     </main>
   );

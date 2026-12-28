@@ -4,6 +4,7 @@ import { AI_CARDS_HELP, CARDS_TOPIC, HELP_INTRO, HELP_TOPICS } from "./helpText"
 import { CrossIcon } from "./Icons";
 import { LookPicker } from "./LookPicker";
 import { slideOut } from "./motion";
+import { RoundButton } from "./RoundButton";
 
 interface HelpProps {
   clueRule?: ReactNode;
@@ -16,7 +17,7 @@ export function HelpButton(props: HelpProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="round" aria-label="Help" onClick={() => setOpen(true)}>?</button>
+      <RoundButton label="Help" onClick={() => setOpen(true)}>?</RoundButton>
       {open && <HelpSheet {...props} onClose={() => setOpen(false)} />}
     </>
   );
@@ -65,7 +66,7 @@ function HelpSheet({ clueRule, hasAi, onClose }: SheetProps) {
         <div className="handle" />
         <div className="row">
           <h1>Help</h1>
-          <button type="button" className="round" aria-label="Close" onClick={close}><CrossIcon /></button>
+          <RoundButton label="Close" onClick={close}><CrossIcon /></RoundButton>
         </div>
         {clueRule && <p className="clue-rule">{clueRule}</p>}
         {HELP_INTRO.map((line) => <p key={line}>{line}</p>)}

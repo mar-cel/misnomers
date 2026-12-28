@@ -18,6 +18,9 @@
           }
         }
       }
+    },
+    "oldGames": {
+      ".indexOn": "lastActive"
     }
   }
 }
