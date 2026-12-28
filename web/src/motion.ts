@@ -20,5 +20,5 @@ function wantsLessMotion(): boolean {
 
 function play(element: HTMLElement, steps: Keyframe[]): Animation | undefined {
   if (!element.animate || wantsLessMotion()) return;
-  return element.animate(steps, { duration: 220, easing: "ease-out", fill: "forwards" });
+  return element.animate(steps, { duration: 200, easing: "ease-out", fill: "forwards" });
 }
