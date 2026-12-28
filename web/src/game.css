@@ -46,6 +46,10 @@ main p { overflow-wrap: anywhere; }
 .team-label .icon { flex: none; width: 20px; height: 20px; margin: 0; }
 .team-card h2 .team-icon { width: 28px; height: 28px; }
 .team-card h2 strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.points { position: relative; display: inline-block; font-weight: inherit; }
+.points b { display: inline-block; font-weight: inherit; }
+/* Mint like the Got it button, and only seen while it flies. Centered on the number. */
+.point-card { position: absolute; z-index: 1; top: calc(50% - 15px); left: calc(50% - 11px); width: 22px; height: 30px; border: 2px solid var(--brand); border-radius: 5px; background: var(--team-b); opacity: 0; pointer-events: none; }
 .turn-info { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--team-soft); }
 .turn-info p { color: var(--text); font-size: 16px; }
 :is(.turn-info, main) > .warning { display: flex; align-items: center; gap: 10px; color: var(--error); line-height: 1.2; }

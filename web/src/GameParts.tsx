@@ -6,6 +6,7 @@ import { CardsIcon, CheckIcon, SkipIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { QrDialog } from "./QrDialog";
 import { shownName } from "./people";
+import { Points } from "./Points";
 import { roundText } from "./roundText";
 
 // Small pieces that several game screens share.
@@ -63,13 +64,13 @@ function countCards(count: number): string {
   return `${count} ${count === 1 ? "card" : "cards"}`;
 }
 
-/** Cards left in the deck, then guessed and skipped this turn. */
-export function TurnCounts({ room }: { room: GameRoom }) {
+/** Cards left in the deck, then guessed and skipped this turn. Animate the points where no team score is on screen. */
+export function TurnCounts({ room, animatePoints }: { room: GameRoom; animatePoints?: boolean }) {
   const { cardsLeft, points, skips = 0 } = room.turn;
   return (
     <span className="counts">
       <span role="img" aria-label={`${countCards(cardsLeft)} left`}><CardsIcon />{cardsLeft}</span>
-      <span role="img" aria-label={`${points} scored`}><CheckIcon />{points}</span>
+      <span role="img" aria-label={`${points} scored`}><CheckIcon />{animatePoints ? <Points value={points} /> : points}</span>
       <span role="img" aria-label={`${skips} skipped`}><SkipIcon />{skips}</span>
     </span>
   );

@@ -64,7 +64,7 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} room={room} showRule />
+      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} animatePoints />} room={room} showRule />
       <Clock secondsLeft={secondsLeft} />
       <section className="current-card">
         <h1>{card?.title}</h1>
