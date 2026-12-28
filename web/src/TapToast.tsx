@@ -22,8 +22,7 @@ export function TapToast({ service, room }: Props) {
   const isVetoed = Boolean(card && vetoes?.[card.id]?.votes[service.playerId]);
   return (
     <>
-      {/* The keys restart the animations when the next tap comes quickly. */}
-      {isRecent && turn.lastTap && <div key={turn.step} className={`tint ${turn.lastTap}`} />}
+      {/* The keys restart the animation when the next tap comes quickly. */}
       <div className="tap-toast" role="status">
         {card && (
           <div key={turn.step} className="guessed-card">

@@ -6,6 +6,7 @@ import { CautionIcon, CheckIcon, CrownIcon, DownIcon, RightIcon, TrophyIcon } fr
 import { animateHeight } from "./motion";
 import { NameTeam } from "./NameTeam";
 import { shownName } from "./people";
+import { Points } from "./Points";
 
 interface Props {
   service: GameService;
@@ -41,7 +42,7 @@ function TeamCard({ service, room, team }: Props & { team: Team }) {
           ? <NameTeam service={service} room={room} />
           : <><TeamIcon room={room} team={team} /><span>{teamName(room, team)}</span></>}
         {screen === "results" && !isVoting(room) && leader(room) === team && <i role="img" aria-label="Won"><TrophyIcon /></i>}
-        {screen !== "teams" && <strong>{totalScores(room)[team]}</strong>}
+        {screen !== "teams" && <strong><Points value={totalScores(room)[team]} /></strong>}
       </h2>
       {(hasGiver || screen === "teams" || players.length > 0 || cards.length > 0) && (
         <div className="turn-info">

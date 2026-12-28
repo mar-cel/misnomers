@@ -46,6 +46,10 @@ main p { overflow-wrap: anywhere; }
 .team-label .icon { flex: none; width: 20px; height: 20px; margin: 0; }
 .team-card h2 .team-icon { width: 28px; height: 28px; }
 .team-card h2 strong { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.points { position: relative; display: inline-block; font-weight: inherit; }
+.points b { display: inline-block; font-weight: inherit; }
+/* Mint like the Got it button, and only seen while it flies. Centered on the number. */
+.point-card { position: absolute; z-index: 1; top: calc(50% - 15px); left: calc(50% - 11px); width: 22px; height: 30px; border: 2px solid var(--brand); border-radius: 5px; background: var(--team-b); opacity: 0; pointer-events: none; }
 .turn-info { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--team-soft); }
 .turn-info p { color: var(--text); font-size: 16px; }
 :is(.turn-info, main) > .warning { display: flex; align-items: center; gap: 10px; color: var(--error); line-height: 1.2; }
@@ -93,7 +97,11 @@ main p { overflow-wrap: anywhere; }
   border-radius: 16px;
   background: var(--surface);
 }
-.current-card { flex: 1; justify-content: center; text-align: center; }
+.current-card { justify-content: center; text-align: center; }
+/* The card with the pile's edge under it. Moving cards share its place. */
+.card-deck { position: relative; z-index: 1; isolation: isolate; flex: 1; display: grid; margin-bottom: 10px; }
+.card-deck > .pile, .card-deck > [aria-hidden="true"] { position: absolute; inset: 0; }
+.card-deck > .pile { z-index: -1; border: 3px solid var(--brand); border-radius: 16px; background: var(--surface); transform: translateY(10px) scale(0.95); transform-origin: bottom; }
 .current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
 .current-card p { font-size: 18px; overflow-wrap: anywhere; }
 .turn .buttons { position: relative; justify-content: center; align-items: center; gap: 28px; }
@@ -192,8 +200,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .tap-toast button { pointer-events: auto; }
 /* Keeps the page from growing while the toast is still below the edge. */
 .turn { overflow: clip; }
-.tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
-.tint.got_it { background: var(--got-it); }
 .guessed-card {
   display: flex;
   align-items: center;
@@ -208,7 +214,6 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .guessed-card > span .icon { width: 26px; height: 26px; }
 .guessed-card strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .tap-icon { display: block; width: max-content; margin: 0 auto; padding: 12px 28px; border-radius: 28px; color: var(--on-tertiary); background: var(--tertiary); }
-@keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { padding: 4px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
 .recap h2 { display: flex; align-items: center; gap: 10px; min-height: 48px; }
