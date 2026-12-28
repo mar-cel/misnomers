@@ -1,4 +1,4 @@
-const SLIDE: KeyframeAnimationOptions = { duration: 220, easing: "ease-out", fill: "forwards" };
+const SLIDE: KeyframeAnimationOptions = { duration: 200, easing: "ease-out", fill: "forwards" };
 
 /** Slides an element from one height to another, like animateContentSize. Does nothing if the phone asks for less motion. */
 export function animateHeight(element: HTMLElement, from: number, to: number): Animation | undefined {

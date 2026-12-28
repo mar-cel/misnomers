@@ -24,7 +24,7 @@ export function TapToast({ service, room }: Props) {
   const isVetoed = Boolean(card && vetoes?.[card.id]?.votes[service.playerId]);
   return (
     <>
-      <Toast inPage show={hasTapped && (!isGuessed || Boolean(card)) && turn.step} kind={isGuessed ? "guessed" : "quiet"}>
+      <Toast tap show={hasTapped && (!isGuessed || Boolean(card)) && turn.step}>
         {card && <span role="img" aria-label="Got it"><CheckIcon /></span>}
         {card && <strong>{card.title}</strong>}
         {card && room.settings.vetoes && (
