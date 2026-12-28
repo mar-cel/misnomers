@@ -1,3 +1,5 @@
+import { otherNumberForms } from "./numberWords";
+
 // Saying these doesn't give a title away.
 const FILLER_WORDS = new Set(
   ("a an the and or but nor so if as than of in on at to by for from with without into onto over under up down off out " +
@@ -13,13 +15,17 @@ const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 export function titleWordsIn(title: string, text: string): string[] {
   if (!hasWords(title)) return wholeTitle(title).test(text) ? [title] : [];
   const isForbidden = forbiddenBy(title);
-  return [...new Set((text.match(WORD) ?? []).filter(isForbidden).map((word) => word.toLowerCase()))];
+  const numbers = otherNumberForms(title);
+  const found = [...(numbers ? (text.match(numbers) ?? []) : []), ...(text.match(WORD) ?? []).filter(isForbidden)];
+  return [...new Set(found.map((word) => word.toLowerCase()))];
 }
 
 export function redactTitleWords(title: string, text: string): string {
   if (!hasWords(title)) return text.replace(wholeTitle(title, "giu"), REDACTED);
   const isForbidden = forbiddenBy(title);
-  return text.replace(WORD, (word) => (isForbidden(word) ? REDACTED : word));
+  const redacted = text.replace(WORD, (word) => (isForbidden(word) ? REDACTED : word));
+  const numbers = otherNumberForms(title);
+  return numbers ? redacted.replace(numbers, REDACTED) : redacted;
 }
 
 /** "The Who" and "???" have nothing to check word by word, so they're looked for as a whole. */
