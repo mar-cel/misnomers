@@ -1,5 +1,6 @@
 import { AI_ON, type GameRoom, isInRoom, type JoinAnswer, type Room, type Card, type SaveCardResult, withPlayers, type WrittenCard } from "@misnomers/shared";
 import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
@@ -12,6 +13,9 @@ const EMULATOR_CONFIG = {
   projectId: "demo-misnomers",
   databaseURL: "https://demo-misnomers-default-rtdb.firebaseio.com",
 };
+
+/** From the Google Cloud console. Public, because every phone gets it. Without it, App Check is off. */
+const RECAPTCHA_KEY = "";
 
 /**
  * Like a debug and a release build: `npm run dev` uses the emulators on the computer that
@@ -28,7 +32,7 @@ async function connectToFirebase(appName?: string): Promise<RoomService> {
   const response = await fetch("/__/firebase/init.json");
   if (!response.ok) throw new Error(`No Firebase settings: ${response.status}`);
   const config: FirebaseOptions = await response.json();
-  return signIn(initializeApp(config, appName));
+  return signIn(initializeApp(config, appName), RECAPTCHA_KEY);
 }
 
 /** For local play and tests. Talks to the emulators on the given host. */
@@ -43,11 +47,17 @@ export function connectToEmulators(host: string, appName?: string): Promise<Room
 const RETRY_MS = 1000;
 
 /** Signs in anonymously and returns the service for this player. */
-async function signIn(app: FirebaseApp): Promise<RoomService> {
+async function signIn(app: FirebaseApp, recaptchaKey?: string): Promise<RoomService> {
   const auth = getAuth(app);
+  const { user } = await signInAnonymously(auth);
+
+  // Like Play Integrity: shows our server that a request comes from our site, not a script.
+  // After the sign-in, so nobody waits for reCAPTCHA to see the first screen.
+  if (recaptchaKey) {
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaKey), isTokenAutoRefreshEnabled: true });
+  }
   const database = getDatabase(app);
   const functions = getFunctions(app);
-  const { user } = await signInAnonymously(auth);
 
   // A browser can drop the saved sign-in while the page is open. An iPhone did, in a real game.
   // This page still has it, so put it back. Signing in again would make them a new player.

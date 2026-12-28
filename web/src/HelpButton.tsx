@@ -80,6 +80,7 @@ function HelpSheet({ clueRule, hasAi, onClose }: SheetProps) {
           Animal icons from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> (Lorc, Delapouite and others),{" "}
           <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>
         </p>
+        <p className="credit">This site is protected by reCAPTCHA.</p>
       </div>
     </dialog>
   );
