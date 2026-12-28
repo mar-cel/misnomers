@@ -191,11 +191,11 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .turn { overflow: clip; }
 .tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
 .tint.got_it { background: var(--brand); }
-.toast.guessed { gap: var(--space-m); font-weight: 400; min-height: 56px; padding: var(--space-s) var(--space-s) var(--space-s) var(--space-l); font-size: var(--text-title); }
-.toast.guessed > span .icon { width: 26px; height: 26px; }
-.toast.guessed strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
-.toast.quiet { align-self: center; min-height: 56px; padding: var(--space-m) var(--space-xl); color: var(--on-tertiary); background: var(--tertiary); }
-.toast.quiet .icon { width: 32px; height: 32px; }
+/* The same height and color for every tap. Only a guessed card has a title, so it takes the whole width. */
+.toast.tap { align-self: center; gap: var(--space-m); min-height: 56px; padding: var(--space-s) var(--space-xl); font-weight: 400; font-size: var(--text-title); }
+.toast.tap:has(strong) { align-self: stretch; padding: var(--space-s) var(--space-s) var(--space-s) var(--space-l); }
+.toast.tap > span .icon { width: 26px; height: 26px; }
+.toast.tap strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { padding: var(--space-xs) var(--space-l); border: 1.5px solid var(--line); border-radius: var(--corner-big); background: var(--surface); }
