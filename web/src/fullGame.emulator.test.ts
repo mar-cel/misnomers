@@ -461,3 +461,24 @@ it("rejects cards and new players once the game has started", async () => {
   const cards = Array.from({ length: CARDS_PER_PLAYER }, () => ({ title: "late" }));
   expect(await phones[0]!.submitCards(code, cards)).toEqual({ ok: false, error: "game_started" });
 });
+
+it.each(["request", "answer"])("still opens the team name when the connection loses the %s", async (lost) => {
+  await phones[0]!.startGame(code);
+  const { playerId } = phones[0]!;
+  const realFetch = globalThis.fetch;
+  let losses = 0;
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (!String(url).endsWith("/editTeamName") || losses > 0) return realFetch(url, options);
+    losses++;
+    if (lost === "answer") await realFetch(url, options);
+    throw new TypeError("fetch failed");
+  });
+  try {
+    await gameOf(playerId).editTeamName(true);
+  } finally {
+    fetch.mockRestore();
+  }
+  expect(losses).toBe(1);
+  const { naming, players } = await readRoom();
+  expect(naming![players[playerId]!.team]!.playerId).toBe(playerId);
+});
