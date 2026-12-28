@@ -224,7 +224,7 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
   color: var(--brand);
   background: none;
 }
-.circle::after { content: ""; position: absolute; inset: -4px; } /* a bigger area to tap */
+.circle::after { content: ""; position: absolute; inset: -6px; } /* a bigger area to tap */
 .circle .icon { width: 20px; height: 20px; }
 .recap li button.circle:not(.vote), .toast .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
 .circle { transition: color var(--time), background var(--time); }
