@@ -20,6 +20,9 @@
   --on-urgent: #fff;
   --error: #b3261e;
   --notice: #dde2f6;
+  /* A point that's added or taken back. */
+  --gain: #0b6b4a;
+  --loss: var(--error);
   --team-a: #1f3a8a;
   --on-team-a: #fff;
   --team-a-soft: #e1e7f7;
@@ -75,6 +78,7 @@
   --on-urgent: #fff;
   --error: #ff9c94;
   --notice: #303b70;
+  --gain: #6fdcb5;
   --team-a: #3f5fd0;
   --on-team-a: #fff;
   --team-a-soft: #202e66;
@@ -84,6 +88,10 @@
   --slime: #3f6b1c;
   --slime-back: #2c4c18;
 }
+
+/* The same for a score on a team's color, in both looks. */
+[data-team="A"] { --gain: #6fdcb5; --loss: #ff9c94; }
+[data-team="B"] { --gain: #0b6b4a; --loss: #b3261e; }
 
 /* Everything inside can use --team without knowing which team it is. */
 [data-team="A"] { --team: var(--team-a); --on-team: var(--on-team-a); --team-soft: var(--team-a-soft); }

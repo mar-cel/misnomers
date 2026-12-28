@@ -2,7 +2,7 @@ import { type Card, createRoom, type Game, type Lobby } from "@misnomers/shared"
 import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { CLOSE_AFTER_MS, closeOldRooms } from "./oldRooms";
+import { CLOSE_AFTER_MS, closeOldRooms, DELETE_AFTER_MS, deleteOldGames } from "./oldRooms";
 
 const NOW = Date.now();
 const OLD = NOW - CLOSE_AFTER_MS - 1;
@@ -83,4 +83,19 @@ it("saves the last taps of a game that stopped in the middle of a turn", async (
   await closeOldRooms(NOW);
   expect(await read("games/QQQG")).toBeNull();
   expect(await read("history/stopped-game")).toMatchObject({ cardCount: 1, events: record.events });
+});
+
+it("deletes closed rooms after 90 days, and only those", async () => {
+  const expired = NOW - CLOSE_AFTER_MS - DELETE_AFTER_MS;
+  const room = { room: createRoom("QQQG"), myCards: { ana: cards } };
+  await getDatabase().ref("oldGames").set({
+    expired: { ...room, lastActive: expired },
+    recent: { ...room, lastActive: expired + 1 },
+    noTime: room,
+  });
+  const open = await saveRoom("QQQG", expired);
+  await deleteOldGames(NOW);
+  expect(Object.keys(await read("oldGames")).sort()).toEqual(["noTime", "recent"]);
+  expect(await read("games/QQQG")).toEqual(open);
+  await getDatabase().ref("games/QQQG").remove();
 });

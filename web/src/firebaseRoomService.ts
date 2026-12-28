@@ -3,6 +3,7 @@ import { type FirebaseApp, type FirebaseOptions, initializeApp } from "firebase/
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, updateCurrentUser } from "firebase/auth";
 import { type DataSnapshot, connectDatabaseEmulator, get, getDatabase, onValue, ref } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
+import { retryTap } from "./retryTap";
 import type { RoomService, SubmitResult } from "./roomService";
 import { findSeat, newSeatKey, saveSeat } from "./seat";
 
@@ -78,7 +79,7 @@ async function signIn(app: FirebaseApp): Promise<RoomService> {
 
   /** Sends a tap. Its answer is ignored: the watched room shows what happened. */
   async function tap(name: string, data: { code: string; [field: string]: unknown }) {
-    await httpsCallable(functions, name)(data);
+    await retryTap(() => httpsCallable(functions, name)(data));
   }
 
   // How far this phone's clock is from the server's. Firebase keeps it up to date.

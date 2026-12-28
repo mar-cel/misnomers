@@ -68,7 +68,7 @@ export function CreateScreen({ service, onCreated, onBack }: Props) {
         </section>
       </Details>
       <Details title="How long does a game stay open?">
-        <p>It closes after 12 hours without a tap. After that, its code stops working.</p>
+        <p>It closes after 12 hours without a tap. After that, its code stops working. Its cards are deleted 90 days later.</p>
       </Details>
       <div className="footer">
         {error && <p role="alert" className="error">{error}</p>}

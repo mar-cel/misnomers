@@ -612,7 +612,7 @@ it("counts down the skips when there's a limit", async () => {
   expect(isDisabled("Skip")).toBe(false);
 });
 
-it("doesn't flash taps when tap alerts are off", async () => {
+it("doesn't show taps when tap alerts are off", async () => {
   open("p1", gameWith({ tapAlerts: false }));
   const giver = game.phone("p3");
   await act(() => giver.startTurn());

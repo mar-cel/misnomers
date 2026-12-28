@@ -1,5 +1,6 @@
-import { canUndo, type Card, type GameRoom, skipsLeft } from "@misnomers/shared";
+import { canUndo, type GameRoom, skipsLeft } from "@misnomers/shared";
 import { useEffect, useState } from "react";
+import { CardDeck, type DeckCard, type DeckMove } from "./CardDeck";
 import { Clock } from "./Clock";
 import { ClueRule, TopBar, TurnCounts } from "./GameParts";
 import type { GameService } from "./gameService";
@@ -28,7 +29,8 @@ export function TurnScreen({ service, room }: Props) {
 }
 
 function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: number }) {
-  const [card, setCard] = useState<Card | null>(null);
+  const [card, setCard] = useState<DeckCard | null>(null);
+  const [move, setMove] = useState<DeckMove>();
   const [locked, setLocked] = useState(false);
   const [lastCardTaps, setLastCardTaps] = useState(0); // above 0 while the toast shows
   const { busy, error, send } = useTap();
@@ -56,6 +58,8 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   }
 
   function tap(action: "gotIt" | "skipCard" | "undoTap") {
+    if (action === "undoTap") setMove({ tap: room.turn.lastTap === "skip" ? "skip" : "got_it", undo: true });
+    else setMove({ tap: action === "gotIt" ? "got_it" : "skip" });
     setLocked(action !== "undoTap"); // after an Undo, all buttons work right away
     void send(() => service[action](room.turn.step));
   }
@@ -65,12 +69,9 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
   const skips = skipsLeft(room);
   return (
     <main className="turn">
-      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} />} room={room} showRule />
+      <TopBar title={`Round ${room.round}`} detail={<TurnCounts room={room} animatePoints />} room={room} showRule />
       <Clock secondsLeft={secondsLeft} />
-      <section className="current-card">
-        <h1>{card?.title}</h1>
-        {card?.description && <p>{card.description}</p>}
-      </section>
+      <CardDeck card={card} move={move} hasMore={room.turn.cardsLeft > 1} />
       <ClueRule room={room} />
       {Number.isFinite(skips) && <p className="skips-left">{skipsText(skips)}</p>}
       {error && <p role="alert" className="error">{error}</p>}
