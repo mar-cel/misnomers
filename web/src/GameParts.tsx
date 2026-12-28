@@ -64,13 +64,13 @@ function countCards(count: number): string {
   return `${count} ${count === 1 ? "card" : "cards"}`;
 }
 
-/** Cards left in the deck, then guessed and skipped this turn. Animate the points where no team score is on screen. */
+/** Cards left in the deck, then guessed and skipped this turn. The clue giver's own card flies into the points. */
 export function TurnCounts({ room, animatePoints }: { room: GameRoom; animatePoints?: boolean }) {
   const { cardsLeft, points, skips = 0 } = room.turn;
   return (
     <span className="counts">
       <span role="img" aria-label={`${countCards(cardsLeft)} left`}><CardsIcon />{cardsLeft}</span>
-      <span role="img" aria-label={`${points} scored`}><CheckIcon />{animatePoints ? <Points value={points} /> : points}</span>
+      <span role="img" aria-label={`${points} scored`}><CheckIcon />{animatePoints ? <Points value={points} isWholeCard /> : points}</span>
       <span role="img" aria-label={`${skips} skipped`}><SkipIcon />{skips}</span>
     </span>
   );

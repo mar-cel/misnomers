@@ -97,7 +97,11 @@ main p { overflow-wrap: anywhere; }
   border-radius: 16px;
   background: var(--surface);
 }
-.current-card { flex: 1; justify-content: center; text-align: center; }
+.current-card { justify-content: center; text-align: center; }
+/* The card with the pile's edge under it. Moving cards share its place. */
+.card-deck { position: relative; z-index: 1; isolation: isolate; flex: 1; display: grid; margin-bottom: 10px; }
+.card-deck > .pile, .card-deck > [aria-hidden="true"] { position: absolute; inset: 0; }
+.card-deck > .pile { z-index: -1; border: 3px solid var(--brand); border-radius: 16px; background: var(--surface); transform: translateY(10px) scale(0.95); transform-origin: bottom; }
 .current-card h1 { font-size: 40px; overflow-wrap: anywhere; }
 .current-card p { font-size: 18px; overflow-wrap: anywhere; }
 .turn .buttons { position: relative; justify-content: center; align-items: center; gap: 28px; }

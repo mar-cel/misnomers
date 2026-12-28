@@ -16,7 +16,7 @@ export interface GameService {
   /** Calls onChange now and after every change. Returns a function that stops watching. */
   watchGame(onChange: (room: GameRoom) => void): () => void;
   /** Like watchGame, but only the clue giver may call it, and only during their turn. */
-  watchCurrentCard(onChange: (card: Card | null) => void): () => void;
+  watchCurrentCard(onChange: (card: (Card & { id: string }) | null) => void): () => void;
 
   /** The cards that didn't score in this player's last turn. Nobody else may see them. */
   watchMissedCards(onChange: (cards: RecapCard[]) => void): () => void;
