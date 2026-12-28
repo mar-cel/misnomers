@@ -15,6 +15,7 @@ import { HelpButton } from "./HelpButton";
 import { CardsIcon, CautionIcon, CheckIcon, CrossIcon, PencilIcon, PlusIcon, SparkleIcon } from "./Icons";
 import { Logo } from "./Logo";
 import { CONNECTION_ERROR, type RoomService } from "./roomService";
+import { RoundButton } from "./RoundButton";
 import { TextField } from "./TextField";
 import { Toast } from "./Toast";
 
@@ -195,22 +196,18 @@ export function CardsScreen({ service, code, settings, savedCards, aiCardsUsed, 
       {saveError && <p role="alert" className="error">{saveError}</p>}
       <div className="form-buttons">
         {hasAi && !isEditing && title === "" && description === "" && (
-          <button
-            type="button"
-            className="round write"
-            aria-label="Write a card with AI"
-            disabled={busy || aiCardsLeft <= 0}
-            onClick={() => void writeCard()}
-          >
-            <SparkleIcon />
-          </button>
+          <div className="write">
+            <RoundButton label="Write a card with AI" disabled={busy || aiCardsLeft <= 0} onClick={() => void writeCard()}>
+              <SparkleIcon />
+            </RoundButton>
+          </div>
         )}
         {cards.length > 0 && (
-          <button type="button" className="round" aria-label="Cancel" disabled={busy} onClick={closeForm}><CrossIcon /></button>
+          <RoundButton label="Cancel" disabled={busy} onClick={closeForm}><CrossIcon /></RoundButton>
         )}
-        <button className="round primary" aria-label={isEditing ? "Save card" : "Create card"} disabled={busy || shownError !== undefined}>
+        <RoundButton type="submit" primary label={isEditing ? "Save card" : "Create card"} disabled={busy || shownError !== undefined}>
           <CheckIcon />
-        </button>
+        </RoundButton>
       </div>
     </form>
   );
@@ -273,15 +270,11 @@ export function CardsScreen({ service, code, settings, savedCards, aiCardsUsed, 
 
       {isAdding && form}
       {!isAdding && !isEditing && missing > 0 && (
-        <button type="button" className="round primary add-card" aria-label="Add a card" onClick={() => openForm()}><PlusIcon /></button>
+        <div className="add-card"><RoundButton primary label="Add a card" onClick={() => openForm()}><PlusIcon /></RoundButton></div>
       )}
 
-      <Toast>
-        {showsLeft && (
-          <span key={aiCardsLeft}>
-            <SparkleIcon />{aiCardsLeft || "No"} AI {aiCardsLeft === 1 ? "card" : "cards"} left for you this game
-          </span>
-        )}
+      <Toast show={showsLeft && aiCardsLeft + 1}>
+        <SparkleIcon />{aiCardsLeft || "No"} AI {aiCardsLeft === 1 ? "card" : "cards"} left for you this game
       </Toast>
 
       {deleting && (

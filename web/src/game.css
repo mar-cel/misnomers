@@ -98,8 +98,8 @@ main p { overflow-wrap: anywhere; }
 .current-card p { font-size: 18px; overflow-wrap: anywhere; }
 .turn .buttons { position: relative; justify-content: center; align-items: center; gap: 28px; }
 /* Just above the buttons, so it never hides them or the card. */
-.turn .buttons .bottom-toast { position: absolute; inset: auto -8px calc(100% + 8px); }
-.turn .buttons .bottom-toast span { padding: 0 20px; }
+.turn .buttons .toast-area { position: absolute; inset: auto -8px calc(100% + 8px); }
+.turn .buttons .toast { padding: 0 20px; }
 
 .next-round { padding: 10px 16px; border-radius: 16px; background: var(--brand-soft); }
 .next-round h1 { color: var(--brand); font-size: 24px; }
@@ -146,11 +146,9 @@ main > .warning .icon { flex: none; width: 22px; height: 22px; margin: 0; }
 .sticky:has(> .round) > :is(.bottom, .waiting, .primary) { flex: 1; margin: 0; }
 .sticky:has(> .round) > :is(.error, button:not(.round, .primary)) { flex-basis: 100%; }
 
-.turn .buttons button { flex: none; width: 72px; min-height: 72px; padding: 0; border-radius: 50%; }
-.turn .buttons .got-it { width: 100px; min-height: 100px; }
 .icon { display: block; width: 32px; height: 32px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.got-it .icon { width: 52px; height: 52px; }
-.turn .got-it:enabled { border-color: var(--team-b); color: var(--on-team-b); background: var(--team-b); }
+/* Got it */
+.turn .biggest:enabled { border-color: var(--team-b); color: var(--on-team-b); background: var(--team-b); }
 /* Stops iOS zooming in on quick taps. */
 .turn button { touch-action: manipulation; }
 
@@ -183,31 +181,22 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
   .turn .current-card h1 { font-size: 30px; }
   .turn .current-card p { font-size: 16px; }
   .turn .clue-rule { padding: 10px 12px; font-size: 14px; }
-  .turn .buttons button { width: 64px; min-height: 64px; }
-  .turn .buttons .got-it { width: 84px; min-height: 84px; }
+  .turn .round.big { --size: 64px; }
+  .turn .round.biggest { --size: 84px; }
 }
 
 /* What the clue giver just tapped, for everyone else. It has its own space at the bottom, so nothing moves. */
-.tap-toast { position: sticky; z-index: 2; bottom: 16px; display: flex; flex-direction: column; justify-content: flex-end; min-height: 56px; margin: auto -8px 0; pointer-events: none; }
-.tap-toast button { pointer-events: auto; }
+.toast-area.in-page { position: sticky; inset: auto auto 16px; flex-direction: column; justify-content: flex-end; min-height: 56px; margin: auto -8px 0; }
+.toast-area button { pointer-events: auto; }
 /* Keeps the page from growing while the toast is still below the edge. */
 .turn { overflow: clip; }
 .tint { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--tertiary); animation: flash-tint 1.2s ease-out both; }
-.tint.got_it { background: var(--got-it); }
-.guessed-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 6px 8px 6px 18px;
-  border-radius: 28px;
-  color: var(--on-got-it);
-  background: var(--got-it);
-  font-size: 18px;
-}
-.guessed-card > span .icon { width: 26px; height: 26px; }
-.guessed-card strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
-.tap-icon { display: block; width: max-content; margin: 0 auto; padding: 12px 28px; border-radius: 28px; color: var(--on-tertiary); background: var(--tertiary); }
+.tint.got_it { background: var(--brand); }
+.toast.guessed { gap: 10px; font-weight: 400; min-height: 56px; padding: 6px 8px 6px 18px; font-size: 18px; }
+.toast.guessed > span .icon { width: 26px; height: 26px; }
+.toast.guessed strong { flex: 1; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.toast.quiet { align-self: center; min-height: 56px; padding: 12px 28px; color: var(--on-tertiary); background: var(--tertiary); }
+.toast.quiet .icon { width: 32px; height: 32px; }
 @keyframes flash-tint { from { opacity: 0.45; } to { opacity: 0; } }
 
 .recap { padding: 4px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
@@ -223,7 +212,7 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 .recap .voted-out { color: var(--muted); }
 
 /* All thumbs and results are the same size. Gray until someone asks for a vote, then navy: filled is your own vote. */
-.recap li .circle, .guessed-card .circle {
+.recap li .circle, .toast .circle {
   position: relative;
   display: flex;
   flex: none;
@@ -238,7 +227,7 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 }
 .circle::after { content: ""; position: absolute; inset: -6px; } /* a bigger area to tap */
 .circle .icon { width: 22px; height: 22px; }
-.recap li button.circle:not(.vote), .guessed-card .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
+.recap li button.circle:not(.vote), .toast .circle { border-color: var(--tertiary); color: var(--muted); background: var(--tertiary); }
 .circle { transition: color 0.2s, background 0.2s; }
 /* The first thumbs down splits into two, and the result pops in. */
 .recap li .vote:not(:last-child) { animation: split 0.2s ease-out; }
@@ -246,4 +235,4 @@ tbody :is(th, td) { border-top: 1px solid var(--line); }
 @keyframes split { from { transform: translateX(50px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .circle, .recap li .circle, .opens button > .icon:last-child { animation: none; transition: none; } }
 .recap li .vote[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
-.guessed-card .circle[aria-pressed="true"] { border-color: var(--on-got-it); color: var(--got-it); background: var(--on-got-it); }
+.toast .circle[aria-pressed="true"] { border-color: var(--on-brand); color: var(--brand); background: var(--on-brand); }

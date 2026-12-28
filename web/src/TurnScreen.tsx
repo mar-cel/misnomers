@@ -5,6 +5,7 @@ import { ClueRule, TopBar, TurnCounts } from "./GameParts";
 import type { GameService } from "./gameService";
 import { CheckIcon, SkipIcon, UndoIcon } from "./Icons";
 import { JoinRequestLine } from "./JoinRequestLine";
+import { RoundButton } from "./RoundButton";
 import { TapToast } from "./TapToast";
 import { TeamCards } from "./TeamCards";
 import { Toast } from "./Toast";
@@ -74,21 +75,18 @@ function ClueGiverView({ service, room, secondsLeft }: Props & { secondsLeft: nu
       {Number.isFinite(skips) && <p className="skips-left">{skipsText(skips)}</p>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="buttons">
-        {/* The key restarts the animation on another tap. */}
-        <Toast>{lastCardTaps > 0 && <span key={lastCardTaps}>This is the last card</span>}</Toast>
-        <button
-          className="undo"
-          aria-label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
+        <Toast show={lastCardTaps}>This is the last card</Toast>
+        <RoundButton
+          size="big"
+          label={`Undo${room.turn.lastTap === "skip" ? " Skip" : room.turn.lastTap === "got_it" ? " Got it" : ""}`}
           // While a tap is on its way, Undo would still mean the one before.
           disabled={isOver || busy || !canUndo(room, service.playerId)}
           onClick={() => tap("undoTap")}
         >
           <UndoIcon />
-        </button>
-        <button className="primary got-it" aria-label="Got it" disabled={disabled} onClick={() => tap("gotIt")}>
-          <CheckIcon />
-        </button>
-        <button className="skip" aria-label="Skip" disabled={disabled || skips <= 0} onClick={skip}><SkipIcon /></button>
+        </RoundButton>
+        <RoundButton size="biggest" primary label="Got it" disabled={disabled} onClick={() => tap("gotIt")}><CheckIcon /></RoundButton>
+        <RoundButton size="big" label="Skip" disabled={disabled || skips <= 0} onClick={skip}><SkipIcon /></RoundButton>
       </div>
     </main>
   );
