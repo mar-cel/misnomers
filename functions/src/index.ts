@@ -65,7 +65,7 @@ import { onSchedule } from "firebase-functions/scheduler";
 import { AI_SECRETS, describeCard, findNearDuplicates, writeCard as askForCard } from "./ai";
 import { randomCode } from "./codes";
 import { newGameId, trySaveHistory } from "./history";
-import { closeOldRooms } from "./oldRooms";
+import { closeOldRooms, deleteOldGames } from "./oldRooms";
 
 initializeApp();
 setGlobalOptions({ maxInstances: 10 }); // Caps the bill if something goes wrong.
@@ -451,7 +451,10 @@ export const removePlayer = onCall(async (request): Promise<TapResult> => {
 });
 
 /** Frees the codes of rooms nobody uses anymore. Like a periodic WorkManager job, but on the server. */
-export const cleanUpRooms = onSchedule("every 1 hours", () => closeOldRooms(Date.now()));
+export const cleanUpRooms = onSchedule("every 1 hours", async () => {
+  await closeOldRooms(Date.now());
+  await deleteOldGames(Date.now());
+});
 
 type TapResult = { ok: true } | { ok: false; error: GameError };
 

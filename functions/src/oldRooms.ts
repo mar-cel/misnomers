@@ -3,10 +3,11 @@ import { getDatabase } from "firebase-admin/database";
 import { saveHistory } from "./history";
 
 export const CLOSE_AFTER_MS = 12 * 60 * 60 * 1000;
+export const DELETE_AFTER_MS = 90 * 24 * 60 * 60 * 1000; // counted from closing
 
 /**
  * Closes rooms nobody has used for 12 hours, so their codes can be used again.
- * Nothing is lost: each room moves to oldGames, which phones can't read.
+ * Each room moves to oldGames, which phones can't read, and stays there for 90 days.
  */
 export async function closeOldRooms(now: number): Promise<void> {
   const cutoff = now - CLOSE_AFTER_MS;
@@ -43,4 +44,16 @@ async function moveRoom(code: string, saved: Lobby | Game, lastActive: number) {
     );
   if (committed) console.log(`Closed ${code}`);
   else await copy.remove();
+}
+
+/** Deletes closed rooms after 90 days, with their names and cards. The history has neither, so it stays. */
+export async function deleteOldGames(now: number): Promise<void> {
+  const oldGames = getDatabase().ref("oldGames");
+  const cutoff = now - CLOSE_AFTER_MS - DELETE_AFTER_MS;
+  // Starting at 0 leaves out anything without a time.
+  const found = await oldGames.orderByChild("lastActive").startAt(0).endAt(cutoff).get();
+  const keys = Object.keys(found.val() ?? {});
+  if (keys.length === 0) return;
+  await oldGames.update(Object.fromEntries(keys.map((key) => [key, null])));
+  console.log(`Deleted ${keys.length} closed rooms after 90 days`);
 }
